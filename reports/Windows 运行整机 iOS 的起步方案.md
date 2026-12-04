@@ -67,7 +67,7 @@ PR #5 的描述注明由 AI 编程工具生成,没有人工评审意见,可信�
 | 3. 性能摸底 | 测快照恢复是否可用及耗时;测指针认证快速算法、关闭后台服务各自的收益;用性能分析工具看时间花在翻译代码、内存访问模拟还是设备仿真 | 有一份对照目标的数据 | 高 |
 | 4. 关卡 | 拿摸底结果对照目标 | 决定继续还是转向 | |
 | 5. 原生构建,先不要画面 | 用 MSYS2 把 QEMU 分支编成 Windows 程序,只看串口输出;虚拟机的制作仍留在 WSL2 | 内核启动日志跑到用户态 | 中 |
-| 6. 原生画面 | 把图形链路(reims-vgpu 加 metal2vulkan)接到 Windows 的 Vulkan 驱动 | 主屏画面由显卡渲染 | 中偏低 |
+| 6. 原生画面 | 把图形链路(reims-vgpu 加 metal2vulkan)接到 Windows 的 Vulkan 驱动;上游已支持原生 Windows,需把 iOS 用的 `apple-gfx` 设备路径移植过来 | 主屏画面由显卡渲染 | 中 |
 | 7. 输入和外壳 | 窗口、鼠标映射触摸、键盘、缩放;一键启动;明文 IPA 拖拽安装 | 不开终端也能用 | 高 |
 | 8. 持续调性能 | 快照启动成为默认;继续优化翻译热点 | 达到上面的目标 | 中 |
 
@@ -150,30 +150,62 @@ PR #5 的描述注明由 AI 编程工具生成,没有人工评审意见,可信�
 | x86-64 Windows 电脑 | 主线的复现和开发 |
 | 骁龙 X 笔记本 | 仅在探索 ARM 支线时需要 |
 
-## 参考项目:WSM
+## 参考项目:WSM 及其上游 reims-vgpu
 
-[mxhm11cr/WSM](https://github.com/mxhm11cr/WSM)(Windows Subsystem for macOS),2026-12-04 读取了它的 README、发布说明、性能文档和 issue 列表,源码未读。
+2026-12-04 读了三个仓库的源码和文档:[mxhm11cr/WSM](https://github.com/mxhm11cr/WSM)(提交 `1a9268b`)、[steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu)(`0dc2233`)、[steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan)(`a0db12e`),并核对了 vphone-linux(`5c4e0ec`)的子模块配置。只读了代码和文档,没有构建或运行。
 
-它是什么:在 Windows x64 上后台运行 macOS Tahoe 虚拟机,把单个 Mac app 的窗口转发到 Windows 桌面。基于 QEMU 加 Windows 硬件虚拟化(WHPX),OpenCore 引导,图形用 reims-vgpu。它跑的是 macOS,不涉及 iOS 和 IPA。
+### WSM 本身
 
-它的性能不能迁移到本项目:自述冷启动 47–49 秒、app 热启动 1.4–2.4 秒,是因为客户机是 x86 版 macOS,可以用硬件虚拟化而不用翻译指令(推断,依据是"仅支持 Apple Silicon 的 app 会失败"这条 issue)。iOS 只有 arm64 版本。
+WSM(Windows Subsystem for macOS)在 Windows x64 上后台运行 x86 版 macOS Tahoe 虚拟机,把单个 Mac app 的窗口显示到 Windows 桌面。它跑的是 macOS,不涉及 iOS 和 IPA。
 
-对本项目有用的三点:
+- **许可证:没有。** 仓库里没有 LICENSE 文件,README 也没有许可声明。按默认规则是保留所有权利,它自己的代码不能复用,只能参考思路。
+- **图形不是它做的。** 它没有自己的图形代码,直接调用上游 reims-vgpu 的 `reims-ctl` 和上游的 QEMU(`steelbrain/qemu-reims-vgpu`,提交 `4571bc5`),启动参数里用 `-device reims-graphics-pci`。它只额外打了三个让 WHPX 兼容 Windows 10 的 QEMU 补丁(来自 `Nwflower/Reims-Go`)。
+- **窗口显示的做法不值得学。** 它通过本机的 VNC 连接(或让 QEMU 把截图存成文件)拿到整屏画面,再按窗口位置裁剪后显示。画面经过了一次回读和拷贝,不是显卡直接呈现。
+- **构建脚本不可移植。** 路径写死为 `F:\WSM\...`。
+- **`src/wsm-arm64/README.md` 提到两个 arm64 转 x86-64 的翻译器(rebar、maclator)**,描述为解释器加 JIT 加 Mach-O 加载器。仓库里没有它们的链接,代码里只有一个标志位和一行注释提到,没有实际调用。无法核实,不作为依据。
+- 性能数据(冷启动 47–49 秒、app 热启动 1.4–2.4 秒)来自 x86 客户机加硬件虚拟化,不能迁移到 iOS。
+- 仓库在读取时只有两天历史、12 次提交,却有 2.2k star;安装器没有数字签名。不要在主力机器上运行。
 
-1. reims-vgpu 是 vphone-linux 用的同一个虚拟显卡组件。WSM 自称已在原生 Windows 上用它提供 Metal 加速。如果源码证实,第 6 阶段"原生画面"的风险会下降,其移植代码可以参考。
-2. 产品外壳的范例:单个 app 一个窗口、客户机内代理、键鼠转发、共享剪贴板、安装器、自动从 Apple 下载系统而不随包分发。对应第 7 阶段。
-3. 虚拟机常驻后台的启动策略:自述从空闲恢复并打开 app 约 2.5 秒。
+### 上游 reims-vgpu 和 metal2vulkan(真正有价值的部分)
 
-注意事项:
+- **许可证**:两者都是 `GPL-2.0-or-later OR LGPL-3.0-or-later` 双许可。可以复用和修改;选 LGPL 时可以被其他许可的程序链接,但对它们本身的修改要开源。QEMU 部分保持 QEMU 自己的 GPL。
+- **官方支持原生 Windows。**
+  - 用 MSYS2 的 CLANG64 环境构建库和 QEMU,提供一键安装脚本 `scripts/install.ps1`。
+  - 在 Windows 11 加 Intel UHD 630 上测过 x86 macOS 26。
+  - Windows 上的客户机内存共享有专门实现:Linux 用 `/dev/udmabuf`,Windows 用页面文件支持的内存段(`crates/reims-vgpu-vulkan/src/os/windows/`),QEMU 一侧有对应提交。
+  - 自述"Windows 支持比 Linux 新",已知问题集中在视频解码和音画延迟。
+- **x86 Windows 上用纯翻译跑 arm64 客户机已有报告。** README 写明:x86-64 Windows 可以用 TCG 跑 arm64 macOS,"慢得多";目前只有一位贡献者的报告,macOS 27.2.1 在 Windows 11(12 代 i7 加 RTX 3060 笔记本显卡)上恢复并启动到桌面,作者自己还没测过。这和我们的场景(x86 Windows 上翻译执行 arm64 的 Apple 系统并用显卡加速)很接近。
 
-- 仓库在读取时只有两天历史、12 次提交,却有 2.2k star,增长原因不明。
-- 安装器没有数字签名,有多个安装阶段卡住的未解决 issue。不要在主力机器上运行。
-- 许可证未确认,能否复用代码取决于此。
-- Apple 的许可协议只允许 macOS 运行在 Apple 硬件上。
+### 和 vphone-linux 的关系
 
-待办:读源码,确认 reims-vgpu 在 Windows 上的接法和许可证。
+vphone-linux 用的是这三个项目的分叉,各自停在专门的分支上:
 
-旁路:macOS 虚拟机里可以跑 Xcode 的 iOS 模拟器,x86 上不需要指令翻译,但只能跑有源码、为模拟器编译的 app,跑不了 IPA;WSM 的 Xcode 支持还在开发中。
+| 子模块 | 分叉 | 分支 |
+|---|---|---|
+| QEMU | `YahiaAngelo/qemu-vphone` | `vphone-kvm` |
+| reims-vgpu | `YahiaAngelo/reims-vgpu` | `vphone-kvm-up` |
+| metal2vulkan | `YahiaAngelo/metal2vulkan` | `vphone-kvm-up2` |
+
+两点差异决定了不能直接套用上游的 Windows 支持:
+
+1. **虚拟显卡设备不同。** 上游给 macOS 用的是自己的设备 `reims-graphics-pci` 加自己写的客户机驱动。vphone-linux 给 iOS 用的是 `apple-gfx` 设备,实现 Apple 的 ParavirtualizedGraphics 协议,让 iOS 自带的驱动直接工作。上游文档写明它的 arm64 机型已经去掉了这个设备。也就是说 iOS 用的那条设备路径只存在于分叉里,没有人在 Windows 上跑过。
+2. **分叉里有 Linux 专用的做法。** 例如 `run-vphone.sh` 里为 16K 内存页对齐的共享文件映射,启动脚本整体是 bash。
+
+### 对方案的影响
+
+第 6 阶段"原生画面"的把握从"中偏低"上调到"中"。理由:最难的两件事(图形库跑在 Windows 的 Vulkan 驱动上、客户机内存在 Windows 上共享给显卡)上游已经做完并有实测。剩下的工作变成三件具体的事:
+
+1. 把上游的 Windows 支持合进 vphone-linux 的三个分叉分支(或反过来把 iOS 相关改动移到上游的新版本上)。两边分叉的距离有多大还没查。
+2. 让 `apple-gfx` 设备在 Windows 上走内存段的共享方式,对照上游给 `reims-graphics-pci` 做的那次提交。
+3. 把启动脚本改成能在 MSYS2 或 PowerShell 下运行。
+
+第 5 阶段"原生构建"也有了现成做法可循:上游就是用 MSYS2 CLANG64 构建的。
+
+窗口外壳(第 7 阶段)不要照 WSM 的截图裁剪方式做,用 reims-vgpu 自带的窗口(`REIMS_VGPU_WINDOW=1`,vphone-linux 已经在用)作为起点。
+
+待办:比较 vphone-linux 的分叉分支和上游当前版本的差距,确认上游的 Windows 提交是否已经包含在分叉里。
+
+旁路:macOS 虚拟机里可以跑 Xcode 的 iOS 模拟器,x86 上不需要指令翻译,但只能跑有源码、为模拟器编译的 app,跑不了 IPA。
 
 ## 背景说明
 
