@@ -13,16 +13,18 @@ set -euo pipefail
 
 VM=${1:?usage: run.sh <vm-dir> [qemu args...]}
 shift
+# QEMU is a native program: give it drive-letter paths (D:/...), not /d/... ones.
+VM=$(cygpath -m "$VM")
 here=$(cd "$(dirname "$0")" && pwd)
 QEMU=${QEMU:-$here/../../_work/qemu-vphone/build/qemu-system-aarch64.exe}
 SMP=${SMP:-8}
 MEM=${MEM:-8G}
-LOG=${LOG:-$VM/serial.log}
+LOG=$(cygpath -m "${LOG:-$VM/serial.log}")
 
 ecid=$(tr -d ' \r\n' <"$VM/ecid")
 plist() {
     python3 -c "import plistlib,sys;print((plistlib.load(open(sys.argv[1],'rb')).get('romImages') or {}).get(sys.argv[2],''))" \
-        "$(cygpath -w "$VM/config.plist")" "$1" 2>/dev/null || true
+        "$VM/config.plist" "$1" 2>/dev/null || true
 }
 rom=$(plist avpBooter); rom=${rom:-AVPBooter.vresearch1.bin}
 seprom=$(plist avpSEPBooter); seprom=${seprom:-AVPSEPBooter.vresearch1.bin}
