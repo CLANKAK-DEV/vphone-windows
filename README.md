@@ -30,6 +30,8 @@
 - [起步方案](<reports/Windows 运行整机 iOS 的起步方案.md>):路线选择、分阶段方案、性能差距。
 - [Pixel 10 与 Windows 路线对比及工期估算](<reports/Pixel 10 与 Windows 路线对比及工期估算.md>)
 - [Windows 运行 iOS 与 IPA 路线调研](<reports/Windows 运行 iOS 与 IPA 路线调研.md>):前期调研报告,原始笔记在 `research_notes/`。
+- [实验记录](reports/实验记录.md):每个可行性实验的做法、数据和结论。
+- [许可证说明](docs/LICENSING.md)
 - [方案与难点(PDF)](<reports/Windows 运行整机 iOS:方案与难点.pdf>)
 
 ## 限制

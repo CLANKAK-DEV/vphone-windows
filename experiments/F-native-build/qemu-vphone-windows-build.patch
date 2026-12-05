@@ -1,0 +1,415 @@
+diff --git a/hw/arm/apple-silicon/t8030.c b/hw/arm/apple-silicon/t8030.c
+index f87189b..a228b9f 100644
+--- a/hw/arm/apple-silicon/t8030.c
++++ b/hw/arm/apple-silicon/t8030.c
+@@ -2509,7 +2509,12 @@ static void t8030_sgx_capture(T8030GfxRegFile *rf, const char *kind,
+                                MEMTXATTRS_UNSPECIFIED, buf,
+                                chunk) == MEMTX_OK &&
+             !buffer_is_zero(buf, chunk) &&
++#ifdef _WIN32
++            (_lseeki64(fd, off, SEEK_SET) < 0 ||
++             write(fd, buf, chunk) != (ssize_t)chunk)) {
++#else
+             pwrite(fd, buf, chunk, off) != (ssize_t)chunk) {
++#endif
+             break;
+         }
+     }
+diff --git a/hw/display/apple-gfx.c b/hw/display/apple-gfx.c
+index e357db8..2f59fdd 100644
+--- a/hw/display/apple-gfx.c
++++ b/hw/display/apple-gfx.c
+@@ -615,6 +615,21 @@ static RvgMemoryRangeFile apple_gfx_memory_range_file(const MemoryRegion *mr,
+ {
+     RAMBlock *rb = mr->ram_block;
+     RvgMemoryRangeFile file = { .fd = -1 };
++#ifdef _WIN32
++    /*
++     * vphone-windows: shared RAM is a view of a pagefile-backed section
++     * (qemu_win32_ram_alloc). The library takes the section's handle in the
++     * fd field (kernel handles have 32 significant bits), duplicates it and
++     * maps its own views.
++     */
++    HANDLE section = qemu_ram_get_section(rb);
++
++    if (section && qemu_ram_is_shared(rb)) {
++        file.fd = (int32_t)(intptr_t)section;
++        file.offset = qemu_ram_block_host_offset(rb, host);
++    }
++    return file;
++#else
+     int fd = memory_region_get_fd(mr);
+ 
+     if (fd >= 0 && qemu_ram_is_shared(rb) &&
+@@ -624,6 +639,7 @@ static RvgMemoryRangeFile apple_gfx_memory_range_file(const MemoryRegion *mr,
+                       qemu_ram_get_fd_offset(rb);
+     }
+     return file;
++#endif
+ }
+ 
+ static bool apple_gfx_add_memory_range(Int128 start, Int128 len,
+@@ -687,7 +703,7 @@ static bool apple_gfx_memory_files(GArray *ranges, GArray *files,
+ 
+     for (i = 0; i < files->len; i++) {
+         if (g_array_index(files, RvgMemoryRangeFile, i).fd < 0) {
+-#ifdef CONFIG_LINUX
++#if defined(CONFIG_LINUX) || defined(_WIN32)
+             error_setg(errp, "apple-gfx: guest RAM at 0x%" PRIx64 " is not a "
+                        "shared file mapping in pages of the host's size",
+                        g_array_index(ranges, RvgMemoryRange,
+diff --git a/hw/usb/dev-hid.c b/hw/usb/dev-hid.c
+index 02e44ac..5647c0a 100644
+--- a/hw/usb/dev-hid.c
++++ b/hw/usb/dev-hid.c
+@@ -1041,7 +1041,11 @@ static int usb_hid_pointer_poll(USBHIDState *us, uint8_t *buf, int len)
+         }
+         if (on) {
+             struct timespec ts;
++#ifdef CLOCK_BOOTTIME
+             clock_gettime(CLOCK_BOOTTIME, &ts);
++#else
++            clock_gettime(CLOCK_MONOTONIC, &ts);
++#endif
+             fprintf(stderr, "touchrep %" PRIu64 " btn %d x %d y %d\n",
+                     (uint64_t)ts.tv_sec * 1000000000ULL + ts.tv_nsec, tablet[0],
+                     tablet[1] | (tablet[2] << 8), tablet[3] | (tablet[4] << 8));
+diff --git a/hw/vmapple/vresearch101.c b/hw/vmapple/vresearch101.c
+index 30b85b6..b2838e8 100644
+--- a/hw/vmapple/vresearch101.c
++++ b/hw/vmapple/vresearch101.c
+@@ -507,6 +507,25 @@ static VResearchMachineState *vr_kvm_machine;
+ static bool vr_kvm_patched_sptm, vr_kvm_patched_txm, vr_kvm_patched_kernel;
+ static bool vr_kvm_managed;
+ 
++#ifdef _WIN32
++/* mingw has no memmem */
++static void *vr_memmem(const void *h, size_t hl, const void *n, size_t nl)
++{
++    const uint8_t *p = h;
++
++    if (nl == 0) {
++        return (void *)h;
++    }
++    for (; hl >= nl; p++, hl--) {
++        if (*p == *(const uint8_t *)n && !memcmp(p, n, nl)) {
++            return (void *)p;
++        }
++    }
++    return NULL;
++}
++#define memmem vr_memmem
++#endif
++
+ static bool vr_kvm_image_has(const uint8_t *img, size_t len, const char *s)
+ {
+     return memmem(img, len, s, strlen(s)) != NULL;
+diff --git a/include/exec/cpu-common.h b/include/exec/cpu-common.h
+index d669387..8088509 100644
+--- a/include/exec/cpu-common.h
++++ b/include/exec/cpu-common.h
+@@ -97,6 +97,9 @@ void qemu_ram_set_migratable(RAMBlock *rb);
+ void qemu_ram_unset_migratable(RAMBlock *rb);
+ bool qemu_ram_is_named_file(const RAMBlock *rb);
+ int qemu_ram_get_fd(const RAMBlock *rb);
++#ifdef _WIN32
++HANDLE qemu_ram_get_section(const RAMBlock *rb);
++#endif
+ 
+ size_t qemu_ram_pagesize(const RAMBlock *block);
+ size_t qemu_ram_pagesize_largest(void);
+diff --git a/include/system/os-win32.h b/include/system/os-win32.h
+index 3aa6cee..577cfa1 100644
+--- a/include/system/os-win32.h
++++ b/include/system/os-win32.h
+@@ -267,6 +267,8 @@ win32_close_exception_handler(struct _EXCEPTION_RECORD*, void*,
+                               struct _CONTEXT*, void*);
+ 
+ void *qemu_win32_map_alloc(size_t size, HANDLE *h, Error **errp);
++void *qemu_win32_ram_alloc(size_t size, uint64_t *align, HANDLE *h,
++                           Error **errp);
+ void qemu_win32_map_free(void *ptr, HANDLE h, Error **errp);
+ 
+ #ifdef __cplusplus
+diff --git a/include/system/ramblock.h b/include/system/ramblock.h
+index 87e847e..0f37c77 100644
+--- a/include/system/ramblock.h
++++ b/include/system/ramblock.h
+@@ -45,6 +45,14 @@ struct RAMBlock {
+     Error *cpr_blocker;
+     int fd;
+     uint64_t fd_offset;
++#ifdef _WIN32
++    /*
++     * Shared RAM's section (RAM_SHARED): @host is a view of the whole
++     * section, which the paging file backs, so another mapping of it shares
++     * the block's pages. NULL for RAM that is not such a view.
++     */
++    HANDLE section;
++#endif
+     int guest_memfd;
+     RamBlockAttributes *attributes;
+     size_t page_size;
+diff --git a/meson.build b/meson.build
+index 5ca2082..deea7ab 100644
+--- a/meson.build
++++ b/meson.build
+@@ -733,7 +733,7 @@ endif
+ # The paravirtualized GPU device (apple-gfx) runs on libreims_vgpu, a
+ # replacement for ParavirtualizedGraphics.framework, found through pkg-config
+ # (configure with PKG_CONFIG_PATH=<reims-vgpu>/target/dist-*/lib/pkgconfig).
+-if host_os in ['darwin', 'linux']
++if host_os in ['darwin', 'linux', 'windows']
+   pvg = dependency('reims-vgpu', method: 'pkg-config', static: true,
+                    required: get_option('pvg'))
+ endif
+@@ -3202,7 +3202,7 @@ foreach target : target_dirs
+     # takes the guest's page size per device, arm64 guests under TCG on Linux.
+     if pvg.found() and (target in accelerator_targets.get('CONFIG_HVF', []) or
+                         target in accelerator_targets.get('CONFIG_KVM', []) or
+-                        (host_os == 'linux' and target == 'aarch64-softmmu'))
++                        (host_os in ['linux', 'windows'] and target == 'aarch64-softmmu'))
+       target_kconfig += 'CONFIG_MAC_PVG=y'
+     endif
+ 
+diff --git a/os-win32.c b/os-win32.c
+index c1bff80..4cfb29a 100644
+--- a/os-win32.c
++++ b/os-win32.c
+@@ -47,8 +47,84 @@ static void os_undo_timer_resolution(void)
+     timeEndPeriod(mm_tc.wPeriodMin);
+ }
+ 
++/*
++ * vphone-windows: where and how fast Windows runs QEMU.
++ *
++ * On a hybrid CPU a vCPU thread on an efficiency core runs TCG code at about
++ * half speed, and Windows does not reliably keep QEMU off those cores: keep
++ * the process on the cores of the highest efficiency class (CPU sets, so the
++ * scheduler still balances among them). Windows also throttles processes it
++ * takes for background work (EcoQoS) and coarsens their timers: opt out.
++ * VPHONE_CPUS=all leaves placement alone; VPHONE_NO_THROTTLE=0 leaves throttling.
++ */
++/* Windows 10 APIs, behind _WIN32_WINNT >= 0x0A00 in the headers (osdep.h asks for 0x0602) */
++WINBASEAPI BOOL WINAPI GetSystemCpuSetInformation(PSYSTEM_CPU_SET_INFORMATION, ULONG,
++                                                  PULONG, HANDLE, ULONG);
++WINBASEAPI BOOL WINAPI SetProcessDefaultCpuSets(HANDLE, const ULONG *, ULONG);
++
++static void vphone_win32_host_tuning(void)
++{
++    const char *cpus = getenv("VPHONE_CPUS");
++    const char *thr = getenv("VPHONE_NO_THROTTLE");
++    ULONG len = 0;
++
++    if (!thr || strcmp(thr, "0")) {
++        PROCESS_POWER_THROTTLING_STATE st = {
++            .Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION,
++            .ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED |
++                           0x4 /* IGNORE_TIMER_RESOLUTION */,
++            .StateMask = 0,
++        };
++        if (!SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling,
++                                   &st, sizeof(st))) {
++            /* before Windows 11: without the timer-resolution bit */
++            st.ControlMask = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
++            SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling,
++                                  &st, sizeof(st));
++        }
++    }
++
++    if (cpus && !strcmp(cpus, "all")) {
++        return;
++    }
++    GetSystemCpuSetInformation(NULL, 0, &len, GetCurrentProcess(), 0);
++    if (len) {
++        g_autofree uint8_t *buf = g_malloc(len);
++        g_autofree ULONG *ids = g_new(ULONG, len / sizeof(ULONG));
++        unsigned best = 0, n = 0, total = 0;
++
++        if (!GetSystemCpuSetInformation((PSYSTEM_CPU_SET_INFORMATION)buf, len,
++                                        &len, GetCurrentProcess(), 0)) {
++            return;
++        }
++        for (int pass = 0; pass < 2; pass++) {
++            for (ULONG off = 0; off < len;) {
++                PSYSTEM_CPU_SET_INFORMATION i = (void *)(buf + off);
++
++                if (i->Type == CpuSetInformation) {
++                    if (pass == 0) {
++                        best = MAX(best, i->CpuSet.EfficiencyClass);
++                        total++;
++                    } else if (i->CpuSet.EfficiencyClass == best) {
++                        ids[n++] = i->CpuSet.Id;
++                    }
++                }
++                off += i->Size;
++            }
++        }
++        if (n && n < total) {
++            SetProcessDefaultCpuSets(GetCurrentProcess(), ids, n);
++            if (getenv("VPHONE_HOST_TUNING_LOG")) {
++                fprintf(stderr, "vphone: %u of %u logical CPUs (efficiency class %u)\n",
++                        n, total, best);
++            }
++        }
++    }
++}
++
+ void os_setup_early_signal_handling(void)
+ {
++    vphone_win32_host_tuning();
+     SetConsoleCtrlHandler(qemu_ctrl_handler, TRUE);
+     timeGetDevCaps(&mm_tc, sizeof(mm_tc));
+     timeBeginPeriod(mm_tc.wPeriodMin);
+diff --git a/system/physmem.c b/system/physmem.c
+index ba3a587..0a67ac4 100644
+--- a/system/physmem.c
++++ b/system/physmem.c
+@@ -1619,6 +1619,13 @@ int qemu_ram_get_fd(const RAMBlock *rb)
+     return rb->fd;
+ }
+ 
++#ifdef _WIN32
++HANDLE qemu_ram_get_section(const RAMBlock *rb)
++{
++    return rb->section;
++}
++#endif
++
+ /* Called with the BQL held.  */
+ void qemu_ram_set_idstr(RAMBlock *new_block, const char *name, DeviceState *dev)
+ {
+@@ -2163,7 +2170,7 @@ RAMBlock *qemu_ram_alloc_internal(ram_addr_t size, ram_addr_t max_size,
+     assert(!host ^ (ram_flags & RAM_PREALLOC));
+     assert(max_size >= size);
+ 
+-    /* ignore RAM_SHARED for Windows and emscripten*/
++    /* Windows gives RAM_SHARED a section, below; emscripten ignores it */
+ #if defined(CONFIG_POSIX) && !defined(EMSCRIPTEN)
+     if (!host) {
+         if (!share_flags && current_machine->aux_ram_share) {
+@@ -2223,8 +2230,33 @@ RAMBlock *qemu_ram_alloc_internal(ram_addr_t size, ram_addr_t max_size,
+     new_block->page_size = qemu_real_host_page_size();
+     new_block->host = host;
+     new_block->flags = ram_flags;
++#ifdef _WIN32
++    /*
++     * Shared RAM is a view of a section the paging file backs, whose handle
++     * (qemu_ram_get_section) lets another mapping share its pages: a device's
++     * library views a guest buffer's pages in place through it. RAM_NORESERVE
++     * keeps qemu_anon_ram_alloc's path, which refuses it.
++     */
++    if (!host && (ram_flags & RAM_SHARED) && !(ram_flags & RAM_NORESERVE)) {
++        new_block->host = qemu_win32_ram_alloc(max_size, &mr->align,
++                                               &new_block->section,
++                                               &local_err);
++        if (!new_block->host) {
++            g_free(new_block);
++            error_propagate_prepend(errp, local_err,
++                                    "Cannot set up guest memory '%s': ",
++                                    memory_region_name(mr));
++            return NULL;
++        }
++    }
++#endif
+     ram_block_add(new_block, &local_err);
+     if (local_err) {
++#ifdef _WIN32
++        if (new_block->section) {
++            qemu_win32_map_free(new_block->host, new_block->section, NULL);
++        }
++#endif
+         g_free(new_block);
+         error_propagate(errp, local_err);
+         return NULL;
+@@ -2265,6 +2297,10 @@ static void reclaim_ramblock(RAMBlock *block)
+     } else if (block->fd >= 0) {
+         qemu_ram_munmap(block->fd, block->host, block->max_length);
+         close(block->fd);
++#endif
++#ifdef _WIN32
++    } else if (block->section) {
++        qemu_win32_map_free(block->host, block->section, NULL);
+ #endif
+     } else {
+         qemu_anon_ram_free(block->host, block->max_length);
+diff --git a/target/arm/helper.c b/target/arm/helper.c
+index 9ccaf89..46866ef 100644
+--- a/target/arm/helper.c
++++ b/target/arm/helper.c
+@@ -2725,8 +2725,10 @@ static void vphone_asid_trace(CPUARMState *env, uint64_t value)
+  * global totals. Work of every thread of the process, on any vCPU, kernel
+  * work on its behalf included, is counted; other processes are not.
+  */
++#ifdef __linux__
+ #include <linux/perf_event.h>
+ #include <sys/syscall.h>
++#endif
+ 
+ static int vphone_mark_tracked = -1;    /* ASID, or -1 */
+ static uint32_t vphone_mark_gen;
+@@ -2756,6 +2758,16 @@ bool vphone_mark_on(void)
+     return on;
+ }
+ 
++#ifndef __linux__
++/* No perf_event_open off Linux: instruction and cycle counts read as 0, CPU time still works. */
++#define PERF_COUNT_HW_INSTRUCTIONS 0
++#define PERF_COUNT_HW_CPU_CYCLES 0
++static int vphone_mark_open(uint64_t pmu, uint64_t config, int group)
++{
++    errno = ENOSYS;
++    return -1;
++}
++#else
+ static int vphone_mark_open(uint64_t pmu, uint64_t config, int group)
+ {
+     struct perf_event_attr a = {
+@@ -2768,6 +2780,7 @@ static int vphone_mark_open(uint64_t pmu, uint64_t config, int group)
+     };
+     return syscall(SYS_perf_event_open, &a, 0, -1, group, 0);
+ }
++#endif
+ 
+ static void vphone_mark_read(uint64_t v[3])
+ {
+diff --git a/util/oslib-win32.c b/util/oslib-win32.c
+index 94f4b4c..b670170 100644
+--- a/util/oslib-win32.c
++++ b/util/oslib-win32.c
+@@ -848,8 +848,8 @@ void *qemu_win32_map_alloc(size_t size, HANDLE *h, Error **errp)
+ 
+     trace_win32_map_alloc(size);
+ 
+-    *h = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE, 0,
+-                          size, NULL);
++    *h = CreateFileMapping(INVALID_HANDLE_VALUE, NULL, PAGE_READWRITE,
++                           (DWORD)((uint64_t)size >> 32), (DWORD)size, NULL);
+     if (*h == NULL) {
+         error_setg_win32(errp, GetLastError(), "Failed to CreateFileMapping");
+         return NULL;
+@@ -865,6 +865,24 @@ void *qemu_win32_map_alloc(size_t size, HANDLE *h, Error **errp)
+     return bits;
+ }
+ 
++/*
++ * RAM another mapping can share: a view of a section the paging file backs,
++ * committed whole (SEC_COMMIT, CreateFileMapping's default) as
++ * qemu_anon_ram_alloc's memory is, with the section's handle in @h. The view
++ * starts on the allocation granularity, which @align gets, as
++ * qemu_anon_ram_alloc's does. qemu_win32_map_free frees it.
++ */
++void *qemu_win32_ram_alloc(size_t size, uint64_t *align, HANDLE *h,
++                           Error **errp)
++{
++    void *ptr = qemu_win32_map_alloc(size, h, errp);
++
++    if (ptr && align) {
++        *align = MAX(get_allocation_granularity(), getpagesize());
++    }
++    return ptr;
++}
++
+ void qemu_win32_map_free(void *ptr, HANDLE h, Error **errp)
+ {
+     trace_win32_map_free(ptr, h);

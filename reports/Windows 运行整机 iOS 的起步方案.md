@@ -168,7 +168,7 @@ WSM(Windows Subsystem for macOS)在 Windows x64 上后台运行 x86 版 macOS Ta
 
 ### 上游 reims-vgpu 和 metal2vulkan(真正有价值的部分)
 
-- **许可证**:两者都是 `GPL-2.0-or-later OR LGPL-3.0-or-later` 双许可。可以复用和修改;选 LGPL 时可以被其他许可的程序链接,但对它们本身的修改要开源。QEMU 部分保持 QEMU 自己的 GPL。
+- **许可证**:两者都是 `GPL-2.0-or-later OR LGPL-3.0-or-later` 双许可。可以复用和修改;选 LGPL 时可以被其他许可的程序链接,但对它们本身的修改要开源。QEMU 分叉是 ChefKiss Inferno 的分叉,整体 GPL-3.0,其中 Inferno 自己的部分是 AGPL-3.0。
 - **官方支持原生 Windows。**
   - 用 MSYS2 的 CLANG64 环境构建库和 QEMU,提供一键安装脚本 `scripts/install.ps1`。
   - 在 Windows 11 加 Intel UHD 630 上测过 x86 macOS 26。
@@ -203,7 +203,7 @@ vphone-linux 用的是这三个项目的分叉,各自停在专门的分支上:
 
 窗口外壳(第 7 阶段)不要照 WSM 的截图裁剪方式做,用 reims-vgpu 自带的窗口(`REIMS_VGPU_WINDOW=1`,vphone-linux 已经在用)作为起点。
 
-待办:比较 vphone-linux 的分叉分支和上游当前版本的差距,确认上游的 Windows 提交是否已经包含在分叉里。
+2026-12-05 已比较:分叉里没有上游的 Windows 支持,两边距离很大,数据见《实验记录》的实验 E。
 
 旁路:macOS 虚拟机里可以跑 Xcode 的 iOS 模拟器,x86 上不需要指令翻译,但只能跑有源码、为模拟器编译的 app,跑不了 IPA。
 
