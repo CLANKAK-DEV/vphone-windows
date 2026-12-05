@@ -248,3 +248,7 @@ Windows 没有等价机制。替代办法是替换 iOS 的 `libsystem_kernel.dyl
 - 证明不了的:120Hz、PUBG Mobile 能否真正游玩、真实性本身。没有代码和二进制,按未验证声明处理。
 
 如果属实,它是"真实框架 + 兼容层 + JIT"路线在 Windows 上走得通的第一个实例。
+
+## 后续讨论
+
+Pixel 10 与 Windows 的对比(前提:iOS 作为应用运行,不刷机)和 Windows 路线的工期估算,见《Pixel 10 与 Windows 路线对比及工期估算》。
