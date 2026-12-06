@@ -133,7 +133,7 @@ def main(a):
         out = rpc(a[1], json.loads(a[2]) if len(a) > 2 else {})
     else:
         print(__doc__); return 2
-    print(json.dumps(out, indent=1, ensure_ascii=False))
+    sys.stdout.buffer.write(json.dumps(out, indent=1, ensure_ascii=False).encode() + b"\n")
     return 0
 
 

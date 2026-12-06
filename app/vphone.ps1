@@ -7,9 +7,14 @@ param(
     [string]$Dlls = 'D:\msys64\clang64\bin',
     [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console,
     [string]$BiosDir = (Join-Path $PSScriptRoot "../_work/qemu-vphone/pc-bios"),
-    [int]$Vsock = 4456, [string[]]$Extra = @()
+    [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @()
 )
 $ErrorActionPreference = 'Stop'
+$ctl = Join-Path $PSScriptRoot 'vphone-ctl.ps1'
+if ($Stop) { & $ctl -Port $Vsock -Stop; exit $LASTEXITCODE }
+if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
+    'vphone-windows is already running. Stop it with: vphone.cmd -Stop'; exit 1
+}
 $VM = (Resolve-Path $VM).Path.Replace([char]92, [char]47)
 $Qemu = (Resolve-Path $Qemu).Path
 foreach ($f in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
@@ -60,4 +65,10 @@ $a += $Extra
 $style = if ($Console) { 'Normal' } else { 'Hidden' }
 $p = Start-Process -FilePath $Qemu -ArgumentList $a -WindowStyle $style -PassThru `
     -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
+if ($Vsock -gt 0 -and -not $NoBar) {
+    # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
+    Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
+        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id)
+}
 "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
+"Stop it with: vphone.cmd -Stop"
