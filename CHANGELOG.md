@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.3.0 — 2026-12-06
+
+### Added
+
+- First-start **Make a phone folder...** button: drives WSL2, resumes completed steps and
+  shows a live log. It grants the Linux user password-free sudo for the run and removes it after.
+- **Phone > Auto-lock**: Never / 2 / 5 minutes; applies from the phone's next start.
+- `tools/try-app.py`, `tools/crash-summary.py` and [app/game compatibility results](docs/compatibility.md).
+
+### Changed
+
+- Install progress and plain failure reasons appear in the status bar.
+- SpringBoard's `FBLaunchWatchdogScale` is set to 10 automatically, from the phone's next
+  start, so the launch watchdog gives slow-starting apps more time.
+- The 0.4 and 0.5 plans follow the compatibility results: measure actual play, investigate
+  system OpenGL ES, then RetroArch touch and the remaining input and sound work.
+
+### Found
+
+- All ten tested unencrypted apps installed. Metal apps drew correctly as far as tested,
+  including RetroArch through MoltenVK. OpenGL ES apps failed; the two SDL2 black screens
+  likely have the same cause, but that is unconfirmed. No missing Metal feature was found
+  in the two Metal apps tested.
+- The watchdog killed RetroArch and osu! before the scale change; both then started.
+- Menus ran at 40–100 frames/s; speed was not the first blocker. RetroArch menu taps did not
+  register. Gameplay speed remains unknown.
+- Upstream `setup.sh` failed once building `linux-apfs-rw` on the test machine after a WSL
+  update: kernel headers for 6.18.58 were not found. This is a known problem when making a
+  new phone folder on freshly updated WSL.
+
+### Not done
+
+- No osu! song or RetroArch core was run; none of the tested apps was played through.
+- Only steps 1–4 of the phone-folder button were exercised on the test machine. The
+  multi-hour build and the copy were not run through the button.
+- Testing with an AMD graphics card or a CPU without efficiency cores: no such hardware
+  was available. Dropping a file on the phone picture and the Apps dialog remain untested by hand.
+
 ## 0.2.0 — 2026-12-06
 
 ### Added

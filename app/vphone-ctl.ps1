@@ -28,6 +28,29 @@ function Format-VphonedError([string]$Message) {
     return $Message
 }
 
+function Get-InstallFailure([string]$Text) {
+    $Text = ($Text -replace '(?m)^Uploaded \d+ / \d+ bytes\s*', '').Trim()
+    $plain = $Text
+    $first = $Text.IndexOf('{'); $last = $Text.LastIndexOf('}')
+    if ($first -ge 0 -and $last -gt $first) {
+        try {
+            $errorObject = $Text.Substring($first, $last - $first + 1) | ConvertFrom-Json
+            if ($errorObject.error) { $errorObject = $errorObject.error }
+            if ($errorObject.code -or $errorObject.message) {
+                $plain = "$($errorObject.code): $($errorObject.message)".Trim(':', ' ')
+            }
+        } catch {}
+    }
+    if ($plain -match 'encrypt|FairPlay|DRM') { return 'This app is encrypted and cannot be installed.' }
+    if ($plain -match 'not.*\.ipa|expected.*\.ipa|invalid.ipa|invalid.*archive') { return 'Choose a valid .ipa app file.' }
+    if ($plain -match 'timed? ?out|timeout') { return 'The phone took too long to respond; try again.' }
+    if ($plain -match 'refused|not.ready|not up yet|did not accept|unreachable|not connected|no connection') { return 'The phone is not ready; wait for iOS to start and try again.' }
+    if (-not $plain) { return 'The installer exited without a result.' }
+    $line = ($plain -split '\r?\n')[0].Trim()
+    if ($line.Length -gt 160) { $line = $line.Substring(0, 157) + '...' }
+    return $line
+}
+
 function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]$TimeoutMs = 40000, [string]$Upload) {
     $c = New-Object Net.Sockets.TcpClient
     $file = $null; $ms = $null
@@ -341,7 +364,7 @@ public struct RECT { public int L, T, R, B; }
             $st.install = @{ process = $process; output = $out; error = $err; name = [IO.Path]::GetFileNameWithoutExtension($full) }
             $state.Text = "Installing $([IO.Path]::GetFileName($full))..."
         } catch {
-            $state.Text = "Install failed: $($_.Exception.Message)"
+            $state.Text = 'Install failed: ' + (Get-InstallFailure $_.Exception.Message)
             foreach ($temp in @($out, $err)) { if ($temp) { Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue } }
         }
     }.GetNewClosure()
@@ -408,6 +431,17 @@ public struct RECT { public int L, T, R, B; }
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
     } 'Lock / Wake')
+    # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
+    $autoLock = {
+        param([int]$seconds)
+        [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
+            value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
+    }
+    $mAutoLock = New-Object Windows.Forms.ToolStripMenuItem('&Auto-lock')
+    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never, from the next start')
+    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes, from the next start')
+    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes, from the next start')
+    [void]$mPhone.DropDownItems.Add($mAutoLock)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) { & $vol 'volume-up' }.GetNewClosure() 'Volume up')
@@ -525,6 +559,18 @@ public struct RECT { public int L, T, R, B; }
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
         if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) { $st.closing = 'now'; $f.Close(); return }
+        if ($st.install -and -not $st.install.process.HasExited) {
+            try {
+                $tail = Get-Content -LiteralPath $st.install.error -Tail 20
+                $uploads = [regex]::Matches(($tail -join "`n"), 'Uploaded (\d+) / (\d+) bytes')
+                if ($uploads.Count) {
+                    $last = $uploads[$uploads.Count - 1]
+                    $sent = [double]$last.Groups[1].Value; $total = [double]$last.Groups[2].Value
+                    if ($sent -ge $total) { $state.Text = "Installing $($st.install.name): signing and installing..." }
+                    elseif ($total -gt 0) { $state.Text = "Installing $($st.install.name): uploading $([int][math]::Floor(100 * $sent / $total))%" }
+                }
+            } catch {}
+        }
         if ($st.install -and $st.install.process.HasExited) {
             $job = $st.install; $st.install = $null
             try {
@@ -532,8 +578,7 @@ public struct RECT { public int L, T, R, B; }
                 else {
                     $reason = ([string](Get-Content -LiteralPath $job.output -Raw)).Trim()
                     if (-not $reason) { $reason = ([string](Get-Content -LiteralPath $job.error -Raw)).Trim() }
-                    if (-not $reason) { $reason = 'installer exited without a result' }
-                    $state.Text = "Install failed: $reason"
+                    $state.Text = 'Install failed: ' + (Get-InstallFailure $reason)
                 }
             } catch { $state.Text = "Install failed: $($_.Exception.Message)" }
             finally {
@@ -548,6 +593,12 @@ public struct RECT { public int L, T, R, B; }
             if (-not $up) { return }
             & $clock
             $st.ready = $true; $st.unlock = 10; $state.Text = 'Ready'
+            # iOS kills an app that takes too long to draw its first screen. Emulated, heavy apps do, so
+            # give them ten times as long. SpringBoard reads this when it next starts.
+            try {
+                $scale = Invoke-Vphoned 'settings.get' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale' }
+                if (-not $scale.exists) { [void](Invoke-Vphoned 'settings.set' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale'; value = 10; type = 'float' }) }
+            } catch {}
         }
         if ($st.unlock -gt 0) {
             $st.unlock--

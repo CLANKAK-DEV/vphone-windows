@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.2.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.3.0, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -47,11 +47,13 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 - One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
   - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down
     (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Shut down.
+    **Phone > Auto-lock** offers Never / 2 / 5 minutes, from the phone's next start.
   - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
     dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
   - **Help** menu: Website, Discord, Telegram, Report a problem, Check for updates, About.
   - The status bar shows what iOS is doing ("iOS is starting", "Ready"), the result of an action
-    (the volume level, where a screenshot was saved) and the current zoom.
+    (the volume level, where a screenshot was saved), install progress and plain failure
+    reasons, and the current zoom.
 - New-version check: when the window opens it asks GitHub's public release list once whether a
   newer version exists and, if so, shows "Version X is available" as a link in the status bar.
   Help > Check for updates does the same on demand. Nothing is sent except that request.
@@ -72,6 +74,15 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 
 Current measurements are in [docs/benchmarks.md](docs/benchmarks.md); the earlier log is in
 [docs/experiment-log.md](docs/experiment-log.md).
+
+## Games and apps
+
+See [app and game compatibility](docs/compatibility.md) for the ten apps tried on the test
+machine. All installed. The Metal apps work as far as tested, including RetroArch through
+MoltenVK; OpenGL ES apps do not. The two SDL2 black screens likely have the same cause, but
+that is unconfirmed. From 0.3.0 the window automatically sets the launch watchdog scale to 10,
+from the phone's next start; osu! and RetroArch then start. No game was played through:
+RetroArch menu taps did not register, and actual gameplay speed is still unknown.
 
 ## Known limits
 
@@ -109,7 +120,7 @@ The battery is set through QEMU's control socket, for example
 ### Install and first start
 
 There are two parts: the app, which is a normal installer, and a **phone folder** with iOS in
-it, which you make once yourself. The app does not ask for a firmware file and you never pick
+it, which you make once on your PC. The app does not ask for a firmware file and you never pick
 one by hand: the script that makes the phone folder downloads the right firmware from Apple.
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
@@ -125,6 +136,19 @@ and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uni
 **2. Make the phone folder (once, a few hours, mostly waiting).** This is done in WSL2 with
 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux), which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
+
+Open the app and click **Make a phone folder...** next to **Choose phone folder...**.
+After setting up WSL2 with Ubuntu 25.04 or later as the default distro, choose an empty Windows
+destination and click **Start**. The default is `%LOCALAPPDATA%\vphone-windows\phone`.
+Allow at least 100 GiB free in WSL and 70 GiB at the Windows destination, a few hours, and about
+13.5 GB of firmware downloads plus tools and sources. The dialog shows a live log; **Cancel**
+stops the build. Start again with the same destination to resume completed steps. When it
+finishes, the app selects and remembers the folder for you, so skip the manual copy below.
+For the length of the run, the app grants the Linux user password-free sudo and removes it
+afterwards. Only steps 1–4 were exercised on the test machine; the multi-hour build and the
+copy were not run through the button.
+
+Alternatively, use these manual steps:
 
 In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
 
@@ -176,6 +200,7 @@ after about a minute; the first few minutes are slow while iOS settles.
 
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
 with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot and Shut down;
+**Phone > Auto-lock** offers Never / 2 / 5 minutes, from the phone's next start;
 **View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use a
 different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
@@ -183,7 +208,9 @@ different phone folder, run "Choose VM folder" from the Start menu. From a termi
 **Install an app.** Choose **Phone > Install app...**, or drag an `.ipa` onto the
 window. From a terminal in the install folder, run
 `python vphoned.py install APP.ipa`. Only app files that are not encrypted work.
-**Phone > Apps...** lists installed apps and lets you remove them.
+**Phone > Apps...** lists installed apps and lets you remove them. Install progress and plain
+failure reasons appear in the status bar. Dropping a file on the phone picture and the Apps
+dialog are still untested by hand.
 
 **If it does not start**
 
@@ -192,6 +219,7 @@ window. From a terminal in the install folder, run
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
+| `setup.sh` fails building `linux-apfs-rw`: kernel headers not found | Known upstream script problem, seen once on the test machine with WSL kernel 6.18.58 after an update, while making a new phone folder. No fix was verified here; check the [upstream project](https://github.com/YahiaAngelo/vphone-linux) for guidance. |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
@@ -247,15 +275,19 @@ only), 16 GB RAM or more, about 40 GB of disk.
 The plan, with what is realistic and the open tasks for each version, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed, installing apps (done in 0.2), and games.
 
-- **0.3, games: find out first, and easier to start.** Try a handful of games and write down
-  what stops each one, before promising anything. Make the phone image from a button in the
-  app, and test on more machines.
-- **0.4, speed: the single thread.** 0.2 showed that an app launch runs at the single-thread
-  speed of instruction translation and ignores host settings. Profile it, optimize the hottest
-  paths, keep the VM resident and keep compiled shaders between runs. Aim: repeat launches in
-  2.5 seconds (today 3.3); not promised.
-- **0.5, games: make the reachable ones playable.** Missing graphics features, sound,
-  multi-touch, key mapping, controller, landscape.
+- **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
+  automatic launch watchdog scale. Only button steps 1–4 were exercised; the multi-hour build
+  and copy were not run through it.
+- **0.4, speed: the single thread.** Profile and optimize the launch path, keep the VM resident
+  and compiled shaders between runs. Aim: repeat launches in 2.5 seconds (today 3.3); not
+  promised. Measure an osu! song and a RetroArch core in actual play; menus were not the limit.
+- **0.5, games: make the reachable ones playable.** Metal games are reachable; OpenGL ES games
+  are not until OpenGL ES is solved. First investigate system OpenGL ES on the paravirtual GPU
+  or document a hard limit: injecting ANGLE's Metal backend or building it into apps is not
+  possible for third-party binaries. Then fix RetroArch touch, followed by multi-touch, key
+  mapping, controller, landscape, motion input and sound.
+- **Alongside: easier setup.** Test an AMD graphics card and a CPU without efficiency cores
+  when hardware is available; try dropping a file on the picture and the Apps dialog by hand.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

@@ -12,7 +12,7 @@
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
-> **状态:0.2.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.3.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -38,9 +38,10 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
 - 一个带图标的窗口:上面是菜单栏,中间是 iPhone 画面,下面是状态栏。
   - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Shut down(关机)。
+    **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效。
   - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
   - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Check for updates(检查更新)、About。
-  - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)和当前缩放比例。
+  - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)、安装进度、直白的失败原因和当前缩放比例。
 - 新版本检查:窗口打开时会向 GitHub 的公开发布列表查询一次有没有新版本,有的话在状态栏里显示一个 "Version X is available" 链接。Help > Check for updates 可以随时再查一次。除了这一次请求,不发送任何别的东西。
 - 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(约 20 秒)。
 - **速度:比真手机慢。** 用 `tools/bench.py` 在开机 6 分钟后、精简后台服务、QEMU 绑定性能核的条件下,从启动调用开始计时,应用约 3.5–5 秒出现,已打开的应用滚动约 70 帧/秒。早期数字的测法不同:从点击开始计时,开机不久、默认服务、未绑定性能核。精简服务后主屏幕空闲占用 0.4–0.6 个主机核(此前 0.58–0.69 个)。开机后的前几分钟更慢。
@@ -52,6 +53,14 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 </p>
 
 当前测量见 [docs/benchmarks.md](docs/benchmarks.md),早期记录见 [docs/experiment-log.md](docs/experiment-log.md)(英文)。
+
+## 游戏和应用
+
+十个应用在测试机上的结果见[应用和游戏兼容性](docs/compatibility.md)(英文)。它们都安装成功。
+Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Metal 的 RetroArch;OpenGL ES 应用不能工作。
+两个 SDL2 应用黑屏很可能也是这个原因,但尚未确认。从 0.3.0 起,窗口自动将启动看门狗的倍率设为 10,
+从手机下次启动起生效;调整后 osu! 和 RetroArch 都能启动。没有完整玩过任何游戏:
+RetroArch 菜单点按没有反应,实际游玩时的速度仍然未知。
 
 ## 已知限制
 
@@ -85,6 +94,17 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
 
 **2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
+
+打开程序，点击 **Choose phone folder...** 旁的 **Make a phone folder...**。
+先安装 WSL2，并将 Ubuntu 25.04 或更新版本设为默认发行版，再选择一个空的 Windows
+目录并点击 **Start**。默认目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
+WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB；耗时几个小时，
+固件下载约 13.5 GB，另外还要下载工具和源码。窗口会显示实时日志，**Cancel** 可以停止制作；
+再次选择相同目录并开始，会接着已完成的步骤继续。成功后程序自动选择并记住手机目录，
+无需再手动复制。程序在本次运行期间临时授予 Linux 用户免密码 sudo 权限,结束后移除。
+测试机上只实际走过按钮的第 1–4 步;耗时数小时的构建和复制没有通过按钮跑过。
+
+也可以使用以下手动步骤：
 
 在管理员 PowerShell 里安装 Ubuntu 25.04 或更新版本(24.04 太旧),然后重启:
 
@@ -122,10 +142,10 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 **4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。大约一分钟后窗口里出现 iOS 主屏;开机后头几分钟比较慢,等 iOS 的后台服务安定下来就好。
 
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口上。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
-Install 菜单、Apps 对话框和拖放还没有由人在窗口中实际测试。
+状态栏会显示安装进度和直白的失败原因。把文件拖到手机画面上和 Apps 对话框仍未手动测试。
 
 **启动不了时**
 
@@ -134,6 +154,7 @@ Install 菜单、Apps 对话框和拖放还没有由人在窗口中实际测试�
 | 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行 "Choose VM folder",选包含这些文件的那一层目录。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
+| `setup.sh` 构建 `linux-apfs-rw` 失败,提示找不到内核头文件 | 这是上游脚本的已知问题:测试机更新到 WSL 内核 6.18.58 后,制作新手机目录时遇到过一次。这里尚未验证修复办法,请查看[上游项目](https://github.com/YahiaAngelo/vphone-linux)的说明。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
@@ -172,9 +193,10 @@ Install 菜单、Apps 对话框和拖放还没有由人在窗口中实际测试�
 
 各版本的规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。目标是:性能、安装应用(0.2 已完成)、游戏。
 
-- **0.3,游戏:先摸底;上手更容易。** 实际装几个游戏,记下每个卡在哪里,再决定承诺什么。在应用里一个按钮做手机镜像,并在更多机器上测试。
-- **0.4,性能:单线程。** 0.2 测出应用启动的速度取决于指令翻译的单线程速度,调主机设置没有用。先做剖析,优化最热的路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。
-- **0.5,游戏:把够得着的做到能玩。** 补缺的图形功能、声音、多点触控、按键映射、手柄、横屏。
+- **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。按钮只实际走过第 1–4 步,耗时数小时的构建和复制没有通过按钮跑过。
+- **0.4,性能:单线程。** 剖析并优化应用启动路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。测量 osu! 一首歌和 RetroArch 一个核心在实际游玩时的帧率;菜单不是瓶颈。
+- **0.5,游戏:把够得着的做到能玩。** Metal 游戏有实现可玩性的可能;OpenGL ES 游戏要等 OpenGL ES 问题解决。先调查系统 OpenGL ES 能否在半虚拟化 GPU 上工作,或将其记录为无法跨越的限制:对第三方二进制应用,无法注入 ANGLE 的 Metal 后端或把它编进应用。然后修复 RetroArch 触摸,再做多点触控、按键映射、手柄、横屏、动作输入和声音。
+- **同步推进:简化设置。** 有硬件后再测 AMD 显卡和没有能效核的 CPU;手动测试把文件拖到手机画面上和 Apps 对话框。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 
