@@ -232,25 +232,19 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 ## Roadmap
 
-The version-by-version plan is in [docs/ROADMAP.md](docs/ROADMAP.md). In short:
+The plan, with open tasks for each version, is in [docs/ROADMAP.md](docs/ROADMAP.md). The goals,
+in order:
 
-Near term:
+1. **0.2, faster.** The most important one. Target: an app opens for the first time in 5 seconds
+   or less (today 10–15), everyday use at 30 frames per second or more (today about 16).
+   Profiles show the guest CPUs waiting much of the time; finding out for what comes first.
+2. **0.3, install apps.** Drag an `.ipa` onto the window to install it. This is for app files
+   that are not encrypted; App Store downloads are protected by FairPlay and are out of scope.
+3. **0.4, games.** Common games start and are playable: 3D speed, sound, multi-touch, key
+   mapping, controllers, landscape.
 
-- An easier way to make the phone image (today: WSL2 and a few hours).
-- Sound volume.
-- Camera fed from a file or a webcam.
-
-Performance:
-
-- App launch time and everyday responsiveness come first: cold launches take 10–15 seconds.
-  Warm scrolling already reaches about 60 frames per second. A profile shows the four active
-  guest CPUs waiting for QEMU's global lock 30–50% of the time; that is one lead.
-- Faster start: keep the VM resident and paused instead of cold-booting.
-
-Later:
-
-- Make the VM image on Windows without WSL2.
-- AMD and Intel GPUs; Windows on ARM.
+Alongside: making the phone image from inside the app, and testing on other machines and
+graphics cards.
 
 ## Legal
 
