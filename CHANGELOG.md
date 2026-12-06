@@ -11,7 +11,7 @@
 - `vphoned.py services`, `install`, `apps`, `uninstall`, `put` and `get` commands.
 - `tools/bench.py` measures idle CPU, app launches and scrolling; `docs/benchmarks.md`
   records results and comparisons.
-- `qemu-thread-names-windows.patch` names QEMU threads on Windows; `tools/thread-cpu.ps1`
+- The QEMU patch names its threads on Windows; `tools/thread-cpu.ps1`
   reports CPU time by thread name.
 
 The Install menu, Apps dialog and drag and drop are implemented but have not yet been

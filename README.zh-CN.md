@@ -160,11 +160,10 @@ Install 菜单、Apps 对话框和拖放还没有由人在窗口中实际测试�
 |---|---|
 | `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`)、打包脚本(`package.ps1`) |
 | `installer/` | NSIS 安装包脚本和构建脚本 |
-| `experiments/A-tcg-baseline` | 原生 Windows 上的 CPU 翻译基准 |
 | `experiments/E-graphics-port` | reims-vgpu 和 metal2vulkan 的 Windows 补丁 |
 | `experiments/F-native-build` | QEMU 补丁和构建脚本 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
-| `experiments/H-native-boot` | 启动脚本和 QMP 辅助脚本(点按、滑动、截图、帧率) |
+| `tools/` | 基准测试(`bench.py`)和按线程统计 CPU(`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
 | `docs/research-*.md` | 调研笔记和早期方案(英文) |
 | `docs/` | 路线图、许可证说明、图片、项目网站;索引见 [docs/README.md](docs/README.md) |

@@ -134,7 +134,7 @@ started successfully, and showed its shell. Both `vphoned.py install APP.ipa
 ## Where the host CPU goes, by thread
 
 Taken with `tools/thread-cpu.ps1` on a QEMU built with the thread-name patch
-(`experiments/F-native-build/qemu-thread-names-windows.patch`), trimmed services, QEMU pinned to
+(part of `experiments/F-native-build/qemu-vphone-windows-build.patch`), trimmed services, QEMU pinned to
 the performance cores. Percent of one host core.
 
 | | Idle home screen | Opening Notes (8 s) | Scrolling (11 s) |

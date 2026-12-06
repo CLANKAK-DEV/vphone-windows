@@ -236,11 +236,10 @@ only), 16 GB RAM or more, about 40 GB of disk.
 |---|---|
 | `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`), packaging script (`package.ps1`) |
 | `installer/` | NSIS installer script and build script |
-| `experiments/A-tcg-baseline` | CPU translation benchmark on native Windows |
 | `experiments/E-graphics-port` | Windows patches for reims-vgpu and metal2vulkan |
 | `experiments/F-native-build` | QEMU patch and build scripts |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |
-| `experiments/H-native-boot` | Boot script and QMP helpers (tap, swipe, screenshot, frame-rate) |
+| `tools/` | Benchmark (`bench.py`) and per-thread CPU use (`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
 | `docs/research-*.md` | Research notes and the early plan |
 | `docs/` | Roadmap, licensing notes, images, the project site; index in [docs/README.md](docs/README.md) |
