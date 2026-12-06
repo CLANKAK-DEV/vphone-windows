@@ -117,7 +117,7 @@ function Show-MakePhone($Owner) {
 function Show-FirstStart {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
-    $guide = 'https://atomsprout.com/vphone-windows/#start'
+    $guide = 'https://atomsprout.com/vphone-windows/docs/guide/install'
     $ipsw  = 'https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw'
     $f = New-Object Windows.Forms.Form
     $f.Text = 'vphone-windows: choose your phone folder'; $f.StartPosition = 'CenterScreen'

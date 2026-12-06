@@ -1,0 +1,119 @@
+{
+  "home.description": {
+    "message": "在普通的 x86-64 Windows 电脑上，以窗口形式运行完整的虚拟 iPhone。"
+  },
+  "home.intro": {
+    "message": "通过模拟 Apple 虚拟研究手机来启动真正的 iOS 27。QEMU 翻译 ARM CPU 指令，本机显卡通过 Vulkan 渲染画面。项目开源，仍处于早期阶段，速度比真机慢。"
+  },
+  "home.download": {
+    "message": "下载 Windows 版"
+  },
+  "home.start": {
+    "message": "开始使用"
+  },
+  "home.screenshot": {
+    "message": "Windows 11 上 vphone-windows 窗口中的 iOS 27.0.1"
+  },
+  "home.home": {
+    "message": "主屏幕"
+  },
+  "home.settings": {
+    "message": "设置"
+  },
+  "home.safari": {
+    "message": "Safari"
+  },
+  "home.weather": {
+    "message": "天气"
+  },
+  "home.worksTitle": {
+    "message": "目前可用的功能"
+  },
+  "home.works1": {
+    "message": "主屏幕、设置、能打开真实网页的 Safari、天气、小组件和视频播放。"
+  },
+  "home.works2": {
+    "message": "鼠标触控、键盘输入、声音（目前音量偏低）、电池状态和时钟同步。"
+  },
+  "home.works3": {
+    "message": "通过菜单使用主屏幕、锁屏、音量、截图、窗口缩放和正常关机。"
+  },
+  "home.works4": {
+    "message": "脚本控制和未加密 .ipa 安装。测试过的 Metal 应用能够显示画面；具体限制见兼容性记录。"
+  },
+  "home.limitsTitle": {
+    "message": "尝试之前请了解"
+  },
+  "home.limits1": {
+    "message": "安装包只含模拟器。手机文件夹仍需自行制作，要用 WSL2、下载固件并等待数小时。"
+  },
+  "home.limits2": {
+    "message": "需要 Windows 10/11 x64、至少 16 GB 内存，以及支持 VK_EXT_external_memory_host 的 Vulkan 显卡。目前只测试过 NVIDIA。"
+  },
+  "home.limits3": {
+    "message": "仅在一台机器上测试过，未做长期稳定性测试。相机没有画面，OpenGL ES 应用无法正常工作。"
+  },
+  "home.limits4": {
+    "message": "没有完整试玩任何游戏。目前没有可行的 Apple ID 或 App Store 登录方案，加密的 App Store 应用不能运行。"
+  },
+  "home.measured": {
+    "message": "目前的实测数据"
+  },
+  "home.launch": {
+    "message": "从发出启动调用到应用出现"
+  },
+  "home.scroll": {
+    "message": "已打开应用内的滚动"
+  },
+  "home.idle": {
+    "message": "空闲时占用的宿主核心数"
+  },
+  "home.launchValue": {
+    "message": "约 3.5–5 秒"
+  },
+  "home.scrollValue": {
+    "message": "约 70 帧/秒"
+  },
+  "home.idleValue": {
+    "message": "0.4–0.6"
+  },
+  "home.method": {
+    "message": "在唯一的测试机器上，启动六分钟后，用 tools/bench.py 测量；精简了后台服务，并将 QEMU 绑定到性能核。这里给的是近似范围（设置曾达到 5.53 秒）。刚启动的几分钟更慢。早期从点击开始计时的数据使用了不同条件，不能据此计算提速倍数。"
+  },
+  "home.benchmarks": {
+    "message": "查看测量方法和结果"
+  },
+  "home.stepsTitle": {
+    "message": "五步开始使用"
+  },
+  "home.step1": {
+    "message": "从最新发布页下载安装 Windows 应用。尚未做代码签名，SmartScreen 会提示警告。"
+  },
+  "home.step2": {
+    "message": "配置 WSL2，将 Ubuntu 25.04 或更新版本设为默认发行版。"
+  },
+  "home.step3": {
+    "message": "首次启动时点击“Make a phone folder...”，或按文档在 WSL2 中手动操作。使用按钮时，WSL 至少需 100 GiB 空间，Windows 目标位置至少需 70 GiB。"
+  },
+  "home.step4": {
+    "message": "手动操作时，先关闭 WSL2 中的手机，再将文件夹复制到 Windows。按钮会代为复制，但通过按钮完成整个构建和复制的流程尚未验证。"
+  },
+  "home.step5": {
+    "message": "选择直接包含 Disk.img 的文件夹。等待约一分钟后，用鼠标模拟手指，键盘输入文字。"
+  },
+  "home.install": {
+    "message": "安装指南"
+  },
+  "home.phoneFolder": {
+    "message": "制作手机文件夹"
+  },
+  "home.compatibility": {
+    "message": "应用兼容性"
+  },
+  "home.roadmap": {
+    "message": "路线图"
+  },
+  "home.notice": {
+    "message": "AtomSprout 项目。与 Apple、Microsoft 无关联，也未获其认可。项目不包含 Apple 软件。"
+  }
+}

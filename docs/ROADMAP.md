@@ -1,4 +1,7 @@
-# Roadmap
+---
+title: Roadmap
+---
+
 
 Three goals, in this order:
 
@@ -124,7 +127,7 @@ environment.
   known, so no version promises it.
 - **Apps downloaded from the App Store.** They are encrypted with Apple's FairPlay and tied to
   an account; they install but do not run. This project does not include a tool to remove
-  that protection. See [research-legal-and-drm.md](research-legal-and-drm.md).
+  that protection. See [research-legal-and-drm.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-legal-and-drm.md).
 - **macOS as the guest.** The whole stack is built around the virtual research iPhone.
 
 ## Keeping up with upstream

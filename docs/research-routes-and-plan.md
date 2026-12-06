@@ -1,8 +1,8 @@
 # Research: routes for running iOS on Windows, starting plan and schedule estimate
 
-This document is the pre-implementation survey, starting plan and schedule estimate for this project. It merges three reports written on 2026-12-04 and 2026-12-05: a survey of the two routes (whole-device iOS emulation versus a user-space IPA compatibility layer on Windows, as of 2026-12-04), a starting plan for running whole-device iOS on Windows, and a comparison of the Pixel 10 and Windows routes with a schedule estimate (2026-12-05). Project statuses are taken from each project's own README and documentation and were not reproduced by us. What was actually measured afterwards is in [experiment-log.md](experiment-log.md), which supersedes the plan wherever the two differ.
+This document is the pre-implementation survey, starting plan and schedule estimate for this project. It merges three reports written on 2026-12-04 and 2026-12-05: a survey of the two routes (whole-device iOS emulation versus a user-space IPA compatibility layer on Windows, as of 2026-12-04), a starting plan for running whole-device iOS on Windows, and a comparison of the Pixel 10 and Windows routes with a schedule estimate (2026-12-05). Project statuses are taken from each project's own README and documentation and were not reproduced by us. What was actually measured afterwards is in [experiment-log.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md), which supersedes the plan wherever the two differ.
 
-The survey draws on five research notes: [research-full-ios-emulation.md](research-full-ios-emulation.md), [research-ipa-compat-layers.md](research-ipa-compat-layers.md), [research-legal-and-drm.md](research-legal-and-drm.md), [research-recent-projects.md](research-recent-projects.md) and [research-windows-building-blocks.md](research-windows-building-blocks.md).
+The survey draws on five research notes: [research-full-ios-emulation.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-full-ios-emulation.md), [research-ipa-compat-layers.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-ipa-compat-layers.md), [research-legal-and-drm.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-legal-and-drm.md), [research-recent-projects.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-recent-projects.md) and [research-windows-building-blocks.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-windows-building-blocks.md).
 
 ## Part 1. Route survey: get the whole device running first; only then does a compatibility layer have a future
 
@@ -115,7 +115,7 @@ App-level Metal is a common blank in the public compatibility-layer projects: io
 - steelbrain's **metal2vulkan** (reads AIR and compiles to SPIR-V; provides a Metal API runtime on Vulkan 1.3; dual-licensed GPL-2.0+ or LGPL-3.0+; beta), already shared by vphone-linux, x86Sim and asoft-ios-android ([metal2vulkan](https://github.com/steelbrain/metal2vulkan));
 - Darling's Indium/Iridium (Metal on Vulkan and AIR→SPIR-V; 0BSD; completeness unknown) ([darlinghq/indium](https://github.com/darlinghq/indium)).
 
-One point needs clarifying between the notes: [research-windows-building-blocks.md](research-windows-building-blocks.md) says "no Metal→Vulkan implementation other than Indium was found", which is inconsistent with the metal2vulkan found in [research-recent-projects.md](research-recent-projects.md); the latter should be taken as correct. **No Metal→D3D12 implementation was found.**
+One point needs clarifying between the notes: [research-windows-building-blocks.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-windows-building-blocks.md) says "no Metal→Vulkan implementation other than Indium was found", which is inconsistent with the metal2vulkan found in [research-recent-projects.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-recent-projects.md); the latter should be taken as correct. **No Metal→D3D12 implementation was found.**
 
 On the question "are games easier than ordinary apps", the notes' inference is that the difficulty of games is concentrated in one place (Metal, shader translation, translator performance), while the difficulty of UIKit-heavy apps is spread across many daemons and private protocols. But **no public project has shown a Unity or Unreal Metal game running on a general compatibility layer**, so this remains a conclusion without empirical support.
 
@@ -436,7 +436,7 @@ Stage 5, "native build", also has an existing practice to follow: upstream build
 
 For the window shell (stage 7), do not follow WSM's screenshot-and-crop approach; start from reims-vgpu's own window (`REIMS_VGPU_WINDOW=1`, which vphone-linux already uses).
 
-Compared on 2026-12-05: the forks do not contain upstream's Windows support, and the two sides are far apart; the data are in Experiment E of [experiment-log.md](experiment-log.md).
+Compared on 2026-12-05: the forks do not contain upstream's Windows support, and the two sides are far apart; the data are in Experiment E of [experiment-log.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md).
 
 Side path: a macOS virtual machine can run Xcode's iOS Simulator, which needs no instruction translation on x86, but it can only run apps that have source code and are compiled for the Simulator; it cannot run IPAs.
 

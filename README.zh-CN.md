@@ -1,3 +1,5 @@
+安装和使用说明见[中文文档](https://atomsprout.com/vphone-windows/zh-CN/docs/guide/overview)。
+
 # vphone-windows
 
 [English](README.md) | **简体中文**
@@ -165,12 +167,12 @@ Windows 源码由 `external/` 下的子模块固定版本，无需应用补丁�
 源码和构建产物合计预留约 **7 GB**（不含工具、打包输出和手机镜像）。
 **首次构建需要几十分钟；以后只重新构建有变化的部分**。
 2026-12-06 已在 Windows 11 上验证 release 构建和安装包。
-完整步骤、选项和故障排查见 [build/README.md](build/README.md)（英文）。
+完整步骤、选项和故障排查见 [docs/build.md](docs/build.md)（英文）。
 
 **1. 安装工具。** 安装 MSYS2，通过 Windows rustup 安装 Rust；需要制作安装包时，
 还要安装 NSIS。从开始菜单打开 **MSYS2 CLANG64**，不要用 Git Bash 或 PowerShell。
 运行 `pacman -Syu`，按提示重新打开 CLANG64 并再次运行，然后安装
-[第 1 步中的软件包](build/README.md#step-1-install-tools)。在 CLANG64 中运行：
+[第 1 步中的软件包](docs/build.md#step-1-install-tools)。在 CLANG64 中运行：
 
 ```bash
 export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
@@ -219,7 +221,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 便携目录、安装包和三个源码归档生成在 `dist/` 下，版本号取自 `app/VERSION`。
 使用自定义输出或 debug 可执行文件时，要向启动器和安装包脚本传入 `-Qemu`，
-用法见[完整指南](build/README.md)。
+用法见[完整指南](docs/build.md)。
 
 ## 目录结构
 

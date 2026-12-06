@@ -8,7 +8,7 @@ figure or conclusion, both are kept and the correction is stated. The one-off sc
 entries name under `experiments/A-tcg-baseline` and `experiments/H-native-boot` were removed
 after 0.1.1, when `app/vphoned.py` and `tools/bench.py` replaced them; they are in the
 repository history at tag `v0.1.1`. "The plan" refers to
-[research-routes-and-plan.md](research-routes-and-plan.md).
+[research-routes-and-plan.md](https://github.com/atomsprout/vphone-windows/blob/main/docs/research-routes-and-plan.md).
 
 Items marked "inference" are judgements, not measurements. Conclusions that come from reading
 code say where they come from.
@@ -120,7 +120,7 @@ Debian fails to boot on it), in seconds.
 
 ## Experiment F: building the QEMU fork on native Windows
 
-The patch is in [experiments/F-native-build](../experiments/F-native-build).
+The patch is in [experiments/F-native-build](https://github.com/atomsprout/vphone-windows/blob/main/experiments/F-native-build).
 
 ### Method
 
@@ -156,7 +156,7 @@ Only 4 places needed changing, 41 lines in total, all in diagnostic or utility c
 
 ## Experiment G: GPU import of a Windows shared memory section
 
-Code is in [experiments/G-vk-hostptr-probe](../experiments/G-vk-hostptr-probe).
+Code is in [experiments/G-vk-hostptr-probe](https://github.com/atomsprout/vphone-windows/blob/main/experiments/G-vk-hostptr-probe).
 
 ### Background
 

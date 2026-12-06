@@ -1,3 +1,5 @@
+Read the [documentation site](https://atomsprout.com/vphone-windows/docs/guide/overview) for setup, reference and development guides.
+
 # vphone-windows
 
 **English** | [简体中文](README.zh-CN.md)
@@ -232,12 +234,12 @@ The Windows sources are pinned submodules under `external/`; no patches are need
 Allow about **7 GB for source plus build** (excluding tools, packaging output and the phone
 image), and **some tens of minutes the first time; later builds only redo what changed**.
 The release build and installer were verified on Windows 11 on 2026-12-06.
-See [build/README.md](build/README.md) for the full guide, options and troubleshooting.
+See [docs/build.md](docs/build.md) for the full guide, options and troubleshooting.
 
 **1. Install tools.** Install MSYS2 and Rust through Windows rustup, and install NSIS
 if you want an installer. Open **MSYS2 CLANG64** from the Start menu, not Git Bash
 or PowerShell. Run `pacman -Syu`, reopening CLANG64 and repeating if requested,
-then install the [packages in step 1](build/README.md#step-1-install-tools). In CLANG64:
+then install the [packages in step 1](docs/build.md#step-1-install-tools). In CLANG64:
 
 ```bash
 export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
@@ -286,7 +288,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 The portable folder, installer and three source archives go under `dist/`; the version
 comes from `app/VERSION`. For custom or debug executables, pass `-Qemu` to the launcher
-and installer as described in the [full guide](build/README.md).
+and installer as described in the [full guide](docs/build.md).
 
 ## Repository layout
 

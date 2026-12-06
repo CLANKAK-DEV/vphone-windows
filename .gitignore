@@ -6,3 +6,8 @@ __pycache__/
 # Keep vendored source visible to the parent repository.
 !/external/
 !/external/**
+
+/website/node_modules/
+/website/build/
+/website/.docusaurus/
+.claude/

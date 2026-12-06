@@ -1,0 +1,24 @@
+---
+title: Forks and upstreams
+---
+
+The Windows build uses four top-level submodules under `external/`, pinned to exact commits. The Windows work lives on each fork's `vphone-windows` branch. No patches need to be applied.
+
+| Part | Where | Licence |
+|---|---|---|
+| Launcher, window shell, scripts, documentation | This repository | MIT (see [LICENSE](https://github.com/atomsprout/vphone-windows/blob/main/LICENSE)) |
+| vphone-linux | [atomsprout/vphone-linux](https://github.com/atomsprout/vphone-linux), upstream [YahiaAngelo/vphone-linux](https://github.com/YahiaAngelo/vphone-linux); pinned at `external/vphone-linux` | MIT for its own scripts; dependencies keep their own licences |
+| QEMU fork | [atomsprout/qemu-vphone](https://github.com/atomsprout/qemu-vphone), upstream [YahiaAngelo/qemu-vphone](https://github.com/YahiaAngelo/qemu-vphone), based on [ChefKissInc/QEMUAppleSilicon](https://github.com/ChefKissInc/QEMUAppleSilicon); pinned at `external/qemu-vphone` | GPL-3.0 as a whole; the parts ChefKiss wrote are AGPL-3.0; original QEMU code keeps its own licences, mostly GPL-2.0-or-later |
+| reims-vgpu fork | [atomsprout/reims-vgpu](https://github.com/atomsprout/reims-vgpu), upstream [YahiaAngelo/reims-vgpu](https://github.com/YahiaAngelo/reims-vgpu), based on [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu); pinned at `external/reims-vgpu` | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
+| metal2vulkan fork | [atomsprout/metal2vulkan](https://github.com/atomsprout/metal2vulkan), upstream [YahiaAngelo/metal2vulkan](https://github.com/YahiaAngelo/metal2vulkan), based on [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan); pinned at `external/metal2vulkan` | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
+| vphone-cli | [atomsprout/vphone-cli](https://github.com/atomsprout/vphone-cli), upstream [Lakr233/vphone-cli](https://github.com/Lakr233/vphone-cli); fetched at a pinned version by vphone-linux | [MIT](https://github.com/atomsprout/vphone-cli/blob/main/LICENSE) for its own code; bundled dependencies retain their licences |
+| linux-apfs-rw | [atomsprout/linux-apfs-rw](https://github.com/atomsprout/linux-apfs-rw), upstream [linux-apfs/linux-apfs-rw](https://github.com/linux-apfs/linux-apfs-rw); fetched at a pinned commit by vphone-linux | [GPL-2.0](https://github.com/atomsprout/linux-apfs-rw/blob/master/LICENSE) |
+| usbmuxd | [atomsprout/usbmuxd](https://github.com/atomsprout/usbmuxd), upstream [libimobiledevice/usbmuxd](https://github.com/libimobiledevice/usbmuxd); fetched at a pinned commit by vphone-linux | [GPL-2.0-only or GPL-3.0-only](https://github.com/atomsprout/usbmuxd/blob/master/README.md#license), at your choice; utility files are LGPL-2.1-or-later |
+
+
+
+The smaller vphone-cli, linux-apfs-rw and usbmuxd forks are dependencies of the WSL phone-creation tools, rather than additional Windows runtime submodules.
+
+Initialize the Windows sources with `git submodule update --init --depth 1`. A recursive clone also fetches the Linux copies and nested dependencies and is much larger. Changing a branch name in `.gitmodules` does not move a pinned commit. See [Build from source](build.md#changing-a-fork) for the update procedure and [Licensing](LICENSING.md) for distribution obligations.
+
+This project is based on vphone-cli and vphone-linux and is not affiliated with them.

@@ -1,9 +1,12 @@
-# App and game compatibility
+---
+title: Compatibility
+---
+
 
 What was actually tried, on one machine (i9-14900F, RTX 4080 SUPER, iOS 27.0.1, 8 guest CPUs,
 version 0.3.0). Every app here is an open-source project's own unencrypted `.ipa`. Each was
-installed and opened with [`tools/try-app.py`](../tools/try-app.py); crashes were read with
-[`tools/crash-summary.py`](../tools/crash-summary.py).
+installed and opened with [`tools/try-app.py`](https://github.com/atomsprout/vphone-windows/blob/main/tools/try-app.py); crashes were read with
+[`tools/crash-summary.py`](https://github.com/atomsprout/vphone-windows/blob/main/tools/crash-summary.py).
 
 "Draws" means the app put its own picture on the screen. None of these was played through:
 most need game files that are not part of the app, and the aim was to find what stops an app
