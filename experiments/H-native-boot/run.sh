@@ -59,7 +59,7 @@ if [ "${GFX:-0}" = 1 ]; then
     # Guest RAM as a pagefile-backed section the graphics library maps again (share=on).
     args+=(-object "memory-backend-ram,id=ram0,size=$MEM,share=on"
            -global "apple-gfx-mmio.resolution=$res"
-           -global "apple-gfx-mmio.process-isolation=off")
+           -global "apple-gfx-mmio.process-isolation=${GFX_ISOLATION:-on}")
     export REIMS_VGPU_WINDOW=${WINDOW:-1}
     export REIMS_VGPU_WINDOW_TITLE=${REIMS_VGPU_WINDOW_TITLE:-vphone-windows}
 fi
