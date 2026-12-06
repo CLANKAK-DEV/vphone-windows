@@ -11,25 +11,26 @@ tasks. The order follows what is feasible and what each step teaches about the n
 installing apps comes early: it is cheap, and the games work cannot start without it. Dates are
 not promised. Tick marks show what is done.
 
-## Where it stands (0.1.1, 2026-12-05)
+## Where it stands (0.2 work, 2026-12-06)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
+`tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
+Launches are timed from the control call, without the tap animation. Earlier figures used a
+different method: from a tap, early after boot, default services and no pinning.
 
 | | Today |
 |---|---|
 | Boot to home screen | about 1 minute |
-| Opening an app for the first time | 10–15 seconds |
-| Everyday use | roughly 16 frames per second |
-| Scrolling in an app that is already open | up to about 60 frames per second |
-| Host CPU used while an app opens | about 2 cores out of the 8 guest CPUs; no guest CPU thread is busier than about 50 % |
-| Host CPU used while idle on the home screen | about 1.3 cores |
+| App appears after the launch call | about 3.5–5 seconds |
+| Launch again, five-app mean | about 3.5 seconds normal; 3.3 optimized |
+| Scrolling in an app that is already open | about 70 frames per second |
+| Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
+| Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
 | Making the phone image | WSL2, 2–3 hours |
-| Apps | built-in apps only |
+| Apps | iSH installed and started by script; window controls implemented, awaiting testing by a person |
 
-Two profiles so far point the same way: the guest CPUs spend much of their time waiting, not
-translating. One measured them waiting for QEMU's global lock 30–50 % of the time while
-scrolling. The other found that during an app launch no guest CPU thread goes above about half
-of a host core. What they wait for has not been separated yet.
+The phone is slow compared with a real phone, and slower in the first minutes after boot.
+Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
 
 ## What is realistic
 
@@ -51,8 +52,8 @@ What is known about speed, from this machine and from vphone-linux's own measure
   natively under KVM, but with a patched Linux kernel for Apple-specific CPU features; whether
   Windows on ARM can do the same is unknown and looks doubtful.
 
-So the honest expectation on x86 is: idle and scrolling get clearly better, and opening an app
-for the first time drops to roughly half of today's 10–15 seconds.
+Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
+the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
 ## 0.2 — faster, and install apps
 
@@ -60,24 +61,30 @@ Goal: use what is already known to make everyday use smoother, be able to measur
 `.ipa` installing working because it is cheap and the games work depends on it.
 
 Done when, on the test machine: the benchmark script exists and its table is in the repository;
-the idle home screen uses less than half a host core (today about 1.3); opening an app for the
-first time takes 8 seconds or less (today 10–15); and dragging an `.ipa` onto the window
+the idle home screen uses less than half a host core (today 0.4–0.6 with trimmed services);
+an app appears within 4 seconds of the launch call (today 3.5–5); and dragging an `.ipa` onto the window
 installs it.
+
+Found: launches are a serial chain in the guest (2.4 of 8 guest CPUs busy), so they do not
+respond to host-side settings. Graphics threads use under 5% of the host CPU.
+The optimized packaged build makes repeat launches about 7% faster (3.3 versus 3.5 s);
+first launches and scrolling show no difference outside noise. Use the normal build when
+chasing a bug, since the optimized build has assertions off.
 
 Measure:
 
-- [ ] A repeatable benchmark script: boot time, first and second launch of five built-in apps,
+- [x] A repeatable benchmark script: boot time, first and second launch of five built-in apps,
       scroll frame rate, idle CPU. One command, one table, kept in the repository.
-- [ ] Name QEMU's threads on Windows so profiles are readable.
+- [x] Name QEMU's threads on Windows so profiles are readable.
 - [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
       to split their time into translated code, translation, lock waits and guest idle.
 
 Settings vphone-linux already has that this port may not use yet (cheap, likely to help):
 
-- [ ] Check which of vphone-linux's launcher and QEMU switches the Windows launcher sets, and
+- [x] Check which of vphone-linux's launcher and QEMU switches the Windows launcher sets, and
       which it misses.
-- [ ] The trimmed background-service profile. Upstream it cut idle guest CPU to about a third.
-      Keep Weather working (`weatherd` allowed).
+- [x] Offer the trimmed background-service profile as `python app/vphoned.py services trimmed`.
+      Keep Weather working (`weatherd` allowed); reboot after applying.
 - [ ] Reduce Motion and Reduce Transparency, set on first boot.
 - [ ] Keep more compiled pipeline variants (upstream uses 256 instead of 16).
 - [ ] A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
@@ -88,7 +95,7 @@ Windows-specific:
       that take the lock most.
 - [ ] The main loop spends about two thirds of its time in the kernel while scrolling: find out
       in what.
-- [ ] Pin guest CPU threads to performance cores on hybrid Intel processors; try fewer guest
+- [x] Pin QEMU to performance cores on hybrid Intel processors; try fewer guest
       CPUs.
 - [ ] Graphics-card power mode. Upstream, locking the GPU clocks on Linux cut guest GPU time to
       a third; the Windows equivalent is untested.
@@ -97,10 +104,12 @@ Install apps (the daemon inside iOS already has `apps.install`, `apps.list`, `ap
 and file transfer; upstream's `install-ipa.py` uses them and signs the app inside the phone, no
 Apple ID needed):
 
-- [ ] Install one `.ipa` by script on this machine and note upload speed and failures.
-- [ ] Phone > Install app..., and drag a file onto the window.
+- [x] Install one `.ipa` by script on this machine: iSH installed and started.
+- [x] Implement Phone > Install app..., and drag a file onto the menu or status bar.
 - [ ] Progress and a clear result in the status bar; say why when an install fails.
-- [ ] List installed apps, start one, remove one.
+- [x] Implement listing installed apps, starting one and removing one in the Phone > Apps dialog.
+- [ ] Test the Install menu, Apps dialog and drag and drop in the window by a person.
+      These have not been exercised in the window by a person yet.
 - [ ] Start a compatibility list in the repository: app, version, installs, starts, usable,
       notes.
 

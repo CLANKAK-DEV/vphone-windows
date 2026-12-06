@@ -6,7 +6,8 @@
 param(
     [string]$Version,   # default: the contents of app/VERSION
     [string]$Makensis = 'C:\Program Files (x86)\NSIS\makensis.exe',
-    [string]$Fork, [string]$Graphics
+    [string]$Fork, [string]$Graphics,
+    [string]$Qemu       # default: the optimized build if it exists, else app\package.ps1's default
 )
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -20,7 +21,12 @@ $setup = Join-Path $dist "vphone-windows-$Version-setup.exe"
 if (-not (Test-Path -LiteralPath $Makensis)) { throw "NSIS not found: $Makensis" }
 if (Test-Path -LiteralPath $pkg) { throw "Already exists: $pkg. Remove it or pick another version." }
 
-& (Join-Path $repo 'app\package.ps1') -Out $pkg
+if (-not $Qemu) {
+    $opt = Join-Path $Fork 'build-opt\qemu-system-aarch64.exe'
+    if (Test-Path -LiteralPath $opt) { $Qemu = $opt }
+}
+if ($Qemu) { "QEMU: $Qemu"; & (Join-Path $repo 'app\package.ps1') -Out $pkg -Qemu $Qemu }
+else { & (Join-Path $repo 'app\package.ps1') -Out $pkg }
 if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\qemu-system-aarch64.exe'))) { throw 'Packaging failed.' }
 # The packaged copy carries the version it was built as: the app's new-version check reads it.
 Set-Content -LiteralPath (Join-Path $pkg 'VERSION') -Value $Version -Encoding ASCII

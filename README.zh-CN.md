@@ -43,7 +43,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
   - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)和当前缩放比例。
 - 新版本检查:窗口打开时会向 GitHub 的公开发布列表查询一次有没有新版本,有的话在状态栏里显示一个 "Version X is available" 链接。Help > Check for updates 可以随时再查一次。除了这一次请求,不发送任何别的东西。
 - 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(约 20 秒)。
-- **速度:能用,不流畅。** 第一次打开一个应用要 10–15 秒,期间 12–19 帧/秒。一次实际上手操作平均约 16 帧/秒。应用已经打开、手机空闲时滑动可到约 59 帧。显卡每帧只用约 1 毫秒,瓶颈在 CPU 指令翻译。
+- **速度:比真手机慢。** 用 `tools/bench.py` 在开机 6 分钟后、精简后台服务、QEMU 绑定性能核的条件下,从启动调用开始计时,应用约 3.5–5 秒出现,已打开的应用滚动约 70 帧/秒。早期数字的测法不同:从点击开始计时,开机不久、默认服务、未绑定性能核。精简服务后主屏幕空闲占用 0.4–0.6 个主机核(此前 0.58–0.69 个)。开机后的前几分钟更慢。
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="主屏幕:电池和天气小组件">
@@ -51,7 +51,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
   <img src="docs/images/video.jpg" width="200" alt="Safari 里的视频">
 </p>
 
-测量数据和完整记录见 [docs/experiment-log.md](docs/experiment-log.md)(英文)。
+当前测量见 [docs/benchmarks.md](docs/benchmarks.md),早期记录见 [docs/experiment-log.md](docs/experiment-log.md)(英文)。
 
 ## 已知限制
 
@@ -125,6 +125,7 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 **日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口的菜单栏或状态栏上。画面区域属于另一个窗口,目前还不能接收拖放。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
+Install 菜单、Apps 对话框和拖放还没有由人在窗口中实际测试。
 
 **启动不了时**
 
@@ -149,6 +150,8 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 要打包的话:`app\package.ps1` 生成一个独立的便携目录,`installer\build.ps1` 再用它构建安装包(NSIS 脚本是 `installer/vphone-windows.nsi`)。版本号默认取自文件 `app/VERSION`,也可以用 `-Version <版本>` 指定。
 
+安装包使用 `experiments/F-native-build/build-opt.sh` 构建:独立的 `build-opt` 目录,配置参数为 `-O3 -DNDEBUG -DG_DISABLE_ASSERT`。再次启动应用约快 7%(3.3 秒对 3.5 秒),首次启动和滚动的差异未超出测量波动。这个构建关闭了断言,排查问题时请用普通构建。
+
 要求:显卡和驱动支持 Vulkan 和 `VK_EXT_external_memory_host` 扩展(只在 NVIDIA 上测过),内存 16 GB 以上,磁盘约 40 GB。
 
 ## 目录结构
@@ -170,7 +173,7 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 各版本的规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。目标依次是:性能、安装应用、游戏。
 
-- **0.2,更快,并且能装应用。** 用上已知的设置和修复,加一个基准测试,让 `.ipa` 拖到窗口上就能安装。目标:空闲时占用不到半个核(现在约 1.3 个),第一次打开应用不超过 8 秒(现在 10–15 秒)。在 x86 上可以明显变好,但做不到快十倍:应用启动的速度取决于指令翻译的单线程速度。
+- **0.2,更快,并且能装应用。** 用上已知的设置和修复,加一个基准测试,让 `.ipa` 拖到窗口上就能安装。目标:空闲时占用不到半个主机核(精简服务后现在为 0.4–0.6 个),从启动调用到应用出现不超过 4 秒(现在 3.5–5 秒)。在 x86 上可以变好,但做不到快十倍:应用启动的速度取决于指令翻译的单线程速度。
 - **0.3,游戏:先摸底。** 实际装几个游戏,记下每个卡在哪里,再决定承诺什么。同时让虚拟机常驻、把编译过的着色器留到下次。
 - **0.4,游戏:把够得着的做到能玩。** 多点触控、按键映射、手柄、横屏、补缺的图形功能。
 

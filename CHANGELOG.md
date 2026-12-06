@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 â€” unreleased
+## 0.2.0 — unreleased
 
 ### Added
 
@@ -11,6 +11,23 @@
 - `vphoned.py services`, `install`, `apps`, `uninstall`, `put` and `get` commands.
 - `tools/bench.py` measures idle CPU, app launches and scrolling; `docs/benchmarks.md`
   records results and comparisons.
+- `qemu-thread-names-windows.patch` names QEMU threads on Windows; `tools/thread-cpu.ps1`
+  reports CPU time by thread name.
+
+The Install menu, Apps dialog and drag and drop are implemented but have not yet been
+tested in the window by a person. Scripted installation and launch of iSH worked.
+
+### Changed
+
+- The packaged QEMU uses `experiments/F-native-build/build-opt.sh`, a separate `build-opt`
+  directory with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Use the normal build when chasing a bug:
+  assertions are off in the packaged build.
+
+### Measured
+
+- With `tools/bench.py`, from the launch call six minutes after boot, trimmed services and performance-core pinning: apps appear in about 3.5–5 s, scrolling is about 70 frames/s, idle is 0.4–0.6 host cores (0.58–0.69 before). Earlier figures used a different method: from a tap, early after boot, default services, no pinning. It remains slow compared with a real phone and slower in the first minutes after boot.
+- Repeat launches are about 7% faster with the optimized build (3.3 versus 3.5 s); first launches and scrolling show no difference outside noise.
+- Launches are a serial chain in the guest (2.4 of 8 guest CPUs busy) and do not respond to host settings; graphics threads use under 5% of host CPU.
 
 ## 0.1.1 — 2026-12-05
 

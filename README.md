@@ -57,10 +57,12 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
   Help > Check for updates does the same on demand. Nothing is sent except that request.
 - Clean shutdown: closing the window asks, then shuts iOS down; so do Phone > Shut down and
   `app\vphone.cmd -Stop` (about 20 seconds).
-- **Speed: usable, not smooth.** Opening an app for the first time takes 10–15 seconds at 12–19
-  frames per second. Everyday use averaged about 16 frames per second in a hands-on session.
-  Scrolling an app that is already open, on an otherwise idle phone, reaches about 59. The GPU
-  needs about 1 ms per frame; the limit is CPU translation.
+- **Speed: slow compared with a real phone.** With `tools/bench.py`, measured from the launch
+  call six minutes after boot, with trimmed services and QEMU pinned to performance cores,
+  an app appears in about 3.5–5 seconds; scrolling in an open app runs at about 70 frames per
+  second. The earlier figures used a different method: from a tap, early after boot, with
+  default services and no pinning. Idle on the home screen uses 0.4–0.6 host cores with trimmed
+  services (0.58–0.69 before). The phone is slower in the first minutes after boot.
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">
@@ -68,7 +70,8 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
   <img src="docs/images/video.jpg" width="200" alt="Video in Safari">
 </p>
 
-Measurements and the full log are in [docs/experiment-log.md](docs/experiment-log.md).
+Current measurements are in [docs/benchmarks.md](docs/benchmarks.md); the earlier log is in
+[docs/experiment-log.md](docs/experiment-log.md).
 
 ## Known limits
 
@@ -182,6 +185,7 @@ window's menu or status bar. The picture area belongs to another window and does
 not take drops yet. From a terminal in the install folder, run
 `python vphoned.py install APP.ipa`. Only app files that are not encrypted work.
 **Phone > Apps...** lists installed apps and lets you remove them.
+The Install menu, Apps dialog and drag and drop have not yet been tested in the window by a person.
 
 **If it does not start**
 
@@ -218,6 +222,11 @@ To package the result, `app\package.ps1` makes a self-contained portable folder,
 `installer\build.ps1` builds the installer from it (NSIS script `installer/vphone-windows.nsi`).
 The version comes from the file `app/VERSION` unless `-Version <v>` is given.
 
+The packaged build uses `experiments/F-native-build/build-opt.sh`: a separate `build-opt`
+directory with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Repeat launches measured about 7% faster
+(3.3 versus 3.5 s); first launches and scrolling showed no difference outside noise.
+Assertions are off in this build; use the normal build when chasing a bug.
+
 Requirements: a Vulkan GPU and driver with `VK_EXT_external_memory_host` (tested on NVIDIA
 only), 16 GB RAM or more, about 40 GB of disk.
 
@@ -243,9 +252,9 @@ The plan, with what is realistic and the open tasks for each version, is in
 
 - **0.2, faster, and install apps.** Use the settings and fixes that are already known, add a
   benchmark, and make dragging an `.ipa` onto the window install it. Target: an idle phone uses
-  less than half a host core (today about 1.3) and an app opens for the first time in 8 seconds
-  or less (today 10–15). On x86 the phone can get clearly better but not ten times faster: an
-  app launch runs at the single-thread speed of instruction translation.
+  less than half a host core (today 0.4–0.6 with trimmed services) and an app appears within
+  4 seconds of the launch call (today 3.5–5). On x86 the phone can get better but not ten times
+  faster: an app launch runs at the single-thread speed of instruction translation.
 - **0.3, games: find out first.** Try a handful of games and write down what stops each one,
   before promising anything. Also keep the VM resident and keep compiled shaders between runs.
 - **0.4, games: make the reachable ones playable.** Multi-touch, key mapping, controllers,
