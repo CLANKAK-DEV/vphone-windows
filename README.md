@@ -8,9 +8,9 @@ Run a full iOS 27 virtual iPhone as a normal windowed app on x86-64 Windows, wit
 rendered by the host GPU.
 
 <p>
-  <img src="docs/images/ios27-home-native-windows.png" width="260" alt="iOS 27 home screen">
-  <img src="docs/images/ios27-settings-native-windows.png" width="260" alt="Settings">
-  <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
+  <img src="docs/images/window-home.png" width="260" alt="The vphone-windows window showing the iOS 27 home screen">
+  <img src="docs/images/window-settings.png" width="260" alt="Settings in the vphone-windows window">
+  <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
 > **Status: 0.1.1, early proof of feasibility.** It boots and is usable on one machine. There is

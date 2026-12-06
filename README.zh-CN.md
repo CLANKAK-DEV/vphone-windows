@@ -7,9 +7,9 @@
 在 x86-64 的 Windows 上,以一个普通窗口应用的形式运行完整的 iOS 27 虚拟 iPhone,画面由本机显卡渲染。
 
 <p>
-  <img src="docs/images/ios27-home-native-windows.png" width="260" alt="iOS 27 主屏幕">
-  <img src="docs/images/ios27-settings-native-windows.png" width="260" alt="设置">
-  <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
+  <img src="docs/images/window-home.png" width="260" alt="vphone-windows 窗口里的 iOS 27 主屏幕">
+  <img src="docs/images/window-settings.png" width="260" alt="vphone-windows 窗口里的设置">
+  <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
 > **状态:0.1.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
