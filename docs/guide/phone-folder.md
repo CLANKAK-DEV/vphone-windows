@@ -21,24 +21,85 @@ copy were not run through the button.
 
 ## Manual steps
 
+There are three stages: install WSL2, run `setup.sh` (builds the tools), run `create-vm.sh`
+(downloads the firmware and builds the phone).
+
+### 1. Install WSL2 with Ubuntu
+
 In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
 
 ```powershell
 wsl --install -d Ubuntu
 ```
 
-In the Ubuntu terminal:
+Open **Ubuntu** from the Start menu and create your Linux user when asked. Check what you have:
 
 ```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd vphone-linux
-./setup/setup.sh
+lsb_release -ds && uname -r && df -h ~ | tail -1
+```
+
+You need about 100 GiB free. Keep everything in the Linux home directory (`~`), not under
+`/mnt/c`: building on a Windows drive from WSL is many times slower.
+
+### 2. Build the tools: `setup.sh`
+
+```bash
+git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vphone-linux
+```
+
+```bash
+cd ~/vphone-linux && ./setup/setup.sh
+```
+
+Do not run it with `sudo`; it asks for your Linux password when it installs packages. Add `-y`
+to skip its questions. It prints a `==>` line as each part starts:
+
+| Line you see | What happens | Time on the test machine |
+| --- | --- | --- |
+| `Installing system packages` | `apt` installs compilers and libraries | not timed (already installed) |
+| `Fetching submodules` | Gets the QEMU, reims-vgpu and metal2vulkan forks | about 1 minute |
+| `Building reims-vgpu` | Rust build of the graphics library | a few minutes |
+| `Building QEMU` | The Linux emulator used to make the phone | a few minutes |
+| `Building vphone-cli's firmware tooling` | Swift build of the firmware patcher | about 7 minutes |
+| `Building linux-apfs-rw for kernel ...` | Downloads Microsoft's WSL kernel source, builds it once, then builds the APFS file-system module against it | about 3 minutes |
+| `Setting up the vphone-cli release bundle` | Downloads the boot ROMs (`OpenAVB.bin`, `OpenSEP.bin`) | under a minute |
+| `Setup complete` | Done | |
+
+The whole run took 21 minutes on the test machine (i9-14900F, 24 threads, WSL kernel
+6.18.58.1, Ubuntu 26.04) on 2026-12-06, in a fresh clone with the system packages and the Swift
+toolchain already installed from an earlier run. A first run on a new Ubuntu also installs
+those and takes longer; that was not timed. The checkout grew to 21 GB, 9 GB of it the kernel
+tree.
+
+It is safe to run `./setup/setup.sh` again: finished parts are skipped. To check the result:
+
+```bash
+ls -l OpenAVB/OpenAVB.bin OpenSEP/OpenSEP.bin && modinfo -F vermagic .build/linux-apfs-rw/apfs.ko
+```
+
+The last line must start with the same version as `uname -r`.
+
+:::note If you see "No targets specified and no makefile found"
+This happens with the original vphone-linux on recent WSL kernels, at
+`Building linux-apfs-rw`, followed by `WARN missing: .../OpenAVB.bin` and
+`ERROR step sanity failed` from `create-vm.sh`. The fork above fixes it. See
+[Troubleshooting](troubleshooting.md#setupsh-stops-with-no-targets-specified-and-no-makefile-found).
+:::
+
+### 3. Build the phone: `create-vm.sh`
+
+```bash
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
 ```
 
-`setup.sh` installs packages and builds the tools (it asks for your Linux password; do not run
-it with `sudo`). `create-vm.sh` downloads the firmware, builds the phone and boots it once
-inside WSL2. iPhone17,3 with iOS 27.0.1 is the combination this project is tested with; use it
-unless you have a reason not to. If either script fails, its own
+This downloads the firmware, restores it onto a disk image, patches it, and boots the phone
+once inside WSL2. Allow a few hours, most of it downloading. iPhone17,3 with iOS 27.0.1 is the
+combination this project is tested with; use it unless you have a reason not to. If it stops,
+fix what it reports and run the same command again: it resumes at the failed step. The phone
+used for this project's testing was made this way with the original vphone-linux; this step
+was not repeated with the fork, which does not change `create-vm.sh`.
+
+If either script fails in a way not covered here, its own
 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
 
 The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
@@ -53,7 +114,9 @@ see exactly what is downloaded:
 There is no ready-made phone folder to download: it would contain Apple's iOS, which this
 project may not redistribute.
 
-## Copy the phone folder to Windows Stop the phone that `create-vm.sh` left running in
+## Copy the phone folder to Windows
+
+Stop the phone that `create-vm.sh` left running in
 WSL2 (see the vphone-linux README), then copy the folder to a Windows drive, for example:
 
 ```bash

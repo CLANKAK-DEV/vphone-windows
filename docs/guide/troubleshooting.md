@@ -7,8 +7,46 @@ title: Troubleshooting
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
-| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's fork](https://github.com/atomsprout/vphone-linux/tree/vphone-windows): it builds against Microsoft's kernel source when that Makefile is absent. Existing upstream checkouts are accepted as is; they are not updated automatically. |
+| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's fork of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
+
+## `setup.sh` stops with "No targets specified and no makefile found"
+
+The full output looks like this:
+
+```text
+==>  Building linux-apfs-rw for kernel 6.18.58.1-microsoft-standard-WSL2
+make -C /lib/modules/6.18.58.1-microsoft-standard-WSL2/build M=...
+make[1]: *** No targets specified and no makefile found.  Stop.
+```
+
+and `create-vm.sh` then reports `WARN missing: .../OpenAVB/OpenAVB.bin`,
+`WARN missing: .../OpenSEP/OpenSEP.bin` and `ERROR step sanity failed`.
+
+Cause: recent WSL kernels provide a `/lib/modules/<version>/build` directory that holds only
+header files, with no Makefile. The original vphone-linux `setup.sh` sees that the directory
+exists and tries to build the APFS module with it. Because `setup.sh` stops there, the boot
+ROMs are never downloaded, which is what `create-vm.sh` complains about. Nothing on your system
+is broken or missing.
+
+Fix: use this project's fork, which builds the module against Microsoft's kernel source when
+that Makefile is absent. In the Ubuntu terminal:
+
+```bash
+git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vphone-linux-atomsprout
+```
+
+```bash
+cd ~/vphone-linux-atomsprout && ./setup/setup.sh
+```
+
+Then run `./setup/create-vm.sh ...` from this folder as in
+[Make a phone folder](phone-folder.md#3-build-the-phone-create-vmsh). The tools are built again
+in the new folder; the firmware in `~/.cache/vphone` is reused if you already downloaded it.
+
+If you already have a clone of the fork from before 2026-12-06, run `git pull` in it and then
+`./setup/setup.sh` again. Verified on WSL kernel 6.18.58.1 on 2026-12-06: `setup.sh` finished
+and the module loaded.
 
 ## Weather has no live data
 
