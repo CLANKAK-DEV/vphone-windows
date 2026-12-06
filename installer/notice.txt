@@ -1,0 +1,31 @@
+vphone-windows
+
+WHAT THIS IS
+An emulator that runs a virtual iPhone in a window on x86-64 Windows. This installer contains
+the emulator only. It contains no iOS, no firmware and no other Apple software. You build the
+phone image yourself from firmware that Apple publishes; the README explains how.
+
+It is an early version. It works, and it is slow. There is no warranty of any kind.
+
+LICENCES
+The launcher and scripts are under the MIT licence (see LICENSE in the install folder).
+
+The emulator, bin\qemu-system-aarch64.exe, is a modified QEMU and includes reims-vgpu and
+metal2vulkan. It is free software under the GNU General Public License version 2 or later, and
+parts under the GPL version 3 and the GNU Affero General Public License version 3. The licence
+texts are in the licenses folder.
+
+The complete corresponding source of that executable is published with every release, as the
+files named <component>-<version>-source.tar.gz, at
+  https://github.com/atomsprout/vphone-windows/releases
+and the build instructions are in the repository at
+  https://github.com/atomsprout/vphone-windows
+
+The other files in bin are unmodified libraries from the MSYS2 project, each under its own
+licence. licenses\BUNDLED.txt lists every library, the MSYS2 package it comes from and its
+version; licenses\MSYS2-PACKAGES.txt gives each package's licence and upstream address. The
+source of each package is available from https://packages.msys2.org.
+
+TRADEMARKS
+iOS and iPhone are trademarks of Apple Inc. Windows is a trademark of Microsoft Corporation.
+This project is not affiliated with or endorsed by either.

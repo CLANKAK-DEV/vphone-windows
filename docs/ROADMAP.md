@@ -7,6 +7,8 @@ then speed, then completeness. Dates are not promised.
 
 ## 0.2.0 — usable day to day
 
+Released 2026-12-05.
+
 Done:
 
 - Clean shutdown (`vphone.cmd -Stop`), lock and wake, a button bar (Home, Lock / Wake, Volume,
@@ -16,18 +18,20 @@ Done:
 - A control channel to the daemon inside iOS, with PowerShell and Python clients.
 - Frame rate measured properly: warm scrolling reaches about 59 frames per second; everyday use
   is much slower (cold app launches take 10–15 seconds).
-
-Left:
-
-- A person verifies mouse input on the phone window and on the button bar.
-- The launcher turns Location Services on and sets a location on first boot, so Weather works
-  without manual steps.
+- Mouse input on the phone window, verified by a person.
+- Sound output through a virtio sound device. It is quiet.
+- A self-contained folder (no MSYS2, copy it anywhere and run) and an installer with Start-menu
+  shortcuts. Neither contains the phone image.
+- The button bar attaches to the side of the phone window and follows it.
 
 ## 0.3.0 — something you can hand to someone else
 
-- One self-contained folder: no MSYS2, copy it anywhere and run.
-- Sound output (a sound device in QEMU plus the audio plug-in inside iOS).
-- An icon and a shortcut; closing the window shuts iOS down cleanly.
+- An easier way to make the phone image. Today it needs WSL2 and a few hours.
+- Sound volume.
+- An icon; closing the window shuts iOS down cleanly.
+- The launcher turns Location Services on and sets a location on first boot, so Weather works
+  without manual steps.
+- Testing on other machines and GPUs. Everything so far ran on one machine.
 
 ## 0.4.0 — smoother
 
@@ -51,5 +55,5 @@ Left:
 
 ## Order
 
-0.3 comes before 0.4 on purpose. Packaging and sound decide whether anyone else can use this;
-speed work is open-ended and should not hold that up.
+0.3 comes before 0.4 on purpose. Making the phone image and running on other machines decide
+whether anyone else can use this; speed work is open-ended and should not hold that up.

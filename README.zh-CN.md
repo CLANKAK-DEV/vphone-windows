@@ -12,7 +12,7 @@
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
 </p>
 
-> **状态:0.1.0,早期可行性验证。** 目前只在一台机器上能启动、能用。没有打包,速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.2.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -32,10 +32,11 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。
 
 - 约 1 分钟到锁屏;启动器随后自动对时并解锁。
-- 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频(只有画面)。
-- 触摸(点按、滑动、长按)和键盘输入。
+- 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频。
+- 声音:iOS 通过 virtio 声卡出声。音量偏小,还没调。
+- 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
-- 一个小按钮栏:Home、锁屏/唤醒、音量、静音、截图、关机。
+- 一个小按钮栏:Home、锁屏/唤醒、音量、静音、截图、关机。它贴在手机窗口右侧(右侧放不下就贴左侧),并跟着窗口移动。
 - 正常关机:`app\vphone.cmd -Stop`(约 20 秒)。
 - **速度:能用,不流畅。** 第一次打开一个应用要 10–15 秒,期间 12–19 帧/秒。一次实际上手操作平均约 16 帧/秒。应用已经打开、手机空闲时滑动可到约 59 帧。显卡每帧只用约 1 毫秒,瓶颈在 CPU 指令翻译。
 
@@ -49,12 +50,12 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 已知限制
 
-- **窗口里的真实鼠标输入还没验证。** 目前的测试都是通过 QEMU 的控制接口或 iOS 里的守护进程发输入,没有用真实鼠标点过窗口。
-- **没有声音。** 机器模型里还没有音频设备。
+- **声音偏小。** 音量还没调。机器选项 `sound=off` 可以关掉声卡,`audiodev=<id>` 指定 QEMU 的音频后端。
 - **相机能打开,但没有画面。** 还没有给它送图像。
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
 - **新镜像里定位服务是关的。** 天气需要打开定位并设置一个位置(见 `app/vphoned.py location`),再点一次它弹出的授权。
-- **没有打包。** 启动器里写死了开发机的路径,并且依赖 MSYS2 的 DLL。
+- **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做镜像仍然需要 WSL2 和几个小时。
+- **安装包只在一台机器上测过。**
 - **没测长时间稳定性。**
 - 图形库里的 Windows 代码是新写的,只审过一部分。
 
@@ -69,7 +70,17 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 怎么跑起来
 
-没有安装包,也没有二进制下载。需要自己编三样东西、做一个虚拟机镜像。下面是概要,细节在 `experiments/` 的各个目录里。
+### 安装
+
+1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-0.2.0-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。
+2. **虚拟机镜像。** 按下面[从源码构建](#从源码构建)的第 4 步做一个。这一步仍然需要 WSL2。
+3. **运行。** 从开始菜单启动 "vphone-windows"。第一次会弹出对话框让你选虚拟机目录,选过之后会记住;要换目录用 "Choose VM folder"。也可以在安装目录里运行 `vphone.cmd -VM <目录>`。
+
+模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
+
+### 从源码构建
+
+需要自己编三样东西、做一个虚拟机镜像。下面是概要,细节在 `experiments/` 的各个目录里。
 
 1. **工具链。** MSYS2(CLANG64 环境),装 clang、meson、ninja 和 QEMU 的依赖;Rust nightly,加 `x86_64-pc-windows-gnullvm` 目标。
 2. **图形库。** 检出 vphone-linux 用的 reims-vgpu 和 metal2vulkan 分叉,打上 [`experiments/E-graphics-port`](experiments/E-graphics-port) 里的补丁,编出静态库(`experiments/F-native-build/build-lib.sh`)。
@@ -77,13 +88,16 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 4. **虚拟机镜像。** 在 WSL2(Ubuntu 25.04 或更新)里跑 vphone-linux 的 `setup.sh` 和 `create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2`。它会从 Apple 下载固件,整个过程要几个小时。做好后把目录拷到 Windows。
 5. **运行。** `app\vphone.cmd -VM <目录>`。
 
+要打包的话:`app\package.ps1` 生成一个独立的便携目录,`installer\build.ps1 -Version <版本>` 再用它构建安装包(NSIS 脚本是 `installer/vphone-windows.nsi`)。
+
 要求:显卡和驱动支持 Vulkan 和 `VK_EXT_external_memory_host` 扩展(只在 NVIDIA 上测过),内存 16 GB 以上,磁盘约 40 GB。
 
 ## 目录结构
 
 | 路径 | 内容 |
 |---|---|
-| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`) |
+| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`)、打包脚本(`package.ps1`) |
+| `installer/` | NSIS 安装包脚本和构建脚本 |
 | `experiments/A-tcg-baseline` | 原生 Windows 上的 CPU 翻译基准 |
 | `experiments/E-graphics-port` | reims-vgpu 和 metal2vulkan 的 Windows 补丁 |
 | `experiments/F-native-build` | QEMU 补丁和构建脚本 |
@@ -98,9 +112,9 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 近期:
 
-- 验证并修好窗口里的鼠标输入。
-- 做成一个独立的目录:不依赖 MSYS2,带图标和快捷方式。
-- 声音(virtio 声卡,加上 vphone-cli 附带的 iOS 侧音频插件)。
+- 更省事的做手机镜像的办法(现在要 WSL2 和几个小时)。
+- 声音音量。
+- 图标;关窗口时正常关机。
 - 相机:用文件或摄像头给它送画面。
 
 性能:

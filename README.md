@@ -13,8 +13,9 @@ rendered by the host GPU.
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
 </p>
 
-> **Status: early proof of feasibility.** It boots and is usable on one machine. It is not
-> packaged, not fast, and has had only a few hours of testing. See [What works](#what-works) and
+> **Status: 0.2.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> an installer for the emulator, but you still make the phone image yourself. It is not fast and
+> has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
 
 ## What it is
@@ -39,10 +40,12 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
-  video playback in Safari (picture only).
-- Touch (tap, swipe, long press) and keyboard input.
+  video playback in Safari.
+- Sound: iOS plays through a virtio sound device. It is quiet; the volume is not tuned yet.
+- Touch (tap, swipe, long press) with the mouse on the window, and keyboard input.
 - Battery level in the status bar, from an emulated battery that can be changed while running.
-- A small button bar: Home, Lock / Wake, Volume, Mute, Screenshot, Shut down.
+- A small button bar: Home, Lock / Wake, Volume, Mute, Screenshot, Shut down. It attaches to the
+  right side of the phone window (the left if there is no room) and follows it.
 - Clean shutdown: `app\vphone.cmd -Stop` (about 20 seconds).
 - **Speed: usable, not smooth.** Opening an app for the first time takes 10–15 seconds at 12–19
   frames per second. Everyday use averaged about 16 frames per second in a hands-on session.
@@ -59,16 +62,16 @@ Measurements and the full log are in [reports/实验记录.md](reports/实验记
 
 ## Known limits
 
-- **Mouse input in the real window is unverified.** All testing so far drove input through QEMU's
-  control socket or the daemon inside iOS, not a physical mouse on the window.
-- **No sound.** The machine model has no audio device yet.
+- **Sound is quiet.** The volume is not tuned yet. `sound=off` on the machine turns the sound
+  device off; `audiodev=<id>` picks a QEMU audio backend.
 - **Camera opens but shows no picture.** Nothing feeds it frames yet.
 - **Slow for a few minutes after boot.** iOS background services keep several cores busy; frame
   rates are roughly a third lower until they finish.
 - **Location Services are off in a fresh image.** Weather needs them on and a location set (see
   `app/vphoned.py location`), then its permission prompts answered once.
-- **Not packaged.** The launcher has paths for the development machine built in and needs MSYS2's
-  DLLs.
+- **The installer has no phone image.** It contains the emulator, not iOS. Making the image still
+  needs WSL2 and a few hours.
+- **The installer was tested on one machine only.**
 - **No long-run stability testing.**
 - The Windows code in the graphics libraries is new and only partly reviewed.
 
@@ -87,8 +90,27 @@ The battery is set through QEMU's control socket, for example
 
 ## Getting it running
 
-There is no installer and no binary download. You build three things and make one VM image.
-The steps below are a summary; each folder under `experiments/` has the details.
+### Install
+
+1. **Download.** Get `vphone-windows-0.2.0-setup.exe` from the
+   [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It
+   installs for the current user, without administrator rights, to
+   `%LOCALAPPDATA%\Programs\vphone-windows`, and adds Start-menu shortcuts ("vphone-windows",
+   "Choose VM folder", README, Uninstall). It contains the emulator (the QEMU build, its DLLs and
+   the launcher). It does not contain iOS.
+2. **VM image.** Make one as described in step 4 of [Build from source](#build-from-source)
+   below. This part still needs WSL2.
+3. **Run.** Start "vphone-windows" from the Start menu. The first time, a dialog asks for the VM
+   folder; the choice is remembered, and "Choose VM folder" changes it. Or run
+   `vphone.cmd -VM <folder>` from the install folder.
+
+The source of the emulator and of the two graphics libraries is attached to each release as
+`<component>-<version>-source.tar.gz`.
+
+### Build from source
+
+You build three things and make one VM image. The steps below are a summary; each folder under
+`experiments/` has the details.
 
 1. **Toolchain.** MSYS2 (CLANG64 environment) with clang, meson, ninja and QEMU's dependencies;
    Rust nightly with the `x86_64-pc-windows-gnullvm` target.
@@ -103,6 +125,10 @@ The steps below are a summary; each folder under `experiments/` has the details.
    and takes a few hours. Copy the resulting folder to Windows.
 5. **Run.** `app\vphone.cmd -VM <folder>`.
 
+To package the result, `app\package.ps1` makes a self-contained portable folder, and
+`installer\build.ps1 -Version <v>` builds the installer from it (NSIS script
+`installer/vphone-windows.nsi`).
+
 Requirements: a Vulkan GPU and driver with `VK_EXT_external_memory_host` (tested on NVIDIA
 only), 16 GB RAM or more, about 40 GB of disk.
 
@@ -110,7 +136,8 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 | Path | Contents |
 |---|---|
-| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`) |
+| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`), packaging script (`package.ps1`) |
+| `installer/` | NSIS installer script and build script |
 | `experiments/A-tcg-baseline` | CPU translation benchmark on native Windows |
 | `experiments/E-graphics-port` | Windows patches for reims-vgpu and metal2vulkan |
 | `experiments/F-native-build` | QEMU patch and build scripts |
@@ -125,9 +152,9 @@ The version-by-version plan is in [docs/ROADMAP.md](docs/ROADMAP.md). In short:
 
 Near term:
 
-- Verify and fix mouse input in the window.
-- A self-contained package: one folder, no MSYS2, an icon and a shortcut.
-- Sound (a virtio sound device plus the guest-side audio plug-in vphone-cli ships).
+- An easier way to make the phone image (today: WSL2 and a few hours).
+- Sound volume.
+- An icon; closing the window shuts iOS down cleanly.
 - Camera fed from a file or a webcam.
 
 Performance:

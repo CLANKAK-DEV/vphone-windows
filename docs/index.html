@@ -11,88 +11,118 @@
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
-    --desk: #008080; --face: #c0c0c0; --hi: #ffffff; --lo: #808080; --dk: #000000;
-    --title: #000080; --title2: #1084d0; --text: #000000; --link: #0000ee;
+    color-scheme: light dark;
+    --bg: #eef3f9; --bloom1: #c9e2fb; --bloom2: #d9d3f6; --bloom3: #bfe9ee;
+    --win: rgba(243,243,243,.86); --card: #ffffff; --stroke: rgba(0,0,0,.09); --stroke2: rgba(0,0,0,.16);
+    --text: #1b1b1b; --text2: #5d5d5d; --accent: #005fb8; --on-accent: #ffffff; --accent-h: #1a6fc0;
+    --ctl: #fbfbfb; --ctl-h: #f3f3f3; --warn: #fff4ce; --warn-ico: #9d5d00;
+    --bar: rgba(243,243,243,.82); --shadow: 0 18px 44px rgba(0,0,0,.16), 0 2px 8px rgba(0,0,0,.08);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1722; --bloom1: #17406e; --bloom2: #37246b; --bloom3: #0d4a57;
+      --win: rgba(32,32,32,.88); --card: #2b2b2b; --stroke: rgba(255,255,255,.09); --stroke2: rgba(255,255,255,.16);
+      --text: #ffffff; --text2: #c5c5c5; --accent: #60cdff; --on-accent: #000000; --accent-h: #57b9e6;
+      --ctl: #323232; --ctl-h: #3a3a3a; --warn: #433519; --warn-ico: #fce100;
+      --bar: rgba(28,28,28,.82); --shadow: 0 18px 44px rgba(0,0,0,.5), 0 2px 8px rgba(0,0,0,.3);
+    }
   }
   * { box-sizing: border-box; }
-  html { background: var(--desk); }
+  html { background: var(--bg); scroll-behavior: smooth; scroll-padding-top: 16px; }
   body {
-    margin: 0; padding: 18px 12px 64px; color: var(--text);
-    font: 13px/1.5 Tahoma, "MS Sans Serif", "Segoe UI", Verdana, sans-serif;
+    margin: 0; padding: 28px 16px 92px; color: var(--text); min-height: 100vh;
+    font: 14px/1.5 "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    background:
+      radial-gradient(60vw 60vw at 12% 8%, var(--bloom1), transparent 62%),
+      radial-gradient(55vw 55vw at 92% 18%, var(--bloom2), transparent 60%),
+      radial-gradient(70vw 60vw at 55% 105%, var(--bloom3), transparent 60%) fixed;
   }
-  a { color: var(--link); }
-  .desk { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .desk { max-width: 940px; margin: 0 auto; display: grid; gap: 20px; }
   .win {
-    background: var(--face); padding: 3px;
-    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
-    box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf, 2px 2px 0 rgba(0,0,0,.35);
+    background: var(--win); border: 1px solid var(--stroke2); border-radius: 8px; overflow: hidden;
+    box-shadow: var(--shadow); -webkit-backdrop-filter: blur(30px) saturate(1.4); backdrop-filter: blur(30px) saturate(1.4);
   }
-  .bar {
-    display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; color: #fff;
-    font-weight: bold; letter-spacing: .2px;
-    background: linear-gradient(90deg, var(--title), var(--title2));
+  .bar { display: flex; align-items: center; height: 34px; padding-left: 12px; font-size: 12px; color: var(--text); }
+  .bar::before {
+    content: ""; width: 14px; height: 14px; margin-right: 10px; border-radius: 3px; flex: none;
+    background: linear-gradient(135deg, #4cc2ff, #0067c0);
   }
   .bar .name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .bar i {
-    width: 16px; height: 14px; flex: none; background: var(--face); color: #000;
-    font: bold 10px/12px Tahoma, sans-serif; text-align: center; font-style: normal;
-    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+    width: 46px; height: 34px; flex: none; font-style: normal; text-align: center;
+    font: 10px/34px "Segoe Fluent Icons", "Segoe MDL2 Assets", "Segoe UI Symbol", sans-serif; color: var(--text);
   }
-  .body { padding: 14px 16px 16px; }
-  .sunken {
-    background: #fff; padding: 12px 14px;
-    border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+  .bar i:hover { background: var(--stroke); }
+  .bar i:last-child:hover { background: #c42b1c; color: #fff; }
+  .body { padding: 8px 24px 24px; }
+  .sunken, .card {
+    background: var(--card); border: 1px solid var(--stroke); border-radius: 6px; padding: 14px 16px;
   }
-  h1 { font-size: 26px; margin: 0 0 4px; }
-  h2 { font-size: 15px; margin: 0 0 8px; }
+  h1 { font: 600 34px/1.2 "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; margin: 0 0 8px; letter-spacing: -.3px; }
+  h2 { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
   p { margin: 0 0 10px; }
-  ul { margin: 0 0 10px; padding-left: 20px; }
-  li { margin-bottom: 3px; }
-  code { font: 12px/1.4 "Lucida Console", Consolas, monospace; background: #eee; padding: 0 3px; }
-  .hero { display: grid; grid-template-columns: 1fr 220px; gap: 18px; align-items: center; }
-  .hero img { width: 100%; display: block; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
-  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .lead { font-size: 16px; font-weight: 600; }
+  .muted { color: var(--text2); }
+  ul { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  code { font: 12.5px/1.4 "Cascadia Mono", Consolas, monospace; background: var(--stroke); padding: 1px 5px; border-radius: 4px; }
+  .hero { display: grid; grid-template-columns: 1fr 230px; gap: 28px; align-items: center; padding-top: 16px; }
+  .hero img { width: 100%; display: block; border-radius: 18px; border: 1px solid var(--stroke2); box-shadow: 0 10px 28px rgba(0,0,0,.22); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .btn {
-    display: inline-block; min-width: 96px; padding: 5px 14px; text-align: center;
-    color: #000; text-decoration: none; background: var(--face);
-    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
-    box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf;
+    display: inline-block; padding: 6px 16px; text-align: center; color: var(--text); background: var(--ctl);
+    border: 1px solid var(--stroke); border-bottom-color: var(--stroke2); border-radius: 4px;
   }
-  .btn:active { border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px 0 var(--lo); }
-  .btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
-  .btn.default { box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf, 0 0 0 1px #000; }
+  .btn:hover { background: var(--ctl-h); text-decoration: none; }
+  .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .btn.default { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600; }
+  .btn.default:hover { background: var(--accent-h); }
   .note {
-    display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+    display: grid; grid-template-columns: 22px 1fr; gap: 12px; align-items: start;
+    margin: 4px 24px 24px; padding: 14px 16px; background: var(--warn); border: 1px solid var(--stroke); border-radius: 6px;
   }
+  .note p:last-child { margin-bottom: 0; }
   .note .ico {
-    width: 32px; height: 32px; border-radius: 50%; background: #ffe100; border: 2px solid #000;
-    font: bold 22px/28px Georgia, serif; text-align: center;
+    width: 20px; height: 20px; border-radius: 50%; background: var(--warn-ico); color: var(--warn);
+    font: 700 13px/20px "Segoe UI", sans-serif; text-align: center; margin-top: 1px;
   }
-  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px; }
   .shots figure { margin: 0; }
-  .shots img {
-    width: 100%; display: block; background: #000;
-    border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
-  }
-  .shots figcaption { text-align: center; margin-top: 4px; }
-  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .shots img { width: 100%; display: block; background: #000; border-radius: 12px; border: 1px solid var(--stroke2); }
+  .shots figcaption { text-align: center; margin-top: 6px; font-size: 12px; color: var(--text2); }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   table { border-collapse: collapse; width: 100%; }
-  td { padding: 3px 8px 3px 0; vertical-align: top; }
-  td:first-child { white-space: nowrap; color: #333; }
-  .status { display: flex; gap: 3px; margin-top: 10px; }
-  .status span { flex: 1; padding: 2px 6px; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+  td { padding: 10px 14px 10px 0; vertical-align: top; border-top: 1px solid var(--stroke); }
+  tr:first-child td { border-top: 0; padding-top: 2px; }
+  td:first-child { white-space: nowrap; font-weight: 600; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; font-size: 12px; color: var(--text2); }
+  .status span { padding: 4px 10px; background: var(--card); border: 1px solid var(--stroke); border-radius: 999px; }
   .taskbar {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 34px; display: flex; gap: 6px;
-    align-items: center; padding: 3px 4px; background: var(--face); border-top: 2px solid var(--hi);
-    overflow: hidden;
+    position: fixed; left: 50%; bottom: 12px; transform: translateX(-50%); height: 48px; max-width: calc(100vw - 16px);
+    display: flex; gap: 4px; align-items: center; padding: 4px 6px; background: var(--bar);
+    border: 1px solid var(--stroke2); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.18);
+    -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5);
   }
-  .taskbar .btn { min-width: 0; padding: 4px 10px; white-space: nowrap; }
-  .taskbar .start { font-weight: bold; }
-  .taskbar .clock { margin-left: auto; padding: 4px 10px; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); white-space: nowrap; }
-  @media (max-width: 640px) {
+  .taskbar .btn { background: transparent; border-color: transparent; padding: 8px 12px; white-space: nowrap; border-radius: 6px; font-size: 13px; }
+  .taskbar .btn:hover { background: var(--stroke); }
+  .taskbar .start { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+  .taskbar .start::before {
+    content: ""; width: 16px; height: 16px;
+    background:
+      linear-gradient(var(--accent), var(--accent)) 0 0 / 7px 7px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 100% 0 / 7px 7px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 0 100% / 7px 7px no-repeat,
+      linear-gradient(var(--accent), var(--accent)) 100% 100% / 7px 7px no-repeat;
+  }
+  .taskbar .clock { padding: 0 12px 0 14px; white-space: nowrap; font-size: 12px; color: var(--text); border-left: 1px solid var(--stroke); margin-left: 4px; }
+  @media (max-width: 680px) {
     .hero, .cols { grid-template-columns: 1fr; }
     .hero img { max-width: 220px; margin: 0 auto; }
     .taskbar .hide-s { display: none; }
+    h1 { font-size: 28px; }
+    .body { padding: 8px 16px 18px; } .note { margin: 4px 16px 18px; }
   }
 </style>
 </head>
@@ -100,17 +130,17 @@
 <main class="desk">
 
   <section class="win" id="top">
-    <div class="bar"><span class="name">vphone-windows</span><i>_</i><i>□</i><i>×</i></div>
+    <div class="bar"><span class="name">vphone-windows</span><i aria-hidden="true">&#x2500;</i><i aria-hidden="true">&#x25A2;</i><i aria-hidden="true">&#x2715;</i></div>
     <div class="body hero">
       <div>
         <h1>vphone-windows</h1>
-        <p><b>A full virtual iPhone in a window, on an ordinary x86-64 Windows PC.</b></p>
+        <p class="lead">A full virtual iPhone in a window, on an ordinary x86-64 Windows PC.</p>
         <p>It boots real iOS 27 on an emulated Apple virtual-research phone (a QEMU fork), and draws
         the screen with your own graphics card through Vulkan. No Mac, no Hyper-V, no jailbroken
         device. Open source.</p>
         <div class="btns">
-          <a class="btn default" href="https://github.com/atomsprout/vphone-windows">Source on GitHub</a>
-          <a class="btn" href="https://github.com/atomsprout/vphone-windows#getting-it-running">How to build</a>
+          <a class="btn default" href="https://github.com/atomsprout/vphone-windows/releases/latest">Download for Windows</a>
+          <a class="btn" href="https://github.com/atomsprout/vphone-windows">Source on GitHub</a>
           <a class="btn" href="#about">About</a>
         </div>
       </div>
@@ -119,21 +149,22 @@
   </section>
 
   <section class="win">
-    <div class="bar"><span class="name">Read this first</span><i>×</i></div>
+    <div class="bar"><span class="name">Read this first</span><i aria-hidden="true">&#x2715;</i></div>
     <div class="body note">
       <div class="ico" aria-hidden="true">!</div>
       <div>
         <p><b>It works, and it is slow.</b> Every ARM instruction is translated to x86 on the fly.
         Opening an app for the first time takes 10–15 seconds. Everyday use runs at roughly 16
         frames per second; scrolling inside an app that is already open can reach about 60.</p>
-        <p>It has been tested on one machine, there is no installer, and you build it yourself.
-        Making it faster and easier to run is what the next versions are for.</p>
+        <p>The installer contains the emulator only. iOS is not included: you make the phone image
+        yourself from firmware Apple publishes, which today takes WSL2 and a few hours. It has been
+        tested on one machine. Making it faster and easier is what the next versions are for.</p>
       </div>
     </div>
   </section>
 
   <section class="win" id="shots">
-    <div class="bar"><span class="name">Screenshots — iOS 27.0.1 on Windows 11</span><i>×</i></div>
+    <div class="bar"><span class="name">Screenshots — iOS 27.0.1 on Windows 11</span><i aria-hidden="true">&#x2715;</i></div>
     <div class="body">
       <div class="shots">
         <figure><img loading="lazy" src="images/ios27-lockscreen-native-windows.png" alt="Lock screen"><figcaption>Lock screen</figcaption></figure>
@@ -148,13 +179,14 @@
 
   <div class="cols">
     <section class="win">
-      <div class="bar"><span class="name">What works</span><i>×</i></div>
+      <div class="bar"><span class="name">What works</span><i aria-hidden="true">&#x2715;</i></div>
       <div class="body"><div class="sunken">
         <ul>
           <li>Boots to the home screen in about a minute</li>
           <li>Mouse as touch, and the keyboard</li>
           <li>Networking: Safari loads real pages</li>
           <li>Settings, Weather, widgets, video</li>
+          <li>Sound (quiet for now)</li>
           <li>Battery level, clock sync, auto-unlock</li>
           <li>Home, Lock, Volume and Screenshot buttons</li>
           <li>Clean shutdown</li>
@@ -163,23 +195,22 @@
       </div></div>
     </section>
     <section class="win">
-      <div class="bar"><span class="name">What does not, yet</span><i>×</i></div>
+      <div class="bar"><span class="name">What does not, yet</span><i aria-hidden="true">&#x2715;</i></div>
       <div class="body"><div class="sunken">
         <ul>
           <li>Speed (see above)</li>
-          <li>Sound: device is there, not verified</li>
           <li>Camera: opens, shows no picture</li>
-          <li>No installer or download; build from source</li>
+          <li>No ready-made phone image (cannot be shipped)</li>
           <li>The phone image is still made in WSL2</li>
           <li>Tested on NVIDIA only</li>
         </ul>
-        <p><a href="https://github.com/atomsprout/vphone-windows/blob/main/docs/ROADMAP.md">Roadmap</a></p>
+        <p style="margin:10px 0 0"><a href="https://github.com/atomsprout/vphone-windows/blob/main/docs/ROADMAP.md">Roadmap</a></p>
       </div></div>
     </section>
   </div>
 
   <section class="win">
-    <div class="bar"><span class="name">How it works</span><i>×</i></div>
+    <div class="bar"><span class="name">How it works</span><i aria-hidden="true">&#x2715;</i></div>
     <div class="body">
       <table>
         <tr><td>Machine</td><td>Apple's virtual research iPhone, emulated by the <code>qemu-vphone</code> fork with CPU translation (no hardware virtualization: the host is x86, the guest is ARM).</td></tr>
@@ -193,19 +224,20 @@
   </section>
 
   <section class="win" id="about">
-    <div class="bar"><span class="name">About vphone-windows</span><i>×</i></div>
+    <div class="bar"><span class="name">About vphone-windows</span><i aria-hidden="true">&#x2715;</i></div>
     <div class="body">
       <div class="sunken">
-        <p><b>vphone-windows</b><br>An AtomSprout project.</p>
+        <p><b>vphone-windows</b><br><span class="muted">An AtomSprout project.</span></p>
         <table>
           <tr><td>Source</td><td><a href="https://github.com/atomsprout/vphone-windows">github.com/atomsprout/vphone-windows</a></td></tr>
           <tr><td>Issues</td><td><a href="https://github.com/atomsprout/vphone-windows/issues">Report a problem or tell us what you tried</a></td></tr>
-          <tr><td>Website</td><td><a href="https://atomsprout.com">atomsprout.com</a></td></tr>
+          <tr><td>Website</td><td><a href="https://atomsprout.com/vphone-windows/">atomsprout.com/vphone-windows</a></td></tr>
           <tr><td>Email</td><td><a href="mailto:atomsprout@gmail.com">atomsprout@gmail.com</a></td></tr>
-          <!-- COMMUNITY-LINKS: Discord and Telegram rows go here once the invite links are confirmed. -->
+          <tr><td>Discord</td><td><a href="https://discord.gg/eGzEaP6TzR">Join the community</a> — questions, feedback, other users</td></tr>
+          <tr><td>Telegram</td><td><a href="https://t.me/atomsprout">@atomsprout</a> — updates and chat</td></tr>
         </table>
       </div>
-      <p style="margin:10px 0 0">iOS, iPhone, Safari and Metal are trademarks of Apple Inc. Windows is a
+      <p class="muted" style="margin:14px 0 0;font-size:12px">iOS, iPhone, Safari and Metal are trademarks of Apple Inc. Windows is a
       trademark of Microsoft. This project is not affiliated with or endorsed by either. It ships no
       Apple software; the phone image is built by you from firmware Apple publishes.</p>
       <div class="btns"><a class="btn default" href="#top">OK</a></div>
@@ -219,6 +251,8 @@
   <a class="btn hide-s" href="#shots">Screenshots</a>
   <a class="btn hide-s" href="#about">About</a>
   <a class="btn" href="https://github.com/atomsprout/vphone-windows">GitHub</a>
+  <a class="btn hide-s" href="https://discord.gg/eGzEaP6TzR">Discord</a>
+  <a class="btn hide-s" href="https://t.me/atomsprout">Telegram</a>
   <span class="clock" id="clock">--:--</span>
 </nav>
 <script>

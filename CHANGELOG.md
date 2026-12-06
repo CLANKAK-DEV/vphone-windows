@@ -1,8 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.2.0 — 2026-12-05
 
 ### Added
+
+- A virtio sound device on the machine; iOS plays sound through it. Machine options `sound=off`
+  and `audiodev=<id>`.
+- `app/package.ps1`: makes a self-contained portable folder (the QEMU build, its DLLs and the
+  launcher) that runs without MSYS2.
+- A Windows installer, `vphone-windows-<version>-setup.exe`, built by `installer/build.ps1` from
+  the NSIS script `installer/vphone-windows.nsi`. It installs per user without administrator
+  rights to `%LOCALAPPDATA%\Programs\vphone-windows` and adds Start-menu shortcuts. It contains
+  the emulator, not iOS; the VM image is still made in WSL2.
+- Launcher switches `-Gui` and `-ChooseVM`. The chosen VM folder is remembered in
+  `%APPDATA%\vphone-windows\vm-folder.txt`.
+- The button bar attaches to the side of the phone window (right, or left if there is no room)
+  and follows it, instead of floating above all windows. It is DPI-aware.
+- The project site, <https://atomsprout.com/vphone-windows/>.
 
 - QEMU device `virtio-vsock-user-pci`: relays a local TCP port to guest vsock ports, so the
   control daemon inside iOS (vphoned) is reachable on Windows.
@@ -19,7 +33,9 @@
 
 - Clean shutdown in about 20 seconds; lock and wake; volume buttons.
 - Weather app and widget with live data (after turning Location Services on and setting a
-  location); Calendar widget; video playback in Safari (no sound); Camera opens (no picture).
+  location); Calendar widget; video playback in Safari; Camera opens (no picture).
+- Sound heard by a person. It is quiet; the volume is not tuned yet.
+- Mouse input on the phone window, verified by a person.
 - Scrolling Settings averages about 59 frames per second once the phone is idle after boot,
   measured with the graphics library's own frame counter. The earlier "about 20" figure was the
   ceiling of the screenshot-based method, not the real rate.

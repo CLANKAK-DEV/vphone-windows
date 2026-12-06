@@ -7,9 +7,17 @@ param(
     [string]$Dlls = 'D:\msys64\clang64\bin',
     [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console,
     [string]$BiosDir = (Join-Path $PSScriptRoot "../_work/qemu-vphone/pc-bios"),
-    [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @()
+    [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
+    # -Gui: started from a shortcut, so report through dialogs instead of a console.
+    # -ChooseVM: ask for the VM folder again (installed copy only).
+    [switch]$Gui, [switch]$ChooseVM
 )
 $ErrorActionPreference = 'Stop'
+function Show-Note([string]$Text, [string]$Icon = 'Information') {
+    Add-Type -AssemblyName System.Windows.Forms
+    [void][Windows.Forms.MessageBox]::Show($Text, 'vphone-windows', 'OK', $Icon)
+}
+trap { if ($Gui) { Show-Note "$_" 'Error' }; break }
 $ctl = Join-Path $PSScriptRoot 'vphone-ctl.ps1'
 if ($Stop) { & $ctl -Port $Vsock -Stop; exit $LASTEXITCODE }
 $packagedQemu = Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe'
@@ -17,12 +25,32 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
     if (-not $PSBoundParameters.ContainsKey('Qemu')) { $Qemu = $packagedQemu }
     if (-not $PSBoundParameters.ContainsKey('Dlls')) { $Dlls = Join-Path $PSScriptRoot 'bin' }
     if (-not $PSBoundParameters.ContainsKey('BiosDir')) { $BiosDir = Join-Path $PSScriptRoot 'share' }
-    if (-not $PSBoundParameters.ContainsKey('VM') -and -not (Test-Path -LiteralPath $VM -PathType Container)) {
-        throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).'
+    # The installed copy remembers the VM folder; -VM overrides and replaces it.
+    $saved = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
+    if ($PSBoundParameters.ContainsKey('VM')) {
+        $VM = (Resolve-Path -LiteralPath $VM).Path
+    } else {
+        $VM = if (Test-Path -LiteralPath $saved) { (Get-Content -LiteralPath $saved -Raw).Trim() } else { '' }
+        if ($ChooseVM -or -not $VM -or -not (Test-Path -LiteralPath (Join-Path $VM 'Disk.img'))) {
+            if (-not $Gui) {
+                throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).'
+            }
+            Add-Type -AssemblyName System.Windows.Forms
+            $dlg = New-Object Windows.Forms.FolderBrowserDialog
+            $dlg.Description = 'Choose your vphone VM folder: the one with Disk.img, nvram.bin, ecid and config.plist. iOS is not included; README.txt explains how to make this folder.'
+            $dlg.ShowNewFolderButton = $false
+            if ($dlg.ShowDialog() -ne 'OK') { exit 1 }
+            $VM = $dlg.SelectedPath
+        }
     }
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $saved -Parent))
+    Set-Content -LiteralPath $saved -Value $VM -Encoding UTF8
+    if ($ChooseVM) { exit 0 }
 }
 if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
-    'vphone-windows is already running. Stop it with: vphone.cmd -Stop'; exit 1
+    $msg = 'vphone-windows is already running. Stop it with the Shut down button, or: vphone.cmd -Stop'
+    if ($Gui) { Show-Note $msg 'Warning' } else { $msg }
+    exit 1
 }
 $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
@@ -84,5 +112,9 @@ if ($Vsock -gt 0 -and -not $NoBar) {
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
         '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id)
 }
-"vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
-"Stop it with: vphone.cmd -Stop"
+if ($Gui) {
+    Show-Note "iOS is booting. The iPhone window appears in about a minute, and the button bar a little after that.`n`nTo turn it off, use Shut down on the button bar."
+} else {
+    "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
+    "Stop it with: vphone.cmd -Stop"
+}

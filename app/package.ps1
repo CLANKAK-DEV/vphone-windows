@@ -145,18 +145,38 @@ try {
         'No Apple firmware or VM image is included.'
     ) | Set-Content -LiteralPath (Join-Path $licenseDir 'BUNDLED.txt') -Encoding UTF8
     @'
-vphone-windows - portable Windows x64 runtime
+vphone-windows - a virtual iPhone in a window on x86-64 Windows
 
-Copy this whole folder anywhere. Windows PowerShell 5.1 is required.
-In a terminal in this folder, run:
-  .\vphone.cmd -VM "C:\path\to\your VM folder"
-Stop cleanly with:
-  .\vphone.cmd -Stop
-The VM folder is REQUIRED and is not included. Supply Disk.img, nvram.bin,
-ecid, config.plist, the Apple boot ROMs referenced by config.plist, and any
-other VM-specific data. Keep the VM in a writable folder. No MSYS2 install
-is needed to run. vphoned.py is an optional Python 3 client; Python is not
-needed by the PowerShell launcher or control bar.
+This is an early version. It works, and it is slow: opening an app for the
+first time takes 10-15 seconds.
+
+1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
+   The emulator runs a phone image that you make yourself from firmware Apple
+   publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
+   vphone-linux (https://github.com/YahiaAngelo/vphone-linux):
+     ./setup.sh
+     ./create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2
+   It downloads the firmware from Apple and takes a few hours. Copy the
+   resulting folder to a writable place on Windows. It must contain Disk.img,
+   nvram.bin, ecid, config.plist and the Apple boot ROMs config.plist names.
+
+2. START
+   Start menu > vphone-windows. The first time it asks for the VM folder and
+   remembers it ("Choose VM folder" changes it). The iPhone window appears in
+   about a minute; a button bar (Home, Lock, Volume, Screenshot, Shut down)
+   attaches to its side a little later.
+   From a terminal instead:
+     .\vphone.cmd -VM "C:\path\to\your VM folder"
+     .\vphone.cmd -Stop
+
+3. NEEDS
+   Windows 10/11 x64, a Vulkan graphics card and driver with
+   VK_EXT_external_memory_host (tested on NVIDIA only), 16 GB RAM or more.
+   Windows PowerShell 5.1 (part of Windows). No MSYS2 or Python is needed;
+   vphoned.py is an optional Python 3 client.
+
+Site: https://atomsprout.com/vphone-windows/
+Problems: https://github.com/atomsprout/vphone-windows/issues
 
 Licences: the launcher/scripts are MIT (LICENSE); the QEMU fork combines
 GPL/AGPL code, including reims-vgpu and metal2vulkan, as described in
@@ -164,8 +184,9 @@ docs/LICENSING.md (also copied into licenses/docs/). Bundled MSYS2 DLLs have
 their own licences; licenses/BUNDLED.txt maps DLLs to packages and
 licenses/MSYS2-PACKAGES.txt records licence metadata and upstream URLs.
 Available package notices and QEMU licence texts are in licenses/.
-Redistributors must also satisfy applicable source and notice obligations;
-this runtime folder does not include corresponding source. efi-virtio.rom
+The corresponding source of the emulator is published with each release at
+https://github.com/atomsprout/vphone-windows/releases as
+<component>-<version>-source.tar.gz. efi-virtio.rom
 is the QEMU/iPXE option ROM; see licenses/QEMU-firmware-README.txt.
 
 share/ contains the ROM needed by the default vresearch101 devices.
