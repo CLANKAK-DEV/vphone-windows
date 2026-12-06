@@ -124,11 +124,12 @@ export -f sudo
     Invoke-MakeStep 3 'Get vphone-linux' ($prefix + @'
 
 if [ -f "$HOME/vphone-linux/setup/setup.sh" ] && [ -f "$HOME/vphone-linux/setup/create-vm.sh" ]; then
-    echo 'PROGRESS Existing vphone-linux checkout; skipping clone.'
+    echo "PROGRESS Using existing ~/vphone-linux checkout as is: $(git -C "$HOME/vphone-linux" remote get-url origin 2>/dev/null || echo 'origin unknown') ($(git -C "$HOME/vphone-linux" rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'revision unknown'))."
 elif [ -e "$HOME/vphone-linux" ]; then
     echo 'Incomplete ~/vphone-linux checkout. Preserve or move it before retrying.'; exit 1
 else
-    git clone https://github.com/YahiaAngelo/vphone-linux.git "$HOME/vphone-linux"
+    echo 'PROGRESS Using atomsprout/vphone-linux branch vphone-windows.'
+    git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git "$HOME/vphone-linux"
 fi
 '@)
     Invoke-MakeStep 4 'Install packages and build tools' ($prefix + @'

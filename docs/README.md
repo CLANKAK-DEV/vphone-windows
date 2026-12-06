@@ -5,6 +5,7 @@ Everything here is in English. The only Chinese document in the repository is
 
 | Document | What it is |
 |---|---|
+| [../build/README.md](../build/README.md) | Build from pinned forks, toolchains, packaging and submodule updates |
 | [ROADMAP.md](ROADMAP.md) | The version-by-version plan |
 | [compatibility.md](compatibility.md) | App and game attempts, graphics blockers, launch watchdog and tools to repeat the tests |
 | [benchmarks.md](benchmarks.md) | Build, launcher and service-profile comparisons, launch timing method, thread CPU measurements, and how to rerun them |

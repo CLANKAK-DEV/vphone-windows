@@ -114,8 +114,8 @@ Per-app appearance times in seconds, first / again (settling times are in the JS
 
 Repeat launches take about 3.3 rather than 3.5 s (about 7% faster); both pairs favor
 the optimized build. First launches and scrolling show no difference outside noise.
-The packaged build uses `experiments/F-native-build/build-opt.sh`, which configures
-a second build directory, `build-opt`, with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`.
+The packaged build uses `build/build.sh`, which configures
+the output build directory, `_work/out/qemu-release`, with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`.
 Assertions are off, so use the normal build when chasing a bug.
 
 With this method, an app appears in about 3.5–5 s and scrolling in an open app runs
@@ -135,7 +135,7 @@ started successfully, and showed its shell. Both `vphoned.py install APP.ipa
 ## Where the host CPU goes, by thread
 
 Taken with `tools/thread-cpu.ps1` on a QEMU built with the thread-name patch
-(part of `experiments/F-native-build/qemu-vphone-windows-build.patch`), trimmed services, QEMU pinned to
+(in `external/qemu-vphone`), trimmed services, QEMU pinned to
 the performance cores. Percent of one host core.
 
 | | Idle home screen | Opening Notes (8 s) | Scrolling (11 s) |

@@ -187,7 +187,7 @@
           No administrator rights needed.</li>
         <li><b>Make the phone folder</b> (once; a few hours, mostly waiting). Install WSL2 with
           Ubuntu 25.04 or later, then in the Ubuntu terminal:
-<pre>git clone https://github.com/YahiaAngelo/vphone-linux.git &amp;&amp; cd vphone-linux
+<pre>git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git &amp;&amp; cd vphone-linux
 ./setup/setup.sh
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27</pre>
           This downloads the firmware from Apple (about 13.5 GB:
@@ -209,6 +209,39 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/</pre></li
       (<a href="https://github.com/atomsprout/vphone-windows/blob/main/README.zh-CN.md#安装和第一次启动">中文</a>).
       Stuck? Ask on <a href="https://discord.gg/eGzEaP6TzR">Discord</a>.</p>
       <div class="status"><span>Needs: Windows 10/11 x64, a Vulkan GPU (NVIDIA tested), 16 GB RAM, WSL2, about 100 GB free disk</span></div>
+    </div>
+  </section>
+
+  <section class="win" id="build">
+    <div class="bar"><span class="name">Build from source</span><i aria-hidden="true">&#x2715;</i></div>
+    <div class="body">
+      <p>Allow about 7 GB for source plus build, excluding tools, packaging output and the phone image.
+      The first build takes some tens of minutes; later builds only redo what changed.
+      The release build and installer were verified on Windows 11 on 2026-12-06.</p>
+      <ol class="steps">
+        <li><b>Install tools.</b> Install MSYS2, Rust through Windows rustup, and NSIS for packaging.
+          Open <b>MSYS2 CLANG64</b> from the Start menu, not Git Bash or PowerShell.
+          Use the package and Rust toolchain commands in the full guide.</li>
+        <li><b>Get the source.</b> In CLANG64:
+<pre>git clone https://github.com/atomsprout/vphone-windows.git
+cd vphone-windows
+git submodule update --init --depth 1</pre></li>
+        <li><b>Build.</b> At the repository root in CLANG64:
+<pre>bash build/build.sh</pre>
+          The executable is <code>_work\out\qemu-release\qemu-system-aarch64.exe</code>.
+          The output path must have no spaces; use <code>--out /d/builds/vphone</code> if needed.</li>
+        <li><b>Run.</b> Open Windows PowerShell at the same repository root and use your phone folder:
+<pre>.\app\vphone.cmd -VM "C:\vphone\ios27"</pre>
+          Building does not make a phone image; <a href="#start">make it once in WSL2</a>.</li>
+        <li><b>Make the installer.</b> With NSIS installed, in Windows PowerShell at the repository root:
+<pre>powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1</pre>
+          Set <code>MSYS2_ROOT</code> first if MSYS2 is not in <code>D:\msys64</code>.
+          The installer and source archives go under <code>dist/</code>.</li>
+      </ol>
+      <p>The prerequisites have only been used on a machine that already had everything installed.
+      If a step fails because a package is missing, open an
+      <a href="https://github.com/atomsprout/vphone-windows/issues">issue</a> with the missing package name.</p>
+      <div class="btns"><a class="btn" href="https://github.com/atomsprout/vphone-windows/blob/main/build/README.md">Full build guide on GitHub</a></div>
     </div>
   </section>
 

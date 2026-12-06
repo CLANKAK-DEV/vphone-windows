@@ -1,12 +1,19 @@
 # Build a portable Windows x64 runtime. Requires MSYS2 clang64 and pacman locally.
 # Example: powershell -NoProfile -ExecutionPolicy Bypass -File app\package.ps1
 param(
-    [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\qemu-vphone\build\qemu-system-aarch64.exe'),
+    [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
     [string]$Out = (Join-Path $PSScriptRoot '..\dist\vphone-windows')
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $repo = Split-Path $PSScriptRoot -Parent
+# Resolve development defaults only; explicit paths retain their existing meaning.
+if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPath $Qemu -PathType Leaf)) {
+    foreach ($relative in '..\_work\qemu-vphone\build-opt\qemu-system-aarch64.exe', '..\_work\qemu-vphone\build\qemu-system-aarch64.exe') {
+        $candidate = Join-Path $PSScriptRoot $relative
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $Qemu = $candidate; break }
+    }
+}
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
 $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 # Never clear arbitrary user directories, or leave stale DLLs from an older build.
@@ -24,7 +31,7 @@ $pacman = Join-Path $msys 'usr\bin\pacman.exe'
 foreach ($tool in $objdump, $pacman) {
     if (-not (Test-Path -LiteralPath $tool -PathType Leaf)) { throw "Required packaging tool missing: $tool. Set MSYS2_ROOT to your MSYS2 installation." }
 }
-$bios = Join-Path $repo '_work\qemu-vphone\pc-bios'
+$bios = Join-Path $repo 'external\qemu-vphone\pc-bios'
 $oldPath = $env:Path
 $oldLang = $env:LANG
 try {
@@ -104,7 +111,7 @@ try {
     }
     $licenseDir = Join-Path $Out 'licenses'
     foreach ($name in 'COPYING', 'COPYING.LIB', 'COPYING_GPL-3.0', 'COPYING_AGPL-3.0') {
-        Copy-Item -LiteralPath (Join-Path $repo "_work\qemu-vphone\$name") -Destination (Join-Path $licenseDir "QEMU-$name")
+        Copy-Item -LiteralPath (Join-Path $repo "external\qemu-vphone\$name") -Destination (Join-Path $licenseDir "QEMU-$name")
     }
     Copy-Item -LiteralPath (Join-Path $bios 'README') -Destination (Join-Path $licenseDir 'QEMU-firmware-README.txt')
     $metadata = @()
@@ -156,7 +163,9 @@ first time takes 10-15 seconds.
    and noninteractive sudo permission. Or follow the manual steps below.
    The emulator runs a phone image that you make yourself from firmware Apple
    publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
-   vphone-linux (https://github.com/YahiaAngelo/vphone-linux):
+   vphone-linux (https://github.com/atomsprout/vphone-linux):
+     git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git
+     cd vphone-linux
      ./setup/setup.sh
      ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
    It downloads the firmware from Apple (about 13.5 GB) and takes a few hours.

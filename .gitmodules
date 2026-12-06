@@ -1,0 +1,20 @@
+[submodule "external/vphone-linux"]
+	shallow = true
+	path = external/vphone-linux
+	url = https://github.com/atomsprout/vphone-linux.git
+	branch = vphone-windows
+[submodule "external/qemu-vphone"]
+	shallow = true
+	path = external/qemu-vphone
+	url = https://github.com/atomsprout/qemu-vphone.git
+	branch = vphone-windows
+[submodule "external/reims-vgpu"]
+	shallow = true
+	path = external/reims-vgpu
+	url = https://github.com/atomsprout/reims-vgpu.git
+	branch = vphone-windows
+[submodule "external/metal2vulkan"]
+	shallow = true
+	path = external/metal2vulkan
+	url = https://github.com/atomsprout/metal2vulkan.git
+	branch = vphone-windows

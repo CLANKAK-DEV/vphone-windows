@@ -183,8 +183,12 @@ Not done:
 - Other-machine testing (AMD graphics, CPU without efficiency cores): no hardware available.
   Dropping a file on the picture and the Apps dialog are still untested by hand. Both remain
   under “Alongside: easier setup”.
-- Making a new phone folder hit an upstream `setup.sh` failure once: `linux-apfs-rw` could
-  not build because headers for the updated WSL kernel 6.18.58 were not found.
+- Making a new phone folder hit an upstream `setup.sh` check that accepted a WSL
+  `/lib/modules/<release>/build` directory containing only `include/` and no Makefile.
+  The build failed with "No targets specified and no makefile found"; nothing was
+  missing or deleted on the machine. This project's vphone-linux fork checks for
+  the Makefile and builds against Microsoft's kernel source if it is absent.
+  Making a phone folder with that fork avoids this failure.
 
 ### 0.2.0 — 2026-12-06
 

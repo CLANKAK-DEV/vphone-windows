@@ -1,14 +1,17 @@
 # Experiment F: building qemu-vphone on native Windows
 
-`qemu-vphone-windows-build.patch` is every change this project makes to `YahiaAngelo/qemu-vphone`, branch `vphone-kvm` (commit `be35519`): building under MSYS2 CLANG64, the shared-memory guest RAM the graphics device needs, the control bridge to the daemon inside iOS (`virtio-vsock-user-pci`), sound output, the emulated battery, and thread names on Windows.
+The Windows changes now live as commits on branch `vphone-windows` in
+[atomsprout/qemu-vphone](https://github.com/atomsprout/qemu-vphone), pinned at
+`external/qemu-vphone`. They cover MSYS2 CLANG64 builds, shared guest RAM, the
+control bridge (`virtio-vsock-user-pci`), sound output, the battery and thread names.
+The original port started at YahiaAngelo/qemu-vphone `vphone-kvm`, commit `be35519`.
+Changes keep each file's own licence; they are outside this repository's MIT licence.
 
-The patch modifies files in the QEMU fork and keeps each of those files' own licence (GPL-2.0-or-later or AGPL-3.0-or-later); it is outside the scope of this repository's MIT licence. The exact source of each release is also attached to that release.
-
-Build order: `build-lib.sh` (the graphics library), `build-pvg.sh` (QEMU with the graphics device), and for the packaged build `build-opt.sh`.
+The patch and three experiment build scripts have been removed. Use the unified
+[build/build.sh](../../build/build.sh); prerequisites and packaging instructions
+are in [build/README.md](../../build/README.md). Default QEMU uses
+`-O3 -DNDEBUG -DG_DISABLE_ASSERT`; `--debug` retains assertions.
 
 Method and results are in the [experiment log](../../docs/experiment-log.md).
-
-`build-opt.sh` builds the packaged QEMU in a separate `build-opt` directory with
-`-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Assertions are off; use the normal build when chasing a bug.
-
-With the thread names from the patch, `tools/thread-cpu.ps1` reports CPU time by thread name; see the [benchmarks](../../docs/benchmarks.md).
+With the thread names in the fork, `tools/thread-cpu.ps1` reports CPU time by
+thread name; see the [benchmarks](../../docs/benchmarks.md).

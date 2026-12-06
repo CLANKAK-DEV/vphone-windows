@@ -1,5 +1,10 @@
 # Native Windows port
 
+These are historical port notes. Current code is committed on the `vphone-windows`
+branches of atomsprout/reims-vgpu and atomsprout/metal2vulkan, pinned under
+`external/`. Use [build/README.md](../../build/README.md) for current builds;
+paths and commands below record the original experiments.
+
 ## Status (2026-12-05)
 
 Milestone **1** reached: `metal2vulkan-runtime` checks for

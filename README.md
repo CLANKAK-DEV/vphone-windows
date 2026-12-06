@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.3.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.3.1, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -134,7 +134,7 @@ the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vpho
 and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uninstall).
 
 **2. Make the phone folder (once, a few hours, mostly waiting).** This is done in WSL2 with
-[vphone-linux](https://github.com/YahiaAngelo/vphone-linux), which restores Apple's firmware
+[vphone-linux](https://github.com/atomsprout/vphone-linux/tree/vphone-windows), which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
 
 Open the app and click **Make a phone folder...** next to **Choose phone folder...**.
@@ -159,7 +159,7 @@ wsl --install -d Ubuntu
 In the Ubuntu terminal:
 
 ```bash
-git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
+git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd vphone-linux
 ./setup/setup.sh
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
 ```
@@ -168,7 +168,7 @@ git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
 it with `sudo`). `create-vm.sh` downloads the firmware, builds the phone and boots it once
 inside WSL2. iPhone17,3 with iOS 27.0.1 is the combination this project is tested with; use it
 unless you have a reason not to. If either script fails, its own
-[README](https://github.com/YahiaAngelo/vphone-linux#readme) is the place to look.
+[README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
 
 The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
 (about 13.5 GB together) and keeps them in `~/.cache/vphone`; the addresses are here so you can
@@ -219,7 +219,7 @@ dialog are still untested by hand.
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
-| `setup.sh` fails building `linux-apfs-rw`: kernel headers not found | Known upstream script problem, seen once on the test machine with WSL kernel 6.18.58 after an update, while making a new phone folder. No fix was verified here; check the [upstream project](https://github.com/YahiaAngelo/vphone-linux) for guidance. |
+| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's fork](https://github.com/atomsprout/vphone-linux/tree/vphone-windows): it builds against Microsoft's kernel source when that Makefile is absent. Existing upstream checkouts are accepted as is; they are not updated automatically. |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
@@ -228,33 +228,65 @@ attached to each release as `<component>-<version>-source.tar.gz`.
 
 ### Build from source
 
-You build three things and make one VM image. The steps below are a summary; each folder under
-`experiments/` has the details.
+The Windows sources are pinned submodules under `external/`; no patches are needed.
+Allow about **7 GB for source plus build** (excluding tools, packaging output and the phone
+image), and **some tens of minutes the first time; later builds only redo what changed**.
+The release build and installer were verified on Windows 11 on 2026-12-06.
+See [build/README.md](build/README.md) for the full guide, options and troubleshooting.
 
-1. **Toolchain.** MSYS2 (CLANG64 environment) with clang, meson, ninja and QEMU's dependencies;
-   Rust nightly with the `x86_64-pc-windows-gnullvm` target.
-2. **Graphics library.** Check out the vphone-linux forks of reims-vgpu and metal2vulkan, apply
-   the patches in [`experiments/E-graphics-port`](experiments/E-graphics-port), and build the
-   static library (`experiments/F-native-build/build-lib.sh`).
-3. **QEMU.** Check out `qemu-vphone`, apply
-   [`experiments/F-native-build/qemu-vphone-windows-build.patch`](experiments/F-native-build),
-   and build with the graphics library enabled (`build-pvg.sh`).
-4. **VM image.** In WSL2 (Ubuntu 25.04 or later), run vphone-linux's `setup.sh` and
-   `create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2`. This downloads firmware from Apple
-   and takes a few hours. Copy the resulting folder to Windows.
-5. **Run.** `app\vphone.cmd -VM <folder>`.
+**1. Install tools.** Install MSYS2 and Rust through Windows rustup, and install NSIS
+if you want an installer. Open **MSYS2 CLANG64** from the Start menu, not Git Bash
+or PowerShell. Run `pacman -Syu`, reopening CLANG64 and repeating if requested,
+then install the [packages in step 1](build/README.md#step-1-install-tools). In CLANG64:
 
-To package the result, `app\package.ps1` makes a self-contained portable folder, and
-`installer\build.ps1` builds the installer from it (NSIS script `installer/vphone-windows.nsi`).
-The version comes from the file `app/VERSION` unless `-Version <v>` is given.
+```bash
+export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
+rustup toolchain install nightly-2026-11-03 --profile minimal
+rustup target add --toolchain nightly-2026-11-03 x86_64-pc-windows-gnullvm
+```
 
-The packaged build uses `experiments/F-native-build/build-opt.sh`: a separate `build-opt`
-directory with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Repeat launches measured about 7% faster
-(3.3 versus 3.5 s); first launches and scrolling showed no difference outside noise.
-Assertions are off in this build; use the normal build when chasing a bug.
+The prerequisite list has only been used on a machine that already had everything
+installed. If a step fails because a package is missing, open an
+[issue](https://github.com/atomsprout/vphone-windows/issues) with the missing package name.
 
-Requirements: a Vulkan GPU and driver with `VK_EXT_external_memory_host` (tested on NVIDIA
-only), 16 GB RAM or more, about 40 GB of disk.
+**2. Get the source.** In CLANG64, from the directory where you want the checkout:
+
+```bash
+git clone https://github.com/atomsprout/vphone-windows.git
+cd vphone-windows
+git submodule update --init --depth 1
+```
+
+**3. Build.** At the repository root in CLANG64:
+
+```bash
+bash build/build.sh
+```
+
+The result is `_work\out\qemu-release\qemu-system-aarch64.exe`.
+Use `--debug` for assertions, or `--out /d/builds/vphone` for another output directory.
+The output path must have no spaces and must be outside `external/`.
+
+**4. Run without installing.** Open **Windows PowerShell**, change to the same repository
+root, and replace the example phone folder with yours:
+
+```powershell
+.\app\vphone.cmd -VM "C:\vphone\ios27"
+```
+
+This uses the freshly built release executable. Building does not make a phone image;
+make it once in WSL2 using the [phone-folder guide](#install-and-first-start).
+
+**5. Make the installer.** With NSIS installed, in **Windows PowerShell** at the repository
+root (set `MSYS2_ROOT` to your MSYS2 installation if it is not `D:\msys64`):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+The portable folder, installer and three source archives go under `dist/`; the version
+comes from `app/VERSION`. For custom or debug executables, pass `-Qemu` to the launcher
+and installer as described in the [full guide](build/README.md).
 
 ## Repository layout
 
@@ -262,8 +294,10 @@ only), 16 GB RAM or more, about 40 GB of disk.
 |---|---|
 | `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`), packaging script (`package.ps1`) |
 | `installer/` | NSIS installer script and build script |
-| `experiments/E-graphics-port` | Windows patches for reims-vgpu and metal2vulkan |
-| `experiments/F-native-build` | QEMU patch and build scripts |
+| `build/` | Unified build script and build instructions |
+| `external/` | Pinned atomsprout forks: vphone-linux, QEMU, reims-vgpu and metal2vulkan |
+| `experiments/E-graphics-port` | Graphics port notes |
+| `experiments/F-native-build` | Native QEMU build and audio notes |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |
 | `tools/` | Benchmark (`bench.py`) and per-thread CPU use (`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
@@ -299,8 +333,8 @@ FairPlay and this project does not remove that.
 
 - No Apple files are distributed. Firmware is downloaded from Apple by the user.
 - No App Store and no Apple ID sign-in.
-- The code written for this repository is MIT-licensed ([LICENSE](LICENSE)). The patches under
-  `experiments/` modify GPL and AGPL projects and keep those projects' licences; see
+- The code written for this repository is MIT-licensed ([LICENSE](LICENSE)). Changes in the
+  forks under `external/` keep those projects' licences; see
   [docs/LICENSING.md](docs/LICENSING.md).
 
 ## Credits

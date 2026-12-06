@@ -12,7 +12,7 @@
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
-> **状态:0.3.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.3.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -93,7 +93,7 @@ RetroArch 菜单点按没有反应,实际游玩时的速度仍然未知。
 
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
 
-**2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
+**2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用[本项目的 vphone-linux 分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
 
 打开程序，点击 **Choose phone folder...** 旁的 **Make a phone folder...**。
 先安装 WSL2，并将 Ubuntu 25.04 或更新版本设为默认发行版，再选择一个空的 Windows
@@ -115,12 +115,12 @@ wsl --install -d Ubuntu
 在 Ubuntu 终端里:
 
 ```bash
-git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
+git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd vphone-linux
 ./setup/setup.sh
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
 ```
 
-`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/YahiaAngelo/vphone-linux#readme)。
+`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme)。
 
 固件直接来自 Apple 的服务器。`create-vm.sh` 会自己下载下面两个文件(合计约 13.5 GB),放在 `~/.cache/vphone` 里;把地址列在这里,是为了让你清楚下载的到底是什么:
 
@@ -154,26 +154,72 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 | 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行 "Choose VM folder",选包含这些文件的那一层目录。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
-| `setup.sh` 构建 `linux-apfs-rw` 失败,提示找不到内核头文件 | 这是上游脚本的已知问题:测试机更新到 WSL 内核 6.18.58 后,制作新手机目录时遇到过一次。这里尚未验证修复办法,请查看[上游项目](https://github.com/YahiaAngelo/vphone-linux)的说明。 |
+| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。已有上游检出仍原样使用，不会自动更新。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
 
 ### 从源码构建
 
-需要自己编三样东西、做一个虚拟机镜像。下面是概要,细节在 `experiments/` 的各个目录里。
+Windows 源码由 `external/` 下的子模块固定版本，无需应用补丁。
+源码和构建产物合计预留约 **7 GB**（不含工具、打包输出和手机镜像）。
+**首次构建需要几十分钟；以后只重新构建有变化的部分**。
+2026-12-06 已在 Windows 11 上验证 release 构建和安装包。
+完整步骤、选项和故障排查见 [build/README.md](build/README.md)（英文）。
 
-1. **工具链。** MSYS2(CLANG64 环境),装 clang、meson、ninja 和 QEMU 的依赖;Rust nightly,加 `x86_64-pc-windows-gnullvm` 目标。
-2. **图形库。** 检出 vphone-linux 用的 reims-vgpu 和 metal2vulkan 分叉,打上 [`experiments/E-graphics-port`](experiments/E-graphics-port) 里的补丁,编出静态库(`experiments/F-native-build/build-lib.sh`)。
-3. **QEMU。** 检出 `qemu-vphone`,打上 [`experiments/F-native-build/qemu-vphone-windows-build.patch`](experiments/F-native-build),带图形库构建(`build-pvg.sh`)。
-4. **虚拟机镜像。** 在 WSL2(Ubuntu 25.04 或更新)里跑 vphone-linux 的 `setup.sh` 和 `create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2`。它会从 Apple 下载固件,整个过程要几个小时。做好后把目录拷到 Windows。
-5. **运行。** `app\vphone.cmd -VM <目录>`。
+**1. 安装工具。** 安装 MSYS2，通过 Windows rustup 安装 Rust；需要制作安装包时，
+还要安装 NSIS。从开始菜单打开 **MSYS2 CLANG64**，不要用 Git Bash 或 PowerShell。
+运行 `pacman -Syu`，按提示重新打开 CLANG64 并再次运行，然后安装
+[第 1 步中的软件包](build/README.md#step-1-install-tools)。在 CLANG64 中运行：
 
-要打包的话:`app\package.ps1` 生成一个独立的便携目录,`installer\build.ps1` 再用它构建安装包(NSIS 脚本是 `installer/vphone-windows.nsi`)。版本号默认取自文件 `app/VERSION`,也可以用 `-Version <版本>` 指定。
+```bash
+export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
+rustup toolchain install nightly-2026-11-03 --profile minimal
+rustup target add --toolchain nightly-2026-11-03 x86_64-pc-windows-gnullvm
+```
 
-安装包使用 `experiments/F-native-build/build-opt.sh` 构建:独立的 `build-opt` 目录,配置参数为 `-O3 -DNDEBUG -DG_DISABLE_ASSERT`。再次启动应用约快 7%(3.3 秒对 3.5 秒),首次启动和滚动的差异未超出测量波动。这个构建关闭了断言,排查问题时请用普通构建。
+依赖清单只在已经装齐工具的机器上使用过，尚未验证全新机器的安装流程。
+如果某一步因缺少软件包而失败，请开一个
+[issue](https://github.com/atomsprout/vphone-windows/issues)，注明缺少的软件包名称。
 
-要求:显卡和驱动支持 Vulkan 和 `VK_EXT_external_memory_host` 扩展(只在 NVIDIA 上测过),内存 16 GB 以上,磁盘约 40 GB。
+**2. 获取源码。** 在 CLANG64 中，先进入打算存放仓库的目录，再运行：
+
+```bash
+git clone https://github.com/atomsprout/vphone-windows.git
+cd vphone-windows
+git submodule update --init --depth 1
+```
+
+**3. 构建。** 在 CLANG64 中的仓库根目录运行：
+
+```bash
+bash build/build.sh
+```
+
+产物是 `_work\out\qemu-release\qemu-system-aarch64.exe`。
+用 `--debug` 保留断言，用 `--out /d/builds/vphone` 指定其他输出目录。
+输出路径不能有空格，也不能位于 `external/` 中。
+
+**4. 不安装直接运行。** 打开 **Windows PowerShell**，进入同一个仓库根目录，
+把示例手机目录替换成你自己的：
+
+```powershell
+.\app\vphone.cmd -VM "C:\vphone\ios27"
+```
+
+这会使用刚构建的 release 可执行文件。构建不会生成手机镜像；
+仍需按[手机目录指南](#安装和第一次启动)，在 WSL2 中制作一次。
+
+**5. 制作安装包。** 安装 NSIS 后，在 **Windows PowerShell** 中的仓库根目录运行
+（如果 MSYS2 不在 `D:\msys64`，先将 `MSYS2_ROOT` 设为实际安装目录）：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+便携目录、安装包和三个源码归档生成在 `dist/` 下，版本号取自 `app/VERSION`。
+使用自定义输出或 debug 可执行文件时，要向启动器和安装包脚本传入 `-Qemu`，
+用法见[完整指南](build/README.md)。
 
 ## 目录结构
 
@@ -181,8 +227,10 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 |---|---|
 | `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`)、打包脚本(`package.ps1`) |
 | `installer/` | NSIS 安装包脚本和构建脚本 |
-| `experiments/E-graphics-port` | reims-vgpu 和 metal2vulkan 的 Windows 补丁 |
-| `experiments/F-native-build` | QEMU 补丁和构建脚本 |
+| `build/` | 统一构建脚本和构建说明 |
+| `external/` | 固定版本的 atomsprout 分叉：vphone-linux、QEMU、reims-vgpu、metal2vulkan |
+| `experiments/E-graphics-port` | 图形移植笔记 |
+| `experiments/F-native-build` | QEMU 原生构建和音频笔记 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
 | `tools/` | 基准测试(`bench.py`)和按线程统计 CPU(`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
@@ -206,7 +254,7 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 - 不分发任何 Apple 的文件。固件由使用者自己从 Apple 下载。
 - 没有 App Store,也没有 Apple ID 登录。
-- 本仓库自己写的代码用 MIT 许可证([LICENSE](LICENSE))。`experiments/` 下的补丁修改的是 GPL 和 AGPL 项目,沿用那些项目的许可证,见 [docs/LICENSING.md](docs/LICENSING.md)。
+- 本仓库自己写的代码用 MIT 许可证([LICENSE](LICENSE))。`external/` 下各分叉的改动沿用各自项目的许可证,见 [docs/LICENSING.md](docs/LICENSING.md)。
 
 ## 致谢
 
