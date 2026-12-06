@@ -267,3 +267,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 ## 致谢
 
 本项目直接建立在 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 及其 QEMU 分叉、[vphone-cli](https://github.com/Lakr233/vphone-cli)、[reims-vgpu](https://github.com/steelbrain/reims-vgpu)、[metal2vulkan](https://github.com/steelbrain/metal2vulkan) 和 QEMU 之上。
+
+感谢 weishu（[@weishu1024](https://x.com/weishu1024)）在项目前期的大量讨论，以及由此带来的见解和想法。

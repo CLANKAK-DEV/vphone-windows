@@ -22,3 +22,7 @@ The smaller vphone-cli, linux-apfs-rw and usbmuxd forks are dependencies of the 
 Initialize the Windows sources with `git submodule update --init --depth 1`. A recursive clone also fetches the Linux copies and nested dependencies and is much larger. Changing a branch name in `.gitmodules` does not move a pinned commit. See [Build from source](build.md#changing-a-fork) for the update procedure and [Licensing](LICENSING.md) for distribution obligations.
 
 This project is based on vphone-cli and vphone-linux and is not affiliated with them.
+
+## Thanks
+
+Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many early discussions, and for the insights and ideas that came out of them.

@@ -96,6 +96,13 @@ export default function Home() {
         </div>
       </Section>
 
+      <Section title={m.thanksTitle}>
+        <div className={styles.thanks}>
+          <p>{m.thanksUpstream} <Link to="/docs/forks">Forks and upstreams →</Link></p>
+          <p>Thanks to weishu (<Link href="https://x.com/weishu1024">@weishu1024</Link>) for the many early discussions, and for the insights and ideas that came out of them.</p>
+        </div>
+      </Section>
+
       <div className="container"><p className={styles.notice}>{m.notice}</p></div>
     </main>
   </Layout>;

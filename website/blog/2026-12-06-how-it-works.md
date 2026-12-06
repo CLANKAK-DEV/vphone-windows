@@ -137,3 +137,9 @@ On December 6, the fork's fixed setup completed end to end in 21 minutes in WSL2
 The main repository owns the launcher, shell, packaging and build script. Four submodules pin vphone-linux, QEMU, reims-vgpu and metal2vulkan. The WSL tools pin the smaller vphone-cli, linux-apfs-rw and usbmuxd dependencies. These boundaries keep the Windows runtime and phone-creation sources explicit.
 
 The unified script `build/build.sh` builds the Windows components outside the submodules, and packaging makes source archives from the pinned commits. The [build guide](https://atomsprout.com/vphone-windows/docs/build) and [fork reference](https://atomsprout.com/vphone-windows/docs/forks) describe that layout. For how these pieces arrived across the releases, read [From the first release to 0.3.1](./2026-12-06-from-01-to-031.md).
+
+## Thanks
+
+vphone-windows builds directly on [vphone-linux](https://github.com/YahiaAngelo/vphone-linux), [vphone-cli](https://github.com/Lakr233/vphone-cli), [reims-vgpu](https://github.com/steelbrain/reims-vgpu), [metal2vulkan](https://github.com/steelbrain/metal2vulkan) and QEMU.
+
+Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many early discussions, and for the insights and ideas that came out of them.

@@ -48,5 +48,7 @@ export const messages = {
   "phoneFolder": "Make a phone folder",
   "compatibility": "App compatibility",
   "roadmap": "Roadmap",
+  "thanksTitle": "Thanks",
+  "thanksUpstream": "Built directly on vphone-linux, vphone-cli, reims-vgpu, metal2vulkan and QEMU.",
   "notice": "An AtomSprout project. Not affiliated with or endorsed by Apple or Microsoft. No Apple software is included."
 };
