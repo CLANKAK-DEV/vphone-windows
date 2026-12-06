@@ -82,3 +82,35 @@ This is a modest idle saving; trimming is offered as the command
 iSH 1.3.3 (4.6 MB), an open-source app, was uploaded and installed by script,
 started successfully, and showed its shell. Both `vphoned.py install APP.ipa
 --launch ID` and `vphone-ctl.ps1 -Install APP.ipa -Launch ID` worked on the phone.
+
+## Where the host CPU goes, by thread
+
+Taken with `tools/thread-cpu.ps1` on a QEMU built with the thread-name patch
+(`experiments/F-native-build/qemu-thread-names-windows.patch`), trimmed services, QEMU pinned to
+the performance cores. Percent of one host core.
+
+| | Idle home screen | Opening Notes (8 s) | Scrolling (11 s) |
+|---|---|---|---|
+| All of QEMU | 72 | 308 | 163 |
+| The eight guest-CPU threads together | about 65 | about 290 | about 137 |
+| Busiest guest-CPU thread | 18 | 54 | 32 |
+| Graphics threads (reims-vgpu, metal2vulkan) | about 3 | about 7 | about 4 |
+| Unnamed threads (main loop among them) | 5 | 7 | 19, two thirds of it in the kernel |
+
+The graphics side is not what limits speed. Almost all host CPU goes to the guest-CPU threads,
+and none of them is ever fully busy.
+
+The guest's own view during an app launch (`vphoned.py top 8` while Calendar opens): the
+processes together used 2.4 of the 8 guest CPUs. The app itself used half of one CPU over the
+nine seconds, SpringBoard a quarter, backboardd a fifth. So the guest CPUs are idle most of the
+time because iOS has nothing to run on them: an app launch is a chain of steps that wait for
+each other, and it runs at the speed of one translated CPU. This agrees with upstream's
+finding.
+
+What follows from this:
+
+- More guest CPUs or more host cores will not make launches faster. Fewer guest CPUs did not
+  help either (see the table above).
+- Launch time can only come down by making one guest CPU faster (the translation engine, which
+  upstream works on) or by having iOS do less during a launch.
+- Scrolling and idle respond to host-side settings; launches do not.
