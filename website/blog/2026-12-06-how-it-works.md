@@ -142,4 +142,4 @@ The unified script `build/build.sh` builds the Windows components outside the su
 
 vphone-windows builds directly on [vphone-linux](https://github.com/YahiaAngelo/vphone-linux), [vphone-cli](https://github.com/Lakr233/vphone-cli), [reims-vgpu](https://github.com/steelbrain/reims-vgpu), [metal2vulkan](https://github.com/steelbrain/metal2vulkan) and QEMU.
 
-Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many early discussions, and for the insights and ideas that came out of them.
+Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many discussions we had early on, and for the insights and ideas that came from our discussions.

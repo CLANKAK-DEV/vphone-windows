@@ -25,4 +25,4 @@ This project is based on vphone-cli and vphone-linux and is not affiliated with 
 
 ## Thanks
 
-Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many early discussions, and for the insights and ideas that came out of them.
+Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many discussions we had early on, and for the insights and ideas that came from our discussions.

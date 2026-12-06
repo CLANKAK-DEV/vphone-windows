@@ -99,7 +99,7 @@ export default function Home() {
       <Section title={m.thanksTitle}>
         <div className={styles.thanks}>
           <p>{m.thanksUpstream} <Link to="/docs/forks">Forks and upstreams →</Link></p>
-          <p>Thanks to weishu (<Link href="https://x.com/weishu1024">@weishu1024</Link>) for the many early discussions, and for the insights and ideas that came out of them.</p>
+          <p>Thanks to weishu (<Link href="https://x.com/weishu1024">@weishu1024</Link>) for the many discussions we had early on, and for the insights and ideas that came from our discussions.</p>
         </div>
       </Section>
 
