@@ -1,0 +1,55 @@
+# App and game compatibility
+
+What was actually tried, on one machine (i9-14900F, RTX 4080 SUPER, iOS 27.0.1, 8 guest CPUs,
+version 0.3.0). Every app here is an open-source project's own unencrypted `.ipa`. Each was
+installed and opened with [`tools/try-app.py`](../tools/try-app.py); crashes were read with
+[`tools/crash-summary.py`](../tools/crash-summary.py).
+
+"Draws" means the app put its own picture on the screen. None of these was played through:
+most need game files that are not part of the app, and the aim was to find what stops an app
+first.
+
+| App | Version | Graphics it uses | Installs | Starts | Draws | What happens |
+|---|---|---|---|---|---|---|
+| [osu!](https://github.com/ppy/osu) | 2026.1204.0 | Metal | yes | yes | yes | Setup screens and main menu at 56–58 frames/s; touch works. Uses 2.2 guest CPUs and 365 MB. Playing a song was not tried. |
+| [RetroArch](https://github.com/libretro/RetroArch) | 1.21.0 | Vulkan through MoltenVK, so Metal | yes | yes | yes | Menu at 40–100 frames/s. No core was run: taps on the menu did not register. |
+| [Dolphin](https://github.com/OatmealDome/dolphin-ios) | 5.0.0b6 | UIKit for menus | yes | yes | yes | First-run screens appear. No game was run (it needs game files, and it needs JIT). |
+| [Mini vMac](https://github.com/zydeco/minivmac4ios) | 2.6 | UIKit | yes | yes | yes | Asks for a Mac ROM file, as expected. |
+| [iSH](https://github.com/ish-app/ish) | 1.3.3 | UIKit | yes | yes | yes | The Linux shell works. Not a game; kept as the baseline. |
+| [iDOS](https://github.com/litchie/dospad) | 2.1 | OpenGL ES | yes | yes | partly | The on-screen gamepad appears; the DOS screen stays empty. |
+| [DevilutionX](https://github.com/diasurgical/DevilutionX) | 1.5.5 | SDL2 | yes | yes | no | Black screen, no frames reach the display, with or without the shareware data file. The process stays alive at 1.4 guest CPUs. |
+| [VCMI](https://github.com/vcmi/vcmi) | 1.7.5 | SDL2 | yes | yes | no | Black screen. |
+| [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | OpenGL ES | yes | no | no | Aborts on an assertion while its first view loads. |
+| [Delta](https://github.com/rileytestut/Delta) | 1.6 | OpenGL ES | yes | no | no | Traps in `GameView.init` while its first view loads. |
+
+## What stops them
+
+1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: two crash where they
+   create their OpenGL view (PPSSPP, Delta), one shows an empty picture (iDOS). The two SDL2
+   games that stay black most likely fail the same way; that is not confirmed. Apps that draw
+   with Metal work, including Vulkan-on-Metal (RetroArch). Apple's OpenGL ES sits on a GPU
+   driver the virtual phone does not have. This is the largest single blocker in this set:
+   five of ten.
+2. **The launch watchdog.** iOS kills an app that takes too long to show its first screen.
+   Emulated, big apps do: RetroArch was killed after 19.5 s, and osu! on a second launch after
+   5.2 s. Setting `FBLaunchWatchdogScale` to 10 for SpringBoard gives them ten times as long,
+   and both then start. From 0.3.0 the window sets this by itself; it applies from the phone's
+   next start.
+3. **Speed** was not what stopped anything here. Menus ran at 40–100 frames/s. What a game
+   does in play is still unknown.
+4. **Not found here:** a missing Metal feature. Both Metal apps drew correctly as far as they
+   were taken. That says little yet; two apps is a small sample.
+
+Installing was never the problem: all ten installed, in 2 to 46 seconds (46 for RetroArch's
+450 MB).
+
+## Try one yourself
+
+```
+python tools/try-app.py APP.ipa --seconds 60 --out results
+python tools/crash-summary.py            # list crash reports on the phone
+python tools/crash-summary.py PPSSPP     # summarize the ones for an app
+```
+
+Start the phone with `REIMS_VGPU_STATS=1` in the environment to get frame rates in
+`qemu.err.log` in the phone folder.

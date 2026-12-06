@@ -431,6 +431,17 @@ public struct RECT { public int L, T, R, B; }
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
     } 'Lock / Wake')
+    # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
+    $autoLock = {
+        param([int]$seconds)
+        [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
+            value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
+    }
+    $mAutoLock = New-Object Windows.Forms.ToolStripMenuItem('&Auto-lock')
+    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never, from the next start')
+    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes, from the next start')
+    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes, from the next start')
+    [void]$mPhone.DropDownItems.Add($mAutoLock)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) { & $vol 'volume-up' }.GetNewClosure() 'Volume up')
@@ -582,6 +593,12 @@ public struct RECT { public int L, T, R, B; }
             if (-not $up) { return }
             & $clock
             $st.ready = $true; $st.unlock = 10; $state.Text = 'Ready'
+            # iOS kills an app that takes too long to draw its first screen. Emulated, heavy apps do, so
+            # give them ten times as long. SpringBoard reads this when it next starts.
+            try {
+                $scale = Invoke-Vphoned 'settings.get' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale' }
+                if (-not $scale.exists) { [void](Invoke-Vphoned 'settings.set' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale'; value = 10; type = 'float' }) }
+            } catch {}
         }
         if ($st.unlock -gt 0) {
             $st.unlock--

@@ -12,7 +12,7 @@ apps came first (0.2) because it was cheap and the games work could not start wi
 trying games comes before the next speed work (0.3 before 0.4) because it shows where speed
 matters. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.2.0, 2026-12-06)
+## Where it stands (0.3.0, 2026-12-06)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -28,7 +28,7 @@ different method: from a tap, early after boot, default services and no pinning.
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
 | Making the phone image | WSL2, 2–3 hours |
-| Apps | Unencrypted `.ipa` files install by drag and drop or from the menu; iSH installed and started |
+| Apps | All ten tested unencrypted `.ipa` files installed; results and limits in [compatibility.md](compatibility.md) |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
 Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
@@ -39,7 +39,7 @@ Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
 |---|---|---|
 | Speed | Clearly better is within reach; ten times faster on x86 is not | An app launch is a serial chain that runs at the single-thread speed of instruction translation |
 | Install apps | Mostly there already; the work is the interface | Only app files that are not encrypted |
-| Games | Light 2D games look possible; big 3D titles on x86 look unlikely | Where the games come from (App Store files are encrypted) and CPU speed |
+| Games | Metal games are reachable; OpenGL ES games are not until OpenGL ES works | OpenGL ES fails on the paravirtual GPU; RetroArch menu taps do not register; gameplay speed is unknown. App Store files are encrypted |
 
 What is known about speed, from this machine and from vphone-linux's own measurements:
 
@@ -56,44 +56,6 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## 0.3 — games: find out first, and easier to start
-
-Goal: know, from real attempts, which games can run and what stops the others, before
-promising anything; and lower the two things that stop people trying the phone at all, the
-hours of image making and the single test machine. This comes before the speed work on
-purpose: it is cheap, and it shows where speed matters.
-
-Done when: five to eight games or engine samples that are not encrypted (2D, Metal 3D, Unity
-and Godot exports) have been installed and tried, each with a written result (starts or not,
-what fails first, frame rate) in a compatibility table in the repository; the 0.4 and 0.5
-plans below have been rewritten from those results; and the phone image can be made from a
-button in the app.
-
-Games:
-
-- [ ] Pick the test set.
-- [ ] Try each one; record what fails first: a missing Metal feature in the Metal-to-Vulkan
-      translation, a crash, a sign-in or integrity check, or speed.
-- [ ] Measure frame rate and guest CPU use in play.
-- [ ] The compatibility table: app, version, installs, starts, usable, notes.
-- [ ] List the Metal features the test set needs and the translation lacks; fix only the
-      easiest few here.
-
-Easier to start:
-
-- [ ] Make the phone image from inside the app: the app drives the three WSL2 commands, shows
-      progress and can continue after an interruption.
-- [ ] Test on other machines: an AMD graphics card and a CPU without efficiency cores.
-      Everything so far ran on one machine with an NVIDIA card.
-
-Left over from installing apps:
-
-- [ ] Progress and a clear result in the status bar; say why when an install fails.
-- [ ] Dropping a file on the phone picture and the Apps dialog, tried by hand (0.2 tested them
-      by script).
-- [ ] Automatic lock as a choice. Today the daemon keeps it at "never" whatever is asked;
-      find out why first.
-
 ## 0.4 — speed: the single thread
 
 Goal: make apps open faster. 0.2 showed that a launch is a serial chain in the guest (2.4 of 8
@@ -107,6 +69,8 @@ merged.
 
 Find out:
 
+- [ ] Measure frame rate in actual play: an osu! song and a RetroArch core. Menus were not
+      the limit in 0.3; gameplay speed is still unknown.
 - [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
       to split their time into translated code, translation, lock waits and guest idle.
 - [ ] Which kinds of guest operations are hottest in translated code: memory access, pointer
@@ -135,17 +99,19 @@ Do less:
 
 ## 0.5 — games: make the reachable ones playable
 
-Goal: two or three games from the 0.3 table hold 30 frames per second and can be controlled.
-The task list depends on what 0.3 finds and on the ceiling 0.4 reaches. What is certain to be
-needed:
+Goal: make the reachable games playable. Metal games are reachable; OpenGL ES games are not
+until OpenGL ES is solved. Neither an osu! song nor a RetroArch core was run in 0.3.
 
-- [ ] Metal features the test games need and the translation lacks, by how often they come up.
-- [ ] Sound: fix the low volume and the delay.
+- [ ] OpenGL ES first: investigate whether a system OpenGL ES can work on the paravirtual
+      GPU, or document it as a hard limit. Injecting ANGLE's Metal backend or building it
+      into apps is not possible for third-party binaries.
+- [ ] Find why touch does not register in RetroArch's menu and fix it.
 - [ ] Multi-touch. The mouse gives one finger; add a second (pinch, two-thumb controls).
 - [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
 - [ ] Game controller: pass a Windows controller to iOS.
 - [ ] Landscape: rotate the window with the game.
 - [ ] Motion sensors (tilt), fed from the keyboard or a controller.
+- [ ] Sound: fix the low volume and the delay.
 
 What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
 x86. Online games with account sign-in and integrity checks will likely refuse this
@@ -172,6 +138,10 @@ environment.
 Not one of the three goals, but it decides how many people can try the result. Done in small
 steps between the milestones above.
 
+- [ ] Test on other machines: an AMD graphics card and a CPU without efficiency cores.
+      No such hardware was available for 0.3; testing remains limited to one machine.
+- [ ] Try dropping a file on the phone picture and the Apps dialog by hand; still untested
+      by hand in 0.3.
 - [ ] Make the phone image on Windows without WSL2.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
@@ -188,6 +158,33 @@ steps between the milestones above.
 - Move part of the CPU work to the GPU (an idea, not started).
 
 ## Done
+
+### 0.3.0 — 2026-12-06
+
+- [x] Tried ten open-source projects' own unencrypted `.ipa` files; recorded installs,
+      starts, drawing and first blockers in [compatibility.md](compatibility.md).
+- [x] Added `tools/try-app.py` and `tools/crash-summary.py` for app attempts and crash reports.
+- [x] Rewrote the 0.4 and 0.5 plans from the results. Both Metal apps drew correctly as far as
+      tested; OpenGL ES apps failed. The SDL2 black screens likely share that cause, unconfirmed.
+- [x] Set SpringBoard's `FBLaunchWatchdogScale` to 10 automatically, from the phone's next
+      start; osu! and RetroArch then start instead of being killed by the launch watchdog.
+- [x] First-start **Make a phone folder...** button drives WSL2, resumes completed steps and
+      shows a log. It grants the Linux user password-free sudo for the run and removes it after.
+- [x] Install progress and plain failure reasons in the status bar.
+- [x] **Phone > Auto-lock**: Never / 2 / 5 minutes, from the phone's next start.
+
+Not done:
+
+- Actual play and its frame rate: no osu! song or RetroArch core was run. RetroArch menu taps
+  did not register. Menus were not limited by speed; no missing Metal feature was found in
+  the two Metal apps tested.
+- The button was exercised only through steps 1–4 on the test machine; the multi-hour build
+  and the copy were not run through it.
+- Other-machine testing (AMD graphics, CPU without efficiency cores): no hardware available.
+  Dropping a file on the picture and the Apps dialog are still untested by hand. Both remain
+  under “Alongside: easier setup”.
+- Making a new phone folder hit an upstream `setup.sh` failure once: `linux-apfs-rw` could
+  not build because headers for the updated WSL kernel 6.18.58 were not found.
 
 ### 0.2.0 — 2026-12-06
 
