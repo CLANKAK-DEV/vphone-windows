@@ -5,7 +5,9 @@ param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\qemu-vphone\build\qemu-system-aarch64.exe'),
     [string]$Dlls = 'D:\msys64\clang64\bin',
-    [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console
+    [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console,
+    [string]$BiosDir = (Join-Path $PSScriptRoot "../_work/qemu-vphone/pc-bios"),
+    [int]$Vsock = 4456, [string[]]$Extra = @()
 )
 $ErrorActionPreference = 'Stop'
 $VM = (Resolve-Path $VM).Path.Replace([char]92, [char]47)
@@ -52,6 +54,9 @@ $a = @(
 if (Test-Path "$VM/SEPStorage") {
     $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
 }
+if (Test-Path $BiosDir) { $a += @('-L', (Resolve-Path $BiosDir).Path.Replace([char]92, [char]47)) }
+if ($Vsock -gt 0) { $a += @("-device", "virtio-vsock-user-pci,guest-cid=3,host-port=$Vsock") }
+$a += $Extra
 $style = if ($Console) { 'Normal' } else { 'Hidden' }
 $p = Start-Process -FilePath $Qemu -ArgumentList $a -WindowStyle $style -PassThru `
     -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
