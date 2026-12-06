@@ -2,7 +2,7 @@
 title: Documentation
 ---
 
-User guides are published at [atomsprout.com/vphone-windows](https://atomsprout.com/vphone-windows/), with Getting started also available in [简体中文](https://atomsprout.com/vphone-windows/zh-CN/docs/guide/overview).
+User guides are published at [atomsprout.com/vphone-windows](https://atomsprout.com/vphone-windows/).
 
 ## Getting started
 

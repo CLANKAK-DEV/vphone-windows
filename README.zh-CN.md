@@ -1,4 +1,4 @@
-安装和使用说明见[中文文档](https://atomsprout.com/vphone-windows/zh-CN/docs/guide/overview)。
+安装和使用说明见[文档](https://atomsprout.com/vphone-windows/docs/guide/overview)（英文）。
 
 # vphone-windows
 

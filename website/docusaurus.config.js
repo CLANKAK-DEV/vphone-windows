@@ -12,7 +12,7 @@ const config = {
   trailingSlash: false,
   onBrokenLinks: 'throw',
   markdown: {hooks: {onBrokenMarkdownLinks: 'throw'}},
-  i18n: {defaultLocale: 'en', locales: ['en', 'zh-CN']},
+  i18n: {defaultLocale: 'en', locales: ['en']},
   presets: [['classic', {
     docs: {
       path: '../docs', sidebarPath: './sidebars.js',
@@ -37,7 +37,6 @@ const config = {
         {type: 'docSidebar', sidebarId: 'docsSidebar', label: 'Docs', position: 'left'},
         {to: '/blog', label: 'Blog', position: 'left'},
         {href: repo + '/releases/latest', label: 'Download', position: 'left'},
-        {type: 'localeDropdown', position: 'right'},
         {href: repo, label: 'GitHub', position: 'right'},
       ],
     },

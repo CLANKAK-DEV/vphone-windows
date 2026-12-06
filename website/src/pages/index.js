@@ -2,66 +2,101 @@ import React from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import {translate} from '@docusaurus/Translate';
-import {messages} from '../data/home';
+import {messages as m, video} from '../data/home';
 import styles from './index.module.css';
 
-const t = (key) => translate({id: `home.${key}`, message: messages[key]});
-function Shot({name, label, hero = false}) {
-  return <figure className={hero ? styles.heroShot : styles.shot}>
-    <img src={useBaseUrl(`/img/window-${name}.png`)} alt={`${t(label)} — ${t('screenshot')}`} loading={hero ? 'eager' : 'lazy'} />
-    {!hero && <figcaption>{t(label)}</figcaption>}
+function Shot({name, label}) {
+  return <figure className={styles.shot}>
+    <img src={useBaseUrl(`/img/window-${name}.png`)} alt={`${label} — ${m.screenshot}`} loading="lazy" />
+    <figcaption>{label}</figcaption>
   </figure>;
 }
+
+function Section({title, sub, children, tint = false}) {
+  return <section className={tint ? styles.bandTint : styles.band}>
+    <div className="container">
+      <div className={styles.heading}>
+        <h2>{title}</h2>
+        {sub && <p>{sub}</p>}
+      </div>
+      {children}
+    </div>
+  </section>;
+}
+
 export default function Home() {
-  return <Layout title="vphone-windows" description={t('description')}>
+  return <Layout title="vphone-windows" description={m.description}>
     <header className={styles.hero}>
       <div className={`container ${styles.heroInner}`}>
-        <div>
-          <h1>vphone-windows</h1>
-          <p className={styles.lead}>{t('description')}</p>
-          <p>{t('intro')}</p>
+        <div className={styles.heroText}>
+          <p className={styles.eyebrow}>{m.eyebrow}</p>
+          <h1>{m.headline}</h1>
+          <p className={styles.lead}>{m.intro}</p>
           <div className={styles.buttons}>
-            <Link className="button button--primary button--lg" href="https://github.com/atomsprout/vphone-windows/releases/latest">{t('download')}</Link>
-            <Link className="button button--secondary button--lg" to="/docs/guide/install">{t('start')}</Link>
+            <Link className="button button--primary button--lg" href="https://github.com/atomsprout/vphone-windows/releases/latest">{m.download}</Link>
+            <Link className="button button--secondary button--lg" to="/docs/guide/install">{m.start}</Link>
           </div>
+          <p className={styles.fine}>{m.requirements}</p>
         </div>
-        <Shot name="home" label="home" hero />
+        <figure className={styles.video}>
+          <div className={styles.videoFrame}>
+            <iframe
+              src={`https://www.youtube-nocookie.com/embed/${video.id}?rel=0&playsinline=1`}
+              title={video.title}
+              loading="lazy"
+              allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen />
+          </div>
+          <figcaption><Link href={`https://www.youtube.com/shorts/${video.id}`}>{m.watch}</Link></figcaption>
+        </figure>
       </div>
     </header>
-    <main className={`container ${styles.main}`}>
-      <section className={styles.shots} aria-label={t('screenshot')}>
-        {['home', 'settings', 'safari', 'weather'].map(name => <Shot key={name} name={name} label={name} />)}
-      </section>
-      <div className={styles.columns}>
-        <section className={styles.panel}>
-          <h2>{t('worksTitle')}</h2>
-          <ul>{[1,2,3,4].map(n => <li key={n}>{t(`works${n}`)}</li>)}</ul>
-          <Link to="/docs/compatibility">{t('compatibility')}</Link>
-        </section>
-        <section className={styles.panel}>
-          <h2>{t('limitsTitle')}</h2>
-          <ul>{[1,2,3,4].map(n => <li key={n}>{t(`limits${n}`)}</li>)}</ul>
-          <Link to="/docs/ROADMAP">{t('roadmap')}</Link>
-        </section>
-      </div>
-      <section className={styles.panel}>
-        <h2>{t('measured')}</h2>
-        <dl className={styles.figures}>
-          {['launch','scroll','idle'].map(key => <div key={key}><dt>{t(key)}</dt><dd>{t(`${key}Value`)}</dd></div>)}
-        </dl>
-        <p>{t('method')}</p>
-        <Link to="/docs/benchmarks">{t('benchmarks')}</Link>
-      </section>
-      <section className={styles.panel}>
-        <h2>{t('stepsTitle')}</h2>
-        <ol className={styles.steps}>{[1,2,3,4,5].map(n => <li key={n}>{t(`step${n}`)}</li>)}</ol>
-        <div className={styles.buttons}>
-          <Link to="/docs/guide/install">{t('install')}</Link>
-          <Link to="/docs/guide/phone-folder">{t('phoneFolder')}</Link>
+
+    <main>
+      <Section title={m.shotsTitle} sub={m.screenshot}>
+        <div className={styles.shots}>
+          {['home', 'settings', 'safari', 'weather'].map(name => <Shot key={name} name={name} label={m[name]} />)}
         </div>
-      </section>
-      <p className={styles.notice}>{t('notice')}</p>
+      </Section>
+
+      <Section title={m.measured} sub={m.measuredSub} tint>
+        <dl className={styles.figures}>
+          {['launch', 'scroll', 'idle'].map(key => <div key={key} className={styles.figure}>
+            <dd>{m[`${key}Value`]}</dd>
+            <dt>{m[key]}</dt>
+          </div>)}
+        </dl>
+        <p className={styles.method}>{m.method} <Link to="/docs/benchmarks">{m.benchmarks}</Link></p>
+      </Section>
+
+      <Section title={m.stateTitle} sub={m.stateSub}>
+        <div className={styles.columns}>
+          <div className={`${styles.card} ${styles.good}`}>
+            <h3>{m.worksTitle}</h3>
+            <ul>{[1, 2, 3, 4].map(n => <li key={n}>{m[`works${n}`]}</li>)}</ul>
+            <Link to="/docs/compatibility">{m.compatibility} →</Link>
+          </div>
+          <div className={`${styles.card} ${styles.warn}`}>
+            <h3>{m.limitsTitle}</h3>
+            <ul>{[1, 2, 3, 4].map(n => <li key={n}>{m[`limits${n}`]}</li>)}</ul>
+            <Link to="/docs/ROADMAP">{m.roadmap} →</Link>
+          </div>
+        </div>
+      </Section>
+
+      <Section title={m.stepsTitle} sub={m.stepsSub} tint>
+        <ol className={styles.steps}>
+          {[1, 2, 3, 4, 5].map(n => <li key={n}><span>{n}</span><p>{m[`step${n}`]}</p></li>)}
+        </ol>
+        <div className={styles.buttonsCenter}>
+          <Link className="button button--primary" to="/docs/guide/install">{m.install}</Link>
+          <Link className="button button--secondary" to="/docs/guide/phone-folder">{m.phoneFolder}</Link>
+          <Link className="button button--secondary" to="/docs/build">{m.build}</Link>
+        </div>
+      </Section>
+
+      <div className="container"><p className={styles.notice}>{m.notice}</p></div>
     </main>
   </Layout>;
 }
