@@ -35,6 +35,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT (launcher); QEMU and bundled libraries under their own licences"
 
 !include "MUI2.nsh"
+!define MUI_ICON "..\app\vphone.ico"
+!define MUI_UNICON "..\app\vphone.ico"
 !define MUI_ABORTWARNING
 !define MUI_WELCOMEPAGE_TEXT "This installs the vphone-windows emulator: a QEMU build, the libraries it needs, and the launcher.$\r$\n$\r$\nIt does NOT include iOS. You make the phone image yourself from firmware Apple publishes (see the README), and point vphone-windows at that folder the first time you start it.$\r$\n$\r$\nThis is an early version. It works, and it is slow."
 !insertmacro MUI_PAGE_WELCOME
@@ -59,13 +61,14 @@ Section "Install"
   WriteUninstaller "$INSTDIR\uninstall.exe"
 
   CreateDirectory "$SMPROGRAMS\${APP}"
-  CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui' "$INSTDIR\bin\qemu-system-aarch64.exe" 0
-  CreateShortcut "$SMPROGRAMS\${APP}\Choose VM folder.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui -ChooseVM'
+  CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui' "$INSTDIR\vphone.ico" 0
+  CreateShortcut "$SMPROGRAMS\${APP}\Choose VM folder.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui -ChooseVM' "$INSTDIR\vphone.ico" 0
   CreateShortcut "$SMPROGRAMS\${APP}\README.lnk" "$INSTDIR\README.txt"
   CreateShortcut "$SMPROGRAMS\${APP}\Uninstall.lnk" "$INSTDIR\uninstall.exe"
 
   WriteRegStr HKCU "Software\${APP}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${APP}"
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\vphone.ico"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "AtomSprout"
   WriteRegStr HKCU "${UNKEY}" "URLInfoAbout" "https://atomsprout.com/vphone-windows/"
@@ -87,6 +90,7 @@ Section "Uninstall"
   Delete "$INSTDIR\vphone.ps1"
   Delete "$INSTDIR\vphone-ctl.ps1"
   Delete "$INSTDIR\vphoned.py"
+  Delete "$INSTDIR\vphone.ico"
   Delete "$INSTDIR\LICENSE"
   Delete "$INSTDIR\README.txt"
   Delete "$INSTDIR\uninstall.exe"

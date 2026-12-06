@@ -87,7 +87,7 @@ try {
     # qemu-xhci, USB HID/hub, gfx-mmio and vsock devices request no other ROMs.
     # This is deliberately scoped to the launcher, not arbitrary -Extra devices.
     Copy-Item -LiteralPath (Join-Path $bios 'efi-virtio.rom') -Destination (Join-Path $Out 'share')
-    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-ctl.ps1', 'vphoned.py') {
+    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-ctl.ps1', 'vphoned.py', 'vphone.ico') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $Out
     }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $Out

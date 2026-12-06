@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.2.1 — 2026-12-05
+
+### Added
+
+- An icon (`app/vphone.ico`, drawn by `installer/make-icon.ps1`) for the installer, the Start-menu
+  shortcuts and the phone window with its taskbar button.
+
+### Changed
+
+- The button bar appears as soon as the phone window does, with its buttons disabled and
+  "iOS is starting" shown until iOS answers. Before, it appeared only after boot.
+- When the phone window leaves no room on either side, the bar sits inside its right edge
+  instead of off screen.
+
+### Fixed
+
+- Every button on the bar froze it for about 30 seconds. The PowerShell client waited for the
+  connection to close instead of stopping at the end of the reply. Calls now return in under a
+  second.
+
 ## 0.2.0 — 2026-12-05
 
 ### Added

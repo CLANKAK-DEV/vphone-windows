@@ -12,7 +12,7 @@
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
 </p>
 
-> **状态:0.2.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.2.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -72,7 +72,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ### 安装
 
-1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-0.2.0-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。
+1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。
 2. **虚拟机镜像。** 按下面[从源码构建](#从源码构建)的第 4 步做一个。这一步仍然需要 WSL2。
 3. **运行。** 从开始菜单启动 "vphone-windows"。第一次会弹出对话框让你选虚拟机目录,选过之后会记住;要换目录用 "Choose VM folder"。也可以在安装目录里运行 `vphone.cmd -VM <目录>`。
 

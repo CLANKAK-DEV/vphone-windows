@@ -50,6 +50,12 @@ function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]
             try { $n = $s.Read($buf, 0, $buf.Length) } catch [IO.IOException] { if ($ms.Length) { break } else { throw } }
             if ($n -le 0) { break }
             $ms.Write($buf, 0, $n)
+            # Stop at the declared length: the other side may keep the connection open for a
+            # long time after it has answered.
+            $got = [Text.Encoding]::ASCII.GetString($ms.GetBuffer(), 0, [int]$ms.Length)
+            $end = $got.IndexOf("`r`n`r`n")
+            if ($end -ge 0 -and $got.Substring(0, $end) -match '(?im)^Content-Length:\s*(\d+)' -and
+                $ms.Length -ge $end + 4 + [int]$Matches[1]) { break }
         }
         $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
         $i = $text.IndexOf("`r`n`r`n")
@@ -79,7 +85,7 @@ function Sync-VphoneClock {
     Invoke-Vphoned 'time.clock' @{ time = $now }
 }
 
-function Show-VphoneBar {
+function Show-VphoneBar([switch]$Wait) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     # Work in real pixels, so the bar can be placed against the phone window on scaled displays;
     # sizes below are multiplied by $k by hand.
@@ -101,6 +107,13 @@ function Show-VphoneBar {
     $status.SetBounds((& $px 4), (& $px 246), (& $px 88), (& $px 18)); $status.Font = New-Object Drawing.Font('Segoe UI', 7.5)
     $status.ForeColor = [Drawing.Color]::Gainsboro
     $f.Controls.Add($status)
+    # ready: iOS answers. unlock: unlock attempts left after boot. icons: kept alive for the window.
+    $st = @{ phone = [IntPtr]::Zero; last = ''; ready = (-not $Wait); unlock = 0; icons = @() }
+    $icoPath = Join-Path $PSScriptRoot 'vphone.ico'
+    if (Test-Path -LiteralPath $icoPath) {
+        $st.icons = @((New-Object Drawing.Icon($icoPath, 256, 256)), (New-Object Drawing.Icon($icoPath, (& $px 16), (& $px 16))))
+        $f.Icon = $st.icons[0]
+    }
     $run = {
         param($what)
         try { & $what; $status.Text = '' } catch { $status.Text = 'not ready' }
@@ -136,13 +149,35 @@ function Show-VphoneBar {
             [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
         }
     }
-    # Keep the guest clock right, and close the bar when QEMU goes away.
+    if ($Wait) {
+        # Shown from the start so it can be found; the buttons come alive when iOS answers.
+        foreach ($c in $f.Controls) { if ($c -is [Windows.Forms.Button]) { $c.Enabled = $false } }
+        $status.Text = 'iOS is starting'
+    }
+    # Setting the clock can take iOS half a minute to answer, so it runs in its own process
+    # instead of holding up this window.
+    $clockArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Port', "$Port", '-Clock')
+    $clock = { Start-Process powershell -WindowStyle Hidden -ArgumentList $clockArgs }.GetNewClosure()
+    # Wait for iOS, keep the guest clock right, and close the bar when QEMU goes away.
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
         if ($QemuPid -and -not (Get-Process -Id $QemuPid -ErrorAction SilentlyContinue)) { $f.Close(); return }
+        if (-not $st.ready) {
+            # A short timeout: this runs on the window's thread.
+            try { $up = (Invoke-VphonedHttp 'GET' '/v1/health' $null 1200 | ConvertFrom-Json).status -eq 'ok' } catch { $up = $false }
+            if (-not $up) { return }
+            & $clock
+            $st.ready = $true; $st.unlock = 10
+            foreach ($c in $f.Controls) { $c.Enabled = $true }
+            $status.Text = ''
+        }
+        if ($st.unlock -gt 0) {
+            $st.unlock--
+            try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
+        }
         $script:ticks++
-        if ($script:ticks % 20 -eq 0) { try { [void](Sync-VphoneClock) } catch {} }
+        if ($script:ticks % 200 -eq 0) { & $clock }
     }.GetNewClosure())
     $t.Start()
 
@@ -153,10 +188,10 @@ function Show-VphoneBar {
 [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
 [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
 [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+[DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
 [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
 public struct RECT { public int L, T, R, B; }
 '@
-    $st = @{ phone = [IntPtr]::Zero; last = '' }
     $dock = New-Object Windows.Forms.Timer
     $dock.Interval = 50
     $dock.Add_Tick({
@@ -167,6 +202,11 @@ public struct RECT { public int L, T, R, B; }
             $st.phone = $q.MainWindowHandle
             # Owned by the phone window: always directly above it, minimised and restored with it.
             [void][VPhone.Win]::SetWindowLongPtr($f.Handle, -8, $st.phone)
+            # Give the phone window (and so its taskbar button) our icon instead of QEMU's.
+            if ($st.icons.Count) {
+                [void][VPhone.Win]::SendMessage($st.phone, 0x80, [IntPtr]1, $st.icons[0].Handle)
+                [void][VPhone.Win]::SendMessage($st.phone, 0x80, [IntPtr]0, $st.icons[1].Handle)
+            }
         }
         $h = $st.phone
         if (-not [VPhone.Win]::IsWindowVisible($h)) { $st.phone = [IntPtr]::Zero; return }
@@ -179,27 +219,17 @@ public struct RECT { public int L, T, R, B; }
         $st.last = $key
         $area = [Windows.Forms.Screen]::FromHandle($h).WorkingArea
         $x = $r.R + 2
-        if ($x + $f.Width -gt $area.Right -and $r.L - $f.Width - 2 -ge $area.Left) { $x = $r.L - $f.Width - 2 }
+        if ($x + $f.Width -gt $area.Right) {
+            # No room on the right: the left side, or inside the right edge when the window is that wide.
+            $x = if ($r.L - $f.Width - 2 -ge $area.Left) { $r.L - $f.Width - 2 } else { $r.R - $f.Width - (& $px 8) }
+        }
         $f.Location = New-Object Drawing.Point($x, ($r.T + (& $px 32)))
     }.GetNewClosure())
     $dock.Start()
     [Windows.Forms.Application]::Run($f)
 }
 
-if ($Attend) {
-    $deadline = (Get-Date).AddMinutes(10)
-    while (-not (Test-VphonedReady)) {
-        if ((Get-Date) -gt $deadline) { exit 1 }
-        if ($QemuPid -and -not (Get-Process -Id $QemuPid -ErrorAction SilentlyContinue)) { exit 1 }
-        Start-Sleep -Seconds 3
-    }
-    try { [void](Sync-VphoneClock) } catch {}
-    for ($i = 0; $i -lt 10; $i++) {
-        try { if (-not (Invoke-Vphoned 'screen.unlock').locked) { break } } catch {}
-        Start-Sleep -Seconds 2
-    }
-    Show-VphoneBar
-}
+if ($Attend) { Show-VphoneBar -Wait }
 elseif ($Bar) { Show-VphoneBar }
 elseif ($Button) { Invoke-Vphoned 'input.button' @{ name = $Button } | ConvertTo-Json -Compress }
 elseif ($Unlock) { Invoke-Vphoned 'screen.unlock' | ConvertTo-Json -Compress }

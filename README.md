@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
 </p>
 
-> **Status: 0.2.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.2.1, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -92,7 +92,7 @@ The battery is set through QEMU's control socket, for example
 
 ### Install
 
-1. **Download.** Get `vphone-windows-0.2.0-setup.exe` from the
+1. **Download.** Get `vphone-windows-<version>-setup.exe` from the
    [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It
    installs for the current user, without administrator rights, to
    `%LOCALAPPDATA%\Programs\vphone-windows`, and adds Start-menu shortcuts ("vphone-windows",
