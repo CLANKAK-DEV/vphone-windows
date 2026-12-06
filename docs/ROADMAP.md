@@ -105,7 +105,7 @@ and file transfer; upstream's `install-ipa.py` uses them and signs the app insid
 Apple ID needed):
 
 - [x] Install one `.ipa` by script on this machine: iSH installed and started.
-- [x] Implement Phone > Install app..., and drag a file onto the menu or status bar.
+- [x] Implement Phone > Install app..., and drag a file onto the window (picture included).
 - [ ] Progress and a clear result in the status bar; say why when an install fails.
 - [x] Implement listing installed apps, starting one and removing one in the Phone > Apps dialog.
 - [ ] Test the Install menu, Apps dialog and drag and drop in the window by a person.

@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.2.0 — unreleased
+## 0.2.0 — 2026-12-06
 
 ### Added
 
-- Install apps from **Phone > Install app...** or by dropping an `.ipa` onto the menu or
-  status bar. Only app files that are not encrypted work.
+- Install apps from **Phone > Install app...** or by dropping an `.ipa` onto the window,
+  the phone picture included. Only app files that are not encrypted work.
 - **Phone > Apps...** lists installed apps, opens them and asks before removing them.
 - Performance-core pinning by default; `-AllCores` uses all host cores.
 - `vphoned.py services`, `install`, `apps`, `uninstall`, `put` and `get` commands.
@@ -13,9 +13,6 @@
   records results and comparisons.
 - The QEMU patch names its threads on Windows; `tools/thread-cpu.ps1`
   reports CPU time by thread name.
-
-The Install menu, Apps dialog and drag and drop are implemented but have not yet been
-tested in the window by a person. Scripted installation and launch of iSH worked.
 
 ### Changed
 

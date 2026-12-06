@@ -17,7 +17,7 @@ param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
     [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile
 )
 $ErrorActionPreference = 'Stop'
 
@@ -371,6 +371,18 @@ public struct RECT { public int L, T, R, B; }
     }.GetNewClosure()
     $f.Add_DragEnter($dragEnter); $f.Add_DragDrop($dragDrop)
     $view.Add_DragEnter($dragEnter); $view.Add_DragDrop($dragDrop)
+    $dropTimer = New-Object Windows.Forms.Timer
+    $dropTimer.Interval = 500
+    $dropTimer.Add_Tick({
+        if (-not $DropFile -or -not [IO.File]::Exists($DropFile)) { return }
+        try {
+            $path = [IO.File]::ReadAllText($DropFile, [Text.Encoding]::UTF8)
+            [IO.File]::Delete($DropFile)
+        } catch { return }
+        if ($path) { & $startInstall $path }
+    }.GetNewClosure())
+    if ($DropFile) { $dropTimer.Start() }
+    $f.Add_FormClosed({ $dropTimer.Stop(); $dropTimer.Dispose() }.GetNewClosure())
     $phoneItems = @()
     $item = {
         param($parent, $text, $keys, $action, $done)
@@ -601,6 +613,7 @@ elseif ($Attend -or $Bar) {
     $log = Join-Path $env:TEMP 'vphone-shell.log'
     try { Show-VphoneShell -Wait:$Attend }
     catch { "$(Get-Date -Format s) $_`n$($_.ScriptStackTrace)" | Add-Content -LiteralPath $log; exit 1 }
+    finally { if ($DropFile) { Remove-Item -LiteralPath $DropFile -ErrorAction SilentlyContinue } }
 }
 elseif ($Button) { Invoke-Vphoned 'input.button' @{ name = $Button } | ConvertTo-Json -Compress }
 elseif ($Unlock) { Invoke-Vphoned 'screen.unlock' | ConvertTo-Json -Compress }

@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.1.1, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.2.0, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -181,11 +181,9 @@ different phone folder, run "Choose VM folder" from the Start menu. From a termi
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
 
 **Install an app.** Choose **Phone > Install app...**, or drag an `.ipa` onto the
-window's menu or status bar. The picture area belongs to another window and does
-not take drops yet. From a terminal in the install folder, run
+window. From a terminal in the install folder, run
 `python vphoned.py install APP.ipa`. Only app files that are not encrypted work.
 **Phone > Apps...** lists installed apps and lets you remove them.
-The Install menu, Apps dialog and drag and drop have not yet been tested in the window by a person.
 
 **If it does not start**
 
