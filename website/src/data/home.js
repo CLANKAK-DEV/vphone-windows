@@ -26,7 +26,7 @@ export const messages = {
   "works4": "Scripting and unencrypted .ipa installation. Tested Metal apps draw; see the compatibility results for limits.",
   "limitsTitle": "Know before you try",
   "limits1": "The installer contains the emulator only. Making your own phone folder still needs WSL2, firmware downloads and a few hours.",
-  "limits2": "Windows 10/11 x64, 16 GB RAM or more, and a Vulkan GPU with VK_EXT_external_memory_host are required. Only NVIDIA has been tested.",
+  "limits2": "Windows 10/11 x64, 16 GB RAM or more, and a Vulkan GPU with VK_EXT_external_memory_host are required. Only NVIDIA has been tested; Windows 10 is unverified.",
   "limits3": "Tested on one machine; no long-run stability testing. Camera has no picture and OpenGL ES apps do not work.",
   "limits4": "No game was played through. Apple ID and App Store sign-in have no known workable route; encrypted App Store apps do not run.",
   "measured": "Current measurements",

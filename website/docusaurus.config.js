@@ -13,6 +13,8 @@ const config = {
   onBrokenLinks: 'throw',
   markdown: {hooks: {onBrokenMarkdownLinks: 'throw'}},
   i18n: {defaultLocale: 'en', locales: ['en']},
+  markdown: {mermaid: true},
+  themes: ['@docusaurus/theme-mermaid'],
   presets: [['classic', {
     docs: {
       path: '../docs', sidebarPath: './sidebars.js',

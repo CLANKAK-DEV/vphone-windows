@@ -15,7 +15,7 @@ apps came first (0.2) because it was cheap and the games work could not start wi
 trying games comes before the next speed work (0.3 before 0.4) because it shows where speed
 matters. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.3.0, 2026-12-06)
+## Where it stands (0.3.1, 2026-12-06)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -30,11 +30,11 @@ different method: from a tap, early after boot, default services and no pinning.
 | Scrolling in an app that is already open | about 70 frames per second |
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
-| Making the phone image | WSL2, 2–3 hours |
+| Making the phone image | WSL2, a few hours; the fork's tools-only setup took 21 minutes with packages and Swift already installed |
 | Apps | All ten tested unencrypted `.ipa` files installed; results and limits in [compatibility.md](compatibility.md) |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
-Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
+The launch range is approximate: Settings reached 5.53 seconds. Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
 
 ## What is realistic
 
@@ -149,6 +149,7 @@ steps between the milestones above.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
 - [ ] Test on Intel graphics cards.
+- [ ] Test Windows 10 and click the Auto-lock menu by hand.
 - [ ] Sign the installer.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
       let the app find and re-attach to a running phone.
@@ -161,6 +162,22 @@ steps between the milestones above.
 - Move part of the CPU work to the GPU (an idea, not started).
 
 ## Done
+
+### 0.3.1 — 2026-12-06
+
+- [x] Pinned the Windows sources as submodules and replaced patch-based builds with
+      `build/build.sh`; updated packaging, launcher defaults and source archives.
+- [x] Documented the build and fork layout.
+
+### Verified after 0.3.1 — 2026-12-06
+
+- [x] Ran the fork's fixed `setup.sh` end to end from a fresh clone in WSL2
+      (kernel 6.18.58.1, Ubuntu 26.04): 21 minutes with system packages and Swift
+      already installed. The APFS module built against Microsoft's kernel source
+      and loaded; both boot ROMs were present.
+- A first run on clean Ubuntu and `create-vm.sh` from the fork remain unverified.
+  The test phone came from the original vphone-linux; the fork leaves that script unchanged.
+  See [Make a phone folder](guide/phone-folder.md) for commands and limits.
 
 ### 0.3.0 — 2026-12-06
 

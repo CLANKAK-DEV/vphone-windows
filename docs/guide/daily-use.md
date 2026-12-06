@@ -2,37 +2,93 @@
 title: Daily use
 ---
 
-Start **vphone-windows** from the Start menu. Click, drag and long-press with the mouse as a finger; use the keyboard to type.
+Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and hold the mouse button for a long press. Type with the keyboard. The mouse supplies one finger; multi-touch and controller support remain roadmap work.
 
 ![Settings in the Windows window](/img/window-settings.png)
 
-## Phone menu and shortcuts
+## Phone menu
 
-| Action | Shortcut |
+| Item | Shortcut | Action |
+|---|---|---|
+| Install app... | Ctrl+I | Choose an unencrypted `.ipa`; see [Install apps](install-apps.md) |
+| Apps... | | List, open or remove installed apps |
+| Home | Ctrl+H | Go Home, or unlock if locked |
+| Lock / Wake | Ctrl+L | Lock the phone or wake a blanked screen |
+| Auto-lock > Never | | Disable automatic locking from the next start |
+| Auto-lock > After 2 minutes | | Set the delay from the next start |
+| Auto-lock > After 5 minutes | | Set the delay from the next start |
+| Volume up | Ctrl+Up | Raise volume |
+| Volume down | Ctrl+Down | Lower volume |
+| Mute | Ctrl+M | Switch mute |
+| Screenshot | Ctrl+S | Save a JPEG screenshot |
+| Open screenshot folder | | Open the screenshot directory in Explorer |
+| Shut down | | Close through the shutdown confirmation |
+
+Auto-lock writes the phone setting; it takes effect when iOS next starts. The menu has not been clicked by hand in testing. Sound works but is quiet and has not been tuned.
+
+Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
+
+## View menu
+
+| Item | Shortcut |
 |---|---|
-| Home | Ctrl+H |
-| Lock / Wake | Ctrl+L |
-| Volume up | Ctrl+Up |
-| Volume down | Ctrl+Down |
-| Mute | Ctrl+M |
-| Screenshot | Ctrl+S |
+| Actual size | Ctrl+1 |
+| 75% | Ctrl+2 |
+| 50% | Ctrl+3 |
+| Fit to screen | Ctrl+0 |
 
-**Phone** also offers **Open screenshot folder**, **Install app...**, **Apps...** and **Shut down**. See [Install apps](install-apps.md).
+The shell limits the size to the screen's working area. You can also drag the window edges; the picture scales with it. The window initially leaves part of the screen free. The status bar shows zoom along with startup state, action results and install progress.
 
-**Phone > Auto-lock** offers Never / 2 / 5 minutes. The setting takes effect from the phone's next start.
+## Help menu
 
-## View and status
+| Item | Action |
+|---|---|
+| Website | Open the project site |
+| Discord | Open the project Discord |
+| Telegram | Open the project Telegram |
+| Follow on X | Open the linked X page |
+| Report a problem | Open GitHub issues |
+| Check for updates | Check GitHub's public release list now |
+| About | Show the app version and project information |
 
-**View** offers Actual size, 75%, 50% and Fit to screen. Drag the window edges to resize it; the picture scales with it. It opens at a size that leaves part of the screen free.
+The current source includes **Follow on X**. At startup the app checks GitHub's public release list once. If a newer version exists, the status bar offers **Version X is available**. Nothing is sent except that request. Download and run the new installer yourself; see [Install](install.md#update).
 
-The status bar shows startup state, action results, screenshot paths, install progress, plain failure reasons and zoom.
+## Shut down and change phones
 
-## Help and updates
+Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown, which took about 20 seconds in testing. Let it finish before starting again, copying the phone folder or replacing the emulator.
 
-**Help** has Website, Discord, Telegram, Report a problem, Check for updates and About. At startup the app asks GitHub's public release list once whether a newer version exists. If one does, a “Version X is available” link appears in the status bar. Help > Check for updates checks on demand. Nothing is sent except that request.
+The window helper and iOS are separate processes. Forcibly closing the helper can leave iOS running without a picture. From the install folder, request shutdown with:
 
-## Shut down or change folders
+```powershell
+.\vphone.cmd -Stop
+```
 
-Closing the window asks, then shuts iOS down cleanly (about 20 seconds). **Phone > Shut down** and `vphone.cmd -Stop` do the same. If the window helper is forcibly closed, iOS keeps running; use `vphone.cmd -Stop`.
+Use **Choose VM folder** in the Start menu to select another phone, or run this from the install folder:
 
-Use **Choose VM folder** from the Start menu to select another phone. From the install folder, use `vphone.cmd -VM <folder>`. See [Command line](../command-line.md).
+```powershell
+.\vphone.cmd -VM "C:\vphone\ios27"
+```
+
+## Performance options
+
+Wait through the first few minutes of iOS background work before judging performance. QEMU uses performance cores by default on detected hybrid CPUs. To compare all host cores, use:
+
+```powershell
+.\vphone.cmd -AllCores
+```
+
+The paired tests found steadier scrolling with performance-core pinning. Non-hybrid CPUs, multiple processor groups and detection failures retain the existing affinity. More host or guest CPUs did not solve the serial launch bottleneck.
+
+Trimming services is optional, not automatic. With Python available, run this from the install folder:
+
+```powershell
+python vphoned.py services trimmed
+```
+
+Reboot the phone for it to take effect. It keeps Weather by default. In the recorded comparison it reduced idle use from 0.58 to 0.41 host cores; scrolling was within noise. Restore disabled services on the next boot with:
+
+```powershell
+python vphoned.py services none
+```
+
+See [Benchmarks](../benchmarks.md) for conditions and caveats and [Command line](../command-line.md) for more controls.

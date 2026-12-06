@@ -2,6 +2,8 @@
 title: Make a phone folder
 ---
 
+Read [Why there is no ready-made phone](why-no-phone-image.md) before starting.
+
 This is done in WSL2 with
 [vphone-linux](https://github.com/atomsprout/vphone-linux/tree/vphone-windows), which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
@@ -35,7 +37,15 @@ wsl --install -d Ubuntu
 Open **Ubuntu** from the Start menu and create your Linux user when asked. Check what you have:
 
 ```bash
-lsb_release -ds && uname -r && df -h ~ | tail -1
+lsb_release -ds
+```
+
+```bash
+uname -r
+```
+
+```bash
+df -h ~
 ```
 
 You need about 100 GiB free. Keep everything in the Linux home directory (`~`), not under
@@ -48,7 +58,11 @@ git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vph
 ```
 
 ```bash
-cd ~/vphone-linux && ./setup/setup.sh
+cd ~/vphone-linux
+```
+
+```bash
+./setup/setup.sh
 ```
 
 Do not run it with `sudo`; it asks for your Linux password when it installs packages. Add `-y`
@@ -62,22 +76,28 @@ to skip its questions. It prints a `==>` line as each part starts:
 | `Building QEMU` | The Linux emulator used to make the phone | a few minutes |
 | `Building vphone-cli's firmware tooling` | Swift build of the firmware patcher | about 7 minutes |
 | `Building linux-apfs-rw for kernel ...` | Downloads Microsoft's WSL kernel source, builds it once, then builds the APFS file-system module against it | about 3 minutes |
-| `Setting up the vphone-cli release bundle` | Downloads the boot ROMs (`OpenAVB.bin`, `OpenSEP.bin`) | under a minute |
+| `Setting up the vphone-cli 2.17.1 release bundle` | Downloads the boot ROMs (`OpenAVB.bin`, `OpenSEP.bin`) | under a minute |
 | `Setup complete` | Done | |
 
 The whole run took 21 minutes on the test machine (i9-14900F, 24 threads, WSL kernel
 6.18.58.1, Ubuntu 26.04) on 2026-12-06, in a fresh clone with the system packages and the Swift
-toolchain already installed from an earlier run. A first run on a new Ubuntu also installs
-those and takes longer; that was not timed. The checkout grew to 21 GB, 9 GB of it the kernel
+toolchain already installed from an earlier run. A first run on clean Ubuntu, including
+package installation and timing, remains unverified. The checkout grew to 21 GB, 9 GB of it the kernel
 tree.
 
 It is safe to run `./setup/setup.sh` again: finished parts are skipped. To check the result:
 
 ```bash
-ls -l OpenAVB/OpenAVB.bin OpenSEP/OpenSEP.bin && modinfo -F vermagic .build/linux-apfs-rw/apfs.ko
+ls -l OpenAVB/OpenAVB.bin OpenSEP/OpenSEP.bin
 ```
 
-The last line must start with the same version as `uname -r`.
+```bash
+modinfo -F vermagic .build/linux-apfs-rw/apfs.ko
+```
+
+The last line must start with the same version as `uname -r`. In the verified run,
+`apfs.ko` was built against Microsoft's kernel source and loaded into the running kernel;
+both boot ROMs were present.
 
 :::note If you see "No targets specified and no makefile found"
 This happens with the original vphone-linux on recent WSL kernels, at
@@ -121,6 +141,9 @@ WSL2 (see the vphone-linux README), then copy the folder to a Windows drive, for
 
 ```bash
 mkdir -p /mnt/c/vphone
+```
+
+```bash
 cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 ```
 
@@ -129,4 +152,4 @@ The folder holds `Disk.img` (the phone's storage, up to 64 GB), `nvram.bin`, `ec
 
 ## Open the phone
 
-Open **vphone-windows** and choose the Windows folder with `Disk.img` directly inside. The button selects it automatically when finished. See [Install](install.md#first-start) and [Daily use](daily-use.md).
+Open **vphone-windows** and choose the Windows folder with `Disk.img` directly inside. The button selects it automatically when finished. See [First start](first-start.md) and [Daily use](daily-use.md).

@@ -4,7 +4,9 @@
 
 [English](README.md) | **简体中文**
 
-**Site:** <https://atomsprout.com/vphone-windows/>
+**网站（仅英文）:** <https://atomsprout.com/vphone-windows/>
+
+网站使用 `website/` 下的 Docusaurus 构建。没有中文站点；唯一的中文文档是本 README。
 
 在 x86-64 的 Windows 上,以一个普通窗口应用的形式运行完整的 iOS 27 虚拟 iPhone,画面由本机显卡渲染。
 
@@ -46,7 +48,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
   - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)、安装进度、直白的失败原因和当前缩放比例。
 - 新版本检查:窗口打开时会向 GitHub 的公开发布列表查询一次有没有新版本,有的话在状态栏里显示一个 "Version X is available" 链接。Help > Check for updates 可以随时再查一次。除了这一次请求,不发送任何别的东西。
 - 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(约 20 秒)。
-- **速度:比真手机慢。** 用 `tools/bench.py` 在开机 6 分钟后、精简后台服务、QEMU 绑定性能核的条件下,从启动调用开始计时,应用约 3.5–5 秒出现,已打开的应用滚动约 70 帧/秒。早期数字的测法不同:从点击开始计时,开机不久、默认服务、未绑定性能核。精简服务后主屏幕空闲占用 0.4–0.6 个主机核(此前 0.58–0.69 个)。开机后的前几分钟更慢。
+- **速度:比真手机慢。** 用 `tools/bench.py` 在开机 6 分钟后、精简后台服务、QEMU 绑定性能核的条件下,从启动调用开始计时,应用约 3.5–5 秒出现,已打开的应用滚动约 70 帧/秒。早期数字的测法不同:从点击开始计时,开机不久、默认服务、未绑定性能核。精简服务后主屏幕空闲占用 0.4–0.6 个主机核(此前 0.58–0.69 个)。启动时间是近似范围：设置应用曾达到 5.53 秒。开机后的前几分钟更慢。
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="主屏幕:电池和天气小组件">
@@ -91,7 +93,7 @@ RetroArch 菜单点按没有反应,实际游玩时的速度仍然未知。
 
 分两部分:程序本身,是一个普通安装包;还有一个装着 iOS 的**手机目录**,需要你自己做一次。程序不会让你选固件文件,你也不用手动挑固件:制作手机目录的脚本会自己从 Apple 下载对应的固件。
 
-**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存 16 GB 以上;制作手机目录期间约 100 GB 空闲磁盘;WSL2。
+**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;WSL2。使用制作手机目录按钮时，WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB。Windows 10 尚未验证。
 
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
 
@@ -124,6 +126,8 @@ git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd
 
 `setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme)。
 
+2026-12-06，已在 WSL2（内核 6.18.58.1、Ubuntu 26.04）中，从 atomsprout/vphone-linux 的 `vphone-windows` 分支全新克隆完整跑通修复后的 `setup.sh`，耗时 21 分钟；系统软件包和 Swift 工具链已预先安装。`apfs.ko` 已用 Microsoft 的内核源码构建并加载到运行中的内核，`OpenAVB.bin` 和 `OpenSEP.bin` 均已就绪。全新 Ubuntu 上的首次运行（安装软件包及耗时）仍未验证。测试手机由原版 vphone-linux 制作；分叉未修改 `create-vm.sh`，但尚未在分叉中重新运行它。详见[手机目录指南](docs/guide/phone-folder.md)（英文）。
+
 固件直接来自 Apple 的服务器。`create-vm.sh` 会自己下载下面两个文件(合计约 13.5 GB),放在 `~/.cache/vphone` 里;把地址列在这里,是为了让你清楚下载的到底是什么:
 
 - iPhone 固件,iPhone17,3,iOS 27.0.1 (24A446),12.3 GB:
@@ -144,7 +148,7 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 **4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。大约一分钟后窗口里出现 iOS 主屏;开机后头几分钟比较慢,等 iOS 的后台服务安定下来就好。
 
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效；Auto-lock 菜单尚未手动点击验证。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口上。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
 状态栏会显示安装进度和直白的失败原因。把文件拖到手机画面上和 Apps 对话框仍未手动测试。
@@ -237,12 +241,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | `tools/` | 基准测试(`bench.py`)和按线程统计 CPU(`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
 | `docs/research-*.md` | 调研笔记和早期方案(英文) |
-| `docs/` | 路线图、许可证说明、图片、项目网站;索引见 [docs/README.md](docs/README.md) |
+| `docs/` | 指南、参考文档、路线图、许可证说明和图片；索引见 [docs/README.md](docs/README.md) |
+| `website/` | Docusaurus 英文站点、首页视频、博客和网站图片；构建方法见 [docs/site.md](docs/site.md) |
 
 ## 路线图
 
 各版本的规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。目标是:性能、安装应用(0.2 已完成)、游戏。
 
+- **0.3.1,已完成:** 固定版本分叉、统一 Windows 构建，以及相应的打包和启动器路径更新。
 - **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。按钮只实际走过第 1–4 步,耗时数小时的构建和复制没有通过按钮跑过。
 - **0.4,性能:单线程。** 剖析并优化应用启动路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。测量 osu! 一首歌和 RetroArch 一个核心在实际游玩时的帧率;菜单不是瓶颈。
 - **0.5,游戏:把够得着的做到能玩。** Metal 游戏有实现可玩性的可能;OpenGL ES 游戏要等 OpenGL ES 问题解决。先调查系统 OpenGL ES 能否在半虚拟化 GPU 上工作,或将其记录为无法跨越的限制:对第三方二进制应用,无法注入 ANGLE 的 Metal 后端或把它编进应用。然后修复 RetroArch 触摸,再做多点触控、按键映射、手柄、横屏、动作输入和声音。

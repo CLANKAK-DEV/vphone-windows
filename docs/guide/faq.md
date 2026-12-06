@@ -1,0 +1,39 @@
+---
+title: Frequently asked questions
+---
+
+## Is iOS included?
+
+No. The installer contains the emulator and tools. Your machine downloads Apple's firmware and makes a phone folder. See [Why there is no ready-made phone](why-no-phone-image.md) and [Make a phone folder](phone-folder.md).
+
+## Can I sign in with Apple ID or use the App Store?
+
+No workable route is known. The virtual research phone does not pass Apple's device check. Apple ID, App Store, iCloud and iMessage are not planned; see the [Roadmap](../ROADMAP.md#not-planned).
+
+## Will my App Store apps run?
+
+App Store files are FairPlay-encrypted and tied to an account. They do not run here, and the project does not remove that protection. Only unencrypted packages are supported; compatibility still varies. See [Install apps](install-apps.md) and [Compatibility](../compatibility.md).
+
+## Does it work on AMD or Intel GPUs?
+
+That remains unverified. Only NVIDIA was tested. You need Vulkan with `VK_EXT_external_memory_host`; see [Requirements](requirements.md).
+
+## Does it work on Windows 10?
+
+Windows 10 x64 is listed as a target but remains unverified. Testing used Windows 11. See [Requirements](requirements.md).
+
+## Why is it slow?
+
+The x86-64 host translates ARM64 instructions. Launches are a serial chain of guest work, limited by one translated CPU. Graphics threads used under 5% of total host CPU in the profile. The first minutes after boot are also slower. See [How it works](../how-it-works.md) and [Benchmarks](../benchmarks.md).
+
+## Is there a macOS or Linux version?
+
+This repository is the native Windows port. Its upstream projects are [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) for Linux and [vphone-cli](https://github.com/Lakr233/vphone-cli) for macOS. Consult their own requirements; Windows results do not verify their current releases. See [Forks and upstreams](../forks.md).
+
+## Is it legal?
+
+This project does not provide legal advice or a blanket conclusion about your use. It distributes no Apple software and does not remove app protection. Read [Why there is no ready-made phone](why-no-phone-image.md) and [Licensing](../LICENSING.md) for the project's reasoning and code licences.
+
+## How do I build it myself?
+
+Follow [Build from source](../build.md). Pinned Windows forks are built by `build/build.sh`. Building the emulator does not create an iOS phone folder; that is a separate [WSL2 workflow](phone-folder.md).

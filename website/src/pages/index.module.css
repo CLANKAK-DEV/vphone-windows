@@ -1,11 +1,11 @@
 .hero {
   background: radial-gradient(ellipse at 15% 10%, #c9e2fb, transparent 65%), radial-gradient(ellipse at 90% 30%, #d9d3f6, transparent 65%), #eef3f9;
-  padding: 4rem 0 4.5rem;
+  padding: 3rem 0 3.5rem;
 }
 :global([data-theme='dark']) .hero {
   background: radial-gradient(ellipse at 15% 10%, #17406e, transparent 65%), radial-gradient(ellipse at 90% 30%, #37246b, transparent 65%), #0f1722;
 }
-.heroInner { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: center; gap: 4.5rem; }
+.heroInner { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 31vw, 420px); align-items: center; gap: clamp(2rem, 4vw, 4rem); }
 .heroText { max-width: 40rem; }
 .eyebrow { font-size: .85rem; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--ifm-color-primary); margin-bottom: .9rem; }
 .hero h1 { font-size: clamp(2.2rem, 4.6vw, 3.5rem); line-height: 1.08; letter-spacing: -.035em; margin-bottom: 1.25rem; text-wrap: balance; }
@@ -61,11 +61,14 @@
 @media (max-width: 996px) {
   .heroInner { grid-template-columns: 1fr; gap: 2.5rem; }
   .heroText { max-width: none; }
-  .video { width: min(300px, 80vw); justify-self: center; }
+  .video { width: min(400px, 100%); justify-self: center; }
   .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
 }
 @media (max-width: 700px) {
-  .hero { padding: 2.5rem 0 3rem; }
+  .hero { padding: 2rem 0 2.5rem; }
+  .video { width: 100%; }
+  .videoFrame { border-width: 4px; border-radius: 18px; }
+  .buttons :global(.button) { flex: 1 1 auto; }
   .band, .bandTint { padding: 2.75rem 0; }
   .columns, .figures { grid-template-columns: 1fr; }
   .card { padding: 1.4rem; }

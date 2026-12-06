@@ -119,7 +119,7 @@ Repeat launches take about 3.3 rather than 3.5 s (about 7% faster); both pairs f
 the optimized build. First launches and scrolling show no difference outside noise.
 The packaged build uses `build/build.sh`, which configures
 the output build directory, `_work/out/qemu-release`, with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`.
-Assertions are off, so use the normal build when chasing a bug.
+Assertions are off, so use `bash build/build.sh --debug` when chasing a bug.
 
 With this method, an app appears in about 3.5–5 s and scrolling in an open app runs
 at about 70 frames/s. The range is approximate: Settings reached 5.53 s.
@@ -137,7 +137,7 @@ started successfully, and showed its shell. Both `vphoned.py install APP.ipa
 
 ## Where the host CPU goes, by thread
 
-Taken with `tools/thread-cpu.ps1` on a QEMU built with the thread-name patch
+Taken with `tools/thread-cpu.ps1` on QEMU with Windows thread names
 (in `external/qemu-vphone`), trimmed services, QEMU pinned to
 the performance cores. Percent of one host core.
 

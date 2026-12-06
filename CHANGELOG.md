@@ -1,5 +1,31 @@
 # Changelog
 
+## Unreleased
+
+### Verified
+
+- On 2026-12-06, the fixed `setup.sh` completed end to end in 21 minutes
+  from a fresh clone of atomsprout/vphone-linux branch `vphone-windows` in WSL2
+  (kernel 6.18.58.1, Ubuntu 26.04), with system packages and the Swift toolchain
+  already installed. `apfs.ko` was built against Microsoft's kernel source and
+  loaded into the running kernel; `OpenAVB.bin` and `OpenSEP.bin` were present.
+  A first run on clean Ubuntu, `create-vm.sh` from the fork, and the phone-folder
+  button beyond steps 1–4 remain unverified.
+
+### Documentation and site
+
+- Docusaurus site under `website/`, in English only, with a home-page video.
+  The Chinese document is `README.zh-CN.md`; there is no Chinese site.
+- Added [website build instructions](docs/site.md), expanded the
+  [phone-folder guide](docs/guide/phone-folder.md) and
+  [troubleshooting](docs/guide/troubleshooting.md), and added the blog post
+  [From 0.1 to 0.3.1](website/blog/2026-12-06-from-01-to-031.md).
+- Aligned the READMEs, documentation index, release summaries and verification limits.
+- The released 0.3.1 installer's first-start page still links to the old site
+  anchor. The source now links to
+  <https://atomsprout.com/vphone-windows/docs/guide/install>; this fix will ship
+  with the next installer.
+
 ## 0.3.1 — 2026-12-06
 
 - Build from the pinned atomsprout forks under `external/` with `build/build.sh`;

@@ -10,7 +10,9 @@ The site at [atomsprout.com/vphone-windows](https://atomsprout.com/vphone-window
 | `docs/` | Every documentation page, as Markdown. GitHub shows the same files. |
 | `website/` | The Docusaurus project: configuration, home page, blog posts, images. |
 
-You only need Node.js. Nothing else in the project (MSYS2, WSL, the emulator) is involved.
+The site is English only.
+
+You need Node.js and Git. MSYS2, WSL and the emulator are not needed.
 
 ## Requirements
 
@@ -88,8 +90,9 @@ Images shown in the GitHub README are in `docs/images/`; the site keeps its own 
    ```
 
 2. Add `'my-page'` to the right group in `website/sidebars.js`.
-3. Link to other pages with relative paths, such as `[Install](guide/install.md)`.
-4. Run `npm run build` to check the links.
+3. Add the page to `docs/README.md` too.
+4. Link to other pages with relative paths, such as `[Install](guide/install.md)`.
+5. Run `npm run build` to check the links.
 
 ### Add a blog post
 

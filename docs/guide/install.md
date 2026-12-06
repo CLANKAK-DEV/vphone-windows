@@ -2,20 +2,44 @@
 title: Install
 ---
 
-There are two parts: the Windows app and a **phone folder** containing iOS. Installing the app does not create that folder.
+Install the Windows emulator first, then make or choose a separate **phone folder** containing iOS. Check [Requirements](requirements.md) before downloading.
 
 ## Install the Windows app
 
-Download `vphone-windows-<version>-setup.exe` from the
-[releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
-not code-signed, so SmartScreen warns: choose "More info", then "Run anyway". It installs for
-the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vphone-windows`,
-and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uninstall).
+1. Open the [latest release](https://github.com/atomsprout/vphone-windows/releases/latest).
+2. Download `vphone-windows-<version>-setup.exe`.
+3. Run it. The installer is not code-signed. If SmartScreen warns, choose **More info**, then **Run anyway**.
+4. Read the welcome and licence pages. The welcome page explains that the emulator does not include iOS.
+5. On the directory page, use the default `%LOCALAPPDATA%\Programs\vphone-windows` or choose another directory. Installation is for the current user and needs no administrator rights.
+6. Let installation finish. The finish page offers to open the README about making the phone image.
+
+The Start menu has a **vphone-windows** folder:
+
+| Shortcut | Purpose |
+|---|---|
+| vphone-windows | Start the app |
+| Choose VM folder | Select another phone folder |
+| README | Open the installed README |
+| Uninstall | Remove the installed emulator |
 
 ## First start
 
-Open **vphone-windows** from the Start menu. If you do not have a phone folder, follow [Make a phone folder](phone-folder.md). You can use the button on the first-start page or the manual WSL2 steps.
+Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make a phone folder...** and **Choose phone folder...**.
 
-If you already have one, choose the folder that has `Disk.img` directly inside, for example `C:\vphone\ios27`. It must also contain `nvram.bin`, `ecid` and `config.plist`. The app remembers your choice. The home screen appears after about a minute; the first few minutes are slower while iOS settles.
+Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. Follow [First start](first-start.md) for checks and boot behavior.
 
-Use **Choose VM folder** from the Start menu to change the folder later. Continue with [Daily use](daily-use.md), or see [Troubleshooting](troubleshooting.md).
+The released 0.3.1 installer's first-start guide link still uses an old site anchor. The source points to this install guide; that fix ships with the next installer.
+
+## Portable folder
+
+Packaging also produces a self-contained `dist/vphone-windows` folder with QEMU, its DLLs and the launcher. It runs without MSYS2. Keep its contents together and run `vphone.cmd` from it. It still needs a separate phone folder. The repository documents this packaging output; it does not establish a separate portable archive as a release download.
+
+## Update
+
+Shut down with **Phone > Shut down** before updating. Download the newer setup executable and install it into the same directory. The installer reuses the recorded installation directory. Its install section clears the old `bin`, `share`, `licenses` and `docs` directories before copying the new package.
+
+Keep your phone folder separate from the installed emulator. Updating the emulator does not make a new phone. **Help > Check for updates** checks GitHub's public release list; download and run the installer yourself.
+
+## Uninstall
+
+Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered phone-folder selection. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again.

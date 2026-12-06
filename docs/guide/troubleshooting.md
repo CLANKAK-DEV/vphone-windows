@@ -37,7 +37,11 @@ git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vph
 ```
 
 ```bash
-cd ~/vphone-linux-atomsprout && ./setup/setup.sh
+cd ~/vphone-linux-atomsprout
+```
+
+```bash
+./setup/setup.sh
 ```
 
 Then run `./setup/create-vm.sh ...` from this folder as in
@@ -45,8 +49,12 @@ Then run `./setup/create-vm.sh ...` from this folder as in
 in the new folder; the firmware in `~/.cache/vphone` is reused if you already downloaded it.
 
 If you already have a clone of the fork from before 2026-12-06, run `git pull` in it and then
-`./setup/setup.sh` again. Verified on WSL kernel 6.18.58.1 on 2026-12-06: `setup.sh` finished
-and the module loaded.
+`./setup/setup.sh` again. Verified on 2026-12-06 from a fresh clone of the fork's
+`vphone-windows` branch: `setup.sh` completed end to end in 21 minutes on WSL2
+(kernel 6.18.58.1, Ubuntu 26.04), with system packages and Swift already installed.
+`apfs.ko` built against Microsoft's kernel source and loaded into the running kernel;
+both boot ROMs were present. A first run on clean Ubuntu and `create-vm.sh` from the
+fork remain unverified; the test phone was made with the original vphone-linux.
 
 ## Weather has no live data
 

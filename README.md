@@ -66,7 +66,8 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
   an app appears in about 3.5–5 seconds; scrolling in an open app runs at about 70 frames per
   second. The earlier figures used a different method: from a tap, early after boot, with
   default services and no pinning. Idle on the home screen uses 0.4–0.6 host cores with trimmed
-  services (0.58–0.69 before). The phone is slower in the first minutes after boot.
+  services (0.58–0.69 before). The launch range is approximate: Settings reached
+  5.53 seconds. The phone is slower in the first minutes after boot.
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">
@@ -126,8 +127,9 @@ it, which you make once on your PC. The app does not ask for a firmware file and
 one by hand: the script that makes the phone folder downloads the right firmware from Apple.
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
-`VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; about 100 GB of free
-disk while making the phone folder; WSL2.
+`VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; WSL2.
+For the phone-folder button, allow at least 100 GiB free in WSL and 70 GiB at the
+Windows destination. Windows 10 is unverified.
 
 **1. Install the app.** Download `vphone-windows-<version>-setup.exe` from the
 [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
@@ -172,6 +174,15 @@ inside WSL2. iPhone17,3 with iOS 27.0.1 is the combination this project is teste
 unless you have a reason not to. If either script fails, its own
 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
 
+On 2026-12-06, the fixed `setup.sh` completed end to end in 21 minutes from a fresh
+clone of atomsprout/vphone-linux branch `vphone-windows` in WSL2 (kernel 6.18.58.1,
+Ubuntu 26.04), with system packages and the Swift toolchain already installed.
+`apfs.ko` was built against Microsoft's kernel source and loaded into the running
+kernel; `OpenAVB.bin` and `OpenSEP.bin` were present. A first run on clean Ubuntu
+(package installation and timing) remains unverified. The test phone was made with
+the original vphone-linux; the fork does not change `create-vm.sh`, but that script
+has not been rerun from the fork. See the [phone-folder guide](docs/guide/phone-folder.md).
+
 The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
 (about 13.5 GB together) and keeps them in `~/.cache/vphone`; the addresses are here so you can
 see exactly what is downloaded:
@@ -203,6 +214,7 @@ after about a minute; the first few minutes are slow while iOS settles.
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
 with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot and Shut down;
 **Phone > Auto-lock** offers Never / 2 / 5 minutes, from the phone's next start;
+the Auto-lock menu has not been clicked by hand.
 **View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use a
 different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
@@ -304,13 +316,15 @@ and installer as described in the [full guide](docs/build.md).
 | `tools/` | Benchmark (`bench.py`) and per-thread CPU use (`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
 | `docs/research-*.md` | Research notes and the early plan |
-| `docs/` | Roadmap, licensing notes, images, the project site; index in [docs/README.md](docs/README.md) |
+| `docs/` | Guides, reference, roadmap, licensing notes and images; index in [docs/README.md](docs/README.md) |
+| `website/` | English Docusaurus site, home-page video, blog and site images; build guide in [docs/site.md](docs/site.md) |
 
 ## Roadmap
 
 The plan, with what is realistic and the open tasks for each version, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed, installing apps (done in 0.2), and games.
 
+- **0.3.1, done:** pinned forks, a unified Windows build, and matching packaging and launcher paths.
 - **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
   automatic launch watchdog scale. Only button steps 1–4 were exercised; the multi-hour build
   and copy were not run through it.
