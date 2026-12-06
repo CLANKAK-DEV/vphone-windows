@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
 </p>
 
-> **Status: 0.1.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.1.1, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -142,6 +142,18 @@ it with `sudo`). `create-vm.sh` downloads the firmware, builds the phone and boo
 inside WSL2. iPhone17,3 with iOS 27.0.1 is the combination this project is tested with; use it
 unless you have a reason not to. If either script fails, its own
 [README](https://github.com/YahiaAngelo/vphone-linux#readme) is the place to look.
+
+The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
+(about 13.5 GB together) and keeps them in `~/.cache/vphone`; the addresses are here so you can
+see exactly what is downloaded:
+
+- iPhone firmware, iPhone17,3, iOS 27.0.1 (24A446), 12.3 GB:
+  <https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw>
+- cloudOS 26.4, 1.2 GB (the graphics driver is taken from it):
+  <https://updates.cdn-apple.com/private-cloud-compute/c0ecdb4b310cf5239ab2b248dd3098eec297dc5aa3bbe6ada27273262b0b8b64>
+
+There is no ready-made phone folder to download: it would contain Apple's iOS, which this
+project may not redistribute.
 
 **3. Copy the phone folder to Windows.** Stop the phone that `create-vm.sh` left running in
 WSL2 (see the vphone-linux README), then copy the folder to a Windows drive, for example:

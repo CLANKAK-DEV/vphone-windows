@@ -12,7 +12,7 @@
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
 </p>
 
-> **状态:0.1.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.1.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -101,6 +101,15 @@ git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
 ```
 
 `setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/YahiaAngelo/vphone-linux#readme)。
+
+固件直接来自 Apple 的服务器。`create-vm.sh` 会自己下载下面两个文件(合计约 13.5 GB),放在 `~/.cache/vphone` 里;把地址列在这里,是为了让你清楚下载的到底是什么:
+
+- iPhone 固件,iPhone17,3,iOS 27.0.1 (24A446),12.3 GB:
+  <https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw>
+- cloudOS 26.4,1.2 GB(图形驱动取自它):
+  <https://updates.cdn-apple.com/private-cloud-compute/c0ecdb4b310cf5239ab2b248dd3098eec297dc5aa3bbe6ada27273262b0b8b64>
+
+没有现成的手机目录可以下载:里面是 Apple 的 iOS,本项目无权再分发。
 
 **3. 把手机目录拷到 Windows。** 先把 `create-vm.sh` 留在 WSL2 里运行的那台手机停掉(方法见 vphone-linux 的 README),再把目录拷到 Windows 盘上,例如:
 

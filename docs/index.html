@@ -185,7 +185,11 @@
 <pre>git clone https://github.com/YahiaAngelo/vphone-linux.git &amp;&amp; cd vphone-linux
 ./setup/setup.sh
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27</pre>
-          This downloads the firmware, builds the phone and boots it once inside WSL2.</li>
+          This downloads the firmware from Apple (about 13.5 GB:
+          <a href="https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw">iPhone17,3 iOS 27.0.1</a> and
+          <a href="https://updates.cdn-apple.com/private-cloud-compute/c0ecdb4b310cf5239ab2b248dd3098eec297dc5aa3bbe6ada27273262b0b8b64">cloudOS 26.4</a>),
+          builds the phone and boots it once inside WSL2. A ready-made phone folder cannot be
+          offered for download, because it would contain Apple's iOS.</li>
         <li><b>Copy it to Windows.</b> Stop the phone in WSL2, then:
 <pre>mkdir -p /mnt/c/vphone
 cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/</pre></li>

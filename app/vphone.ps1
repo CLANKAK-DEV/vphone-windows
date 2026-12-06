@@ -17,7 +17,63 @@ function Show-Note([string]$Text, [string]$Icon = 'Information') {
     Add-Type -AssemblyName System.Windows.Forms
     [void][Windows.Forms.MessageBox]::Show($Text, 'vphone-windows', 'OK', $Icon)
 }
-trap { if ($Gui) { Show-Note "$_" 'Error' }; break }
+# First start of the installed copy: say what a phone folder is, where to get one, and let the
+# user choose it. Returns the folder, or nothing if the user closed the window.
+function Show-FirstStart {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $guide = 'https://atomsprout.com/vphone-windows/#start'
+    $ipsw  = 'https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw'
+    $f = New-Object Windows.Forms.Form
+    $f.Text = 'vphone-windows: choose your phone folder'; $f.StartPosition = 'CenterScreen'
+    $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(560, 400); $f.Padding = New-Object Windows.Forms.Padding(18)
+    $ico = Join-Path $PSScriptRoot 'vphone.ico'
+    if (Test-Path -LiteralPath $ico) { $f.Icon = New-Object Drawing.Icon($ico) }
+    $p = New-Object Windows.Forms.FlowLayoutPanel
+    $p.Dock = 'Fill'; $p.FlowDirection = 'TopDown'; $p.WrapContents = $false
+    $add = {
+        param($text, $bold, $url)
+        $l = if ($url) { New-Object Windows.Forms.LinkLabel } else { New-Object Windows.Forms.Label }
+        $l.Text = $text; $l.AutoSize = $true; $l.MaximumSize = New-Object Drawing.Size(520, 0)
+        $l.Margin = New-Object Windows.Forms.Padding(0, 0, 0, 10)
+        if ($bold) { $l.Font = New-Object Drawing.Font('Segoe UI', 12, [Drawing.FontStyle]::Bold) }
+        if ($url) { $l.Tag = $url; $l.Add_LinkClicked({ Start-Process $this.Tag }) }
+        $p.Controls.Add($l)
+    }
+    & $add 'One more thing before iOS can start' $true
+    & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
+    & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
+    & $add 'If you do not have one yet, the guide shows the steps (WSL2, three commands, a few hours of mostly waiting). You do not download the firmware by hand; the script does it.'
+    & $add 'Open the step-by-step guide' $false $guide
+    & $add "Apple's firmware file this project is tested with (iPhone17,3, iOS 27.0.1, about 12 GB)" $false $ipsw
+    $bar = New-Object Windows.Forms.FlowLayoutPanel
+    $bar.Dock = 'Bottom'; $bar.FlowDirection = 'RightToLeft'; $bar.AutoSize = $true
+    $state = @{ folder = $null }
+    $close = New-Object Windows.Forms.Button; $close.Text = 'Close'; $close.AutoSize = $true
+    $close.Add_Click({ $f.Close() })
+    $pick = New-Object Windows.Forms.Button; $pick.Text = 'Choose phone folder...'; $pick.AutoSize = $true
+    $pick.Add_Click({
+        $dlg = New-Object Windows.Forms.FolderBrowserDialog
+        $dlg.Description = 'Choose the phone folder: the one with Disk.img directly inside.'
+        $dlg.ShowNewFolderButton = $false
+        if ($dlg.ShowDialog($f) -ne 'OK') { return }
+        $missing = @('Disk.img', 'nvram.bin', 'ecid', 'config.plist' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dlg.SelectedPath $_)) })
+        if ($missing) {
+            [void][Windows.Forms.MessageBox]::Show($f, "That folder is not a phone folder: it has no $($missing -join ', ').`n`nChoose the folder that contains Disk.img itself, not the one above it.", 'vphone-windows', 'OK', 'Warning')
+            return
+        }
+        $state.folder = $dlg.SelectedPath; $f.Close()
+    })
+    $bar.Controls.AddRange(@($close, $pick))
+    $f.Controls.Add($p); $f.Controls.Add($bar); $f.AcceptButton = $pick
+    # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
+    $f.Show(); $f.Hide()
+    [void]$f.ShowDialog()
+    $state.folder
+}
+trap { if ($Gui){ Show-Note "$_" 'Error' }; break }
 $ctl = Join-Path $PSScriptRoot 'vphone-ctl.ps1'
 if ($Stop) { & $ctl -Port $Vsock -Stop; exit $LASTEXITCODE }
 $packagedQemu = Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe'
@@ -35,12 +91,8 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
             if (-not $Gui) {
                 throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).'
             }
-            Add-Type -AssemblyName System.Windows.Forms
-            $dlg = New-Object Windows.Forms.FolderBrowserDialog
-            $dlg.Description = 'Choose your vphone VM folder: the one with Disk.img, nvram.bin, ecid and config.plist. iOS is not included; README.txt explains how to make this folder.'
-            $dlg.ShowNewFolderButton = $false
-            if ($dlg.ShowDialog() -ne 'OK') { exit 1 }
-            $VM = $dlg.SelectedPath
+            $VM = Show-FirstStart
+            if (-not $VM) { exit 1 }
         }
     }
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $saved -Parent))

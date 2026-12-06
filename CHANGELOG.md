@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.1 — 2026-12-05
+
+Makes the first start understandable. No change to the emulator.
+
+### Added
+
+- First start shows a page that says what a phone folder is, links to the step-by-step guide and
+  to Apple's firmware file, and has the button to choose the folder. Before, only a bare folder
+  picker appeared.
+- A folder without `Disk.img`, `nvram.bin`, `ecid` or `config.plist` is refused with a message
+  that says what is missing, instead of failing later.
+- README (English and Chinese) and the site have a step-by-step setup guide with the firmware
+  addresses, daily use and a troubleshooting table.
+
 ## 0.1.0 — 2026-12-05
 
 First release. iOS 27.0.1 boots to the home screen on native x86-64 Windows with GPU rendering,
