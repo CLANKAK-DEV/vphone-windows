@@ -1,10 +1,13 @@
-# Licensing notes
+---
+title: Licensing
+---
+
 
 vphone-windows is made of several parts under different licences. This page is an overview, not legal advice; each project's own licence files take precedence.
 
 | Part | Where | Licence |
 |---|---|---|
-| Launcher, window shell, scripts, documentation | This repository | MIT (see [LICENSE](../LICENSE)) |
+| Launcher, window shell, scripts, documentation | This repository | MIT (see [LICENSE](https://github.com/atomsprout/vphone-windows/blob/main/LICENSE)) |
 | vphone-linux | [atomsprout/vphone-linux](https://github.com/atomsprout/vphone-linux), upstream [YahiaAngelo/vphone-linux](https://github.com/YahiaAngelo/vphone-linux); pinned at `external/vphone-linux` | MIT for its own scripts; dependencies keep their own licences |
 | QEMU fork | [atomsprout/qemu-vphone](https://github.com/atomsprout/qemu-vphone), upstream [YahiaAngelo/qemu-vphone](https://github.com/YahiaAngelo/qemu-vphone), based on [ChefKissInc/QEMUAppleSilicon](https://github.com/ChefKissInc/QEMUAppleSilicon); pinned at `external/qemu-vphone` | GPL-3.0 as a whole; the parts ChefKiss wrote are AGPL-3.0; original QEMU code keeps its own licences, mostly GPL-2.0-or-later |
 | reims-vgpu fork | [atomsprout/reims-vgpu](https://github.com/atomsprout/reims-vgpu), upstream [YahiaAngelo/reims-vgpu](https://github.com/YahiaAngelo/reims-vgpu), based on [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu); pinned at `external/reims-vgpu` | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
@@ -21,7 +24,7 @@ vphone-windows is made of several parts under different licences. This page is a
 - **No Apple code, firmware or binaries are included.**
 
 Build instructions and the submodule update procedure are in
-[build/README.md](../build/README.md). The installer source archives use the
+[Build from source](build.md). The installer source archives use the
 QEMU, reims-vgpu and metal2vulkan submodule commits rather than local working-tree
 changes. QEMU also links lzfse, built from its pinned upstream revision; its
 licence notices are in the dependency source. MSYS2 DLL notices and

@@ -1,0 +1,12 @@
+releases:
+  label: Releases
+  description: Release notes and verified behavior.
+performance:
+  label: Performance
+  description: Measurements and their limits.
+compatibility:
+  label: Compatibility
+  description: App results and graphics blockers.
+development:
+  label: Development
+  description: Forks, builds and setup.

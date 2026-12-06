@@ -169,7 +169,7 @@ first time takes 10-15 seconds.
      ./setup/setup.sh
      ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
    It downloads the firmware from Apple (about 13.5 GB) and takes a few hours.
-   Step-by-step guide: https://atomsprout.com/vphone-windows/#start
+   Step-by-step guide: https://atomsprout.com/vphone-windows/docs/guide/install
    Copy the
    resulting folder to a writable place on Windows. It must contain Disk.img,
    nvram.bin, ecid, config.plist and the Apple boot ROMs config.plist names.

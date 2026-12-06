@@ -1,24 +1,34 @@
-# Documentation
+---
+title: Documentation
+---
 
-Everything here is in English. The only Chinese document in the repository is
-[README.zh-CN.md](../README.zh-CN.md).
+User guides are published at [atomsprout.com/vphone-windows](https://atomsprout.com/vphone-windows/), with Getting started also available in [简体中文](https://atomsprout.com/vphone-windows/zh-CN/docs/guide/overview).
 
-| Document | What it is |
-|---|---|
-| [../build/README.md](../build/README.md) | Build from pinned forks, toolchains, packaging and submodule updates |
-| [ROADMAP.md](ROADMAP.md) | The version-by-version plan |
-| [compatibility.md](compatibility.md) | App and game attempts, graphics blockers, launch watchdog and tools to repeat the tests |
-| [benchmarks.md](benchmarks.md) | Build, launcher and service-profile comparisons, launch timing method, thread CPU measurements, and how to rerun them |
-| [LICENSING.md](LICENSING.md) | Which licence applies to which part |
-| [experiment-log.md](experiment-log.md) | The experiment log: methods, measurements and conclusions from the feasibility experiments through to iOS 27 running on native Windows (2026-12-05) |
-| [research-routes-and-plan.md](research-routes-and-plan.md) | The pre-implementation survey of routes (whole-device emulation versus an IPA compatibility layer), the starting plan, and the Pixel 10 versus Windows comparison with a schedule estimate. Superseded by the experiment log where they differ |
-| [research-full-ios-emulation.md](research-full-ios-emulation.md) | Research note: the state of running full iOS (real XNU plus IPSW user space) on non-Apple hardware |
-| [research-ipa-compat-layers.md](research-ipa-compat-layers.md) | Research note: projects that run iOS apps without booting the iOS kernel |
-| [research-legal-and-drm.md](research-legal-and-drm.md) | Research note: legal, DRM and distribution barriers. Not legal advice |
-| [research-recent-projects.md](research-recent-projects.md) | Research note: 2026 community projects and discussions about running iOS or IPA files on non-Apple platforms |
-| [research-windows-building-blocks.md](research-windows-building-blocks.md) | Research note: technical building blocks for executing iOS arm64 code and graphics on Windows |
+## Getting started
 
-The research notes were written on 2026-12-04 and record what project pages and READMEs said at
-that date; they were not independently reproduced.
+- [Overview](guide/overview.md): requirements, working features and limits
+- [Install](guide/install.md)
+- [Make a phone folder](guide/phone-folder.md): button and manual WSL2 steps
+- [Daily use](guide/daily-use.md): menus, shortcuts, Auto-lock and shutdown
+- [Install apps](guide/install-apps.md)
+- [Troubleshooting](guide/troubleshooting.md)
 
-`index.html` and `images/` are the project site, <https://atomsprout.com/vphone-windows/>.
+## Reference
+
+- [Compatibility](compatibility.md)
+- [Benchmarks](benchmarks.md)
+- [Roadmap](ROADMAP.md)
+- [Command line](command-line.md)
+- [Licensing](LICENSING.md)
+
+## Development
+
+- [Build from source](build.md)
+- [How it works](how-it-works.md)
+- [Forks and upstreams](forks.md)
+
+## Internal history (GitHub only)
+
+The [experiment log](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md) records methods and conclusions from the feasibility experiments. The `research-*.md` files here were written on 2026-12-04 and record what project pages and READMEs said then; they were not independently reproduced. They are kept in the repository and excluded from the published site.
+
+The Docusaurus app lives in `website/`. Markdown stays here for GitHub readers; `images/` remains for the repository READMEs. Published images are copied to `website/static/img/`.

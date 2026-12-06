@@ -1,4 +1,7 @@
-# Benchmarks
+---
+title: Benchmarks
+---
+
 
 Intel Core i9-14900F (8 performance cores + 16 efficiency cores, 32 logical
 processors), NVIDIA graphics, iOS 27.0.1, and 8 guest CPUs by default.
@@ -16,7 +19,7 @@ python tools/bench.py --vm <folder> --label baseline --settle 360 --runs 3
 Use launcher switch `-AllCores` to compare unrestricted host affinity, or `-Smp 6`
 or `-Smp 4` to compare guest CPU counts. Results are saved to
 `_work/bench/<label>.json`. The files of every run in this document are kept in
-[`docs/benchmarks/`](benchmarks/). The benchmark measures Home-screen idle CPU over 30 s,
+[`docs/benchmarks/`](https://github.com/atomsprout/vphone-windows/tree/main/docs/benchmarks). The benchmark measures Home-screen idle CPU over 30 s,
 five app launches and relaunches after termination, and 10-second Settings scrolls.
 Use a fresh boot for first launches unused since boot; the affinity comparisons
 marked no reboot did not do this. `--runs N` repeats scrolling (default 1),
