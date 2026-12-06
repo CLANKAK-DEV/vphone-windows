@@ -92,6 +92,8 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 路线图
 
+按版本的规划见 [docs/ROADMAP.zh-CN.md](docs/ROADMAP.zh-CN.md)。概要:
+
 近期:
 
 - 验证并修好窗口里的鼠标输入。

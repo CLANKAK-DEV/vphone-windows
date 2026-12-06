@@ -118,6 +118,8 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 ## Roadmap
 
+The version-by-version plan is in [docs/ROADMAP.md](docs/ROADMAP.md). In short:
+
 Near term:
 
 - Verify and fix mouse input in the window.
