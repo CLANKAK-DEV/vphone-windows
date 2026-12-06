@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Benchmark a running vphone-windows VM and print one table.
 
-    python tools/bench.py [--label NAME] [--vm FOLDER] [--settle SECONDS] [--apps a,b,c]
+    python tools/bench.py [--label NAME] [--vm FOLDER] [--settle SECONDS] [--apps a,b,c] [--runs N]
 
 Start the phone first with frame statistics on, so its log has one line per second:
 
@@ -17,7 +17,7 @@ Results go to stdout as a Markdown table and to _work/bench/<label>.json.
 The screen is sampled through QEMU's screendump (about 25 samples/s), which itself costs some
 CPU; it is the same in every run, so runs compare with each other.
 """
-import argparse, ctypes, hashlib, json, os, re, socket, subprocess, sys, time
+import argparse, ctypes, hashlib, json, os, re, socket, subprocess, sys, threading, time
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -95,21 +95,45 @@ def home():
 
 
 def launch(q, tmp, bundle, limit=45):
-    """Seconds until the first screen change, and until the screen has been still for 1.5 s."""
+    """Time first/last screen changes and RPC completion independently."""
     last = screen_hash(q, tmp)
-    t0 = time.time()
-    rpc("apps.launch", {"bundle_id": bundle})
-    sent = time.time() - t0
+    started = threading.Event()
+    call = {}
+
+    def send():
+        # Only this RPC uses the worker; QMP stays on the sampling thread.
+        call["start"] = time.monotonic()
+        started.set()
+        try:
+            result = rpc("apps.launch", {"bundle_id": bundle})
+            if isinstance(result, dict) and "error" in result:
+                raise RuntimeError(str(result["error"]))
+        except BaseException as exc:
+            call["error"] = exc
+        finally:
+            call["rpc"] = time.monotonic() - call["start"]
+
+    worker = threading.Thread(target=send)
+    worker.start()
+    started.wait()
+    t0 = call["start"]
     first = changed = None
-    while time.time() - t0 < limit:
-        h = screen_hash(q, tmp)
-        now = time.time() - t0
-        if h != last:
-            last, changed = h, now
-            first = first if first is not None else now
-        elif changed is not None and now - changed > 1.5:
-            break
-    return {"rpc": round(sent, 2), "first": round(first or -1, 2), "settled": round(changed or -1, 2)}
+    try:
+        while time.monotonic() - t0 < limit:
+            h = screen_hash(q, tmp)
+            now = time.monotonic() - t0
+            if h != last:
+                last, changed = h, now
+                first = first if first is not None else now
+            elif changed is not None and now - changed >= 1.5:
+                break
+    finally:
+        # Do not let another measurement overlap an outstanding control call.
+        worker.join()
+    if "error" in call:
+        raise call["error"]
+    return {"rpc": round(call["rpc"], 2), "first": round(first if first is not None else -1, 2),
+            "settled": round(changed if changed is not None else -1, 2)}
 
 
 def stats_lines(log):
@@ -145,7 +169,10 @@ def main():
     ap.add_argument("--settle", type=int, default=0, help="wait this long before measuring")
     ap.add_argument("--apps", default=",".join(APPS))
     ap.add_argument("--note", default="")
+    ap.add_argument("--runs", type=int, default=1, help="number of scroll runs (default: 1)")
     a = ap.parse_args()
+    if a.runs < 1:
+        ap.error("--runs must be at least 1")
 
     out_dir = os.path.join(ROOT, "_work", "bench")
     os.makedirs(out_dir, exist_ok=True)
@@ -178,21 +205,33 @@ def main():
     rpc("apps.launch", {"bundle_id": "com.apple.Preferences"})
     time.sleep(6)
     c0, t0 = cpu_seconds(pid), time.time()
-    r["scroll"] = scroll(q, log)
+    r["scroll_runs"] = []
+    for i in range(a.runs):
+        s = scroll(q, log)
+        r["scroll_runs"].append(s)
+        print(f"scroll run {i + 1}: {s}", file=sys.stderr)
+    valid = [s for s in r["scroll_runs"] if s is not None]
+    # Keep the existing summary shape; raw measurements remain in scroll_runs.
+    r["scroll"] = ({k: round(sum(s[k] for s in valid) / len(valid), 1)
+                    for k in ("avg", "median", "min", "max", "seconds")} if valid else None)
     r["scroll_cores"] = round((cpu_seconds(pid) - c0) / (time.time() - t0), 2)
     home()
 
     with open(os.path.join(out_dir, a.label + ".json"), "w") as f:
         json.dump(r, f, indent=1)
     print(f"\n### {a.label}  ({r['time']}){'  ' + a.note if a.note else ''}\n")
-    print("| App | First launch, s | Launch again, s |\n|---|---|---|")
+    print("| App | First launch: first, s | First launch: settled, s | Again: first, s | Again: settled, s |\n|---|---|---|---|---|")
     for b, v in r["apps"].items():
-        print(f"| {b} | {v['first']['settled']} | {v['again']['settled']} |")
+        print(f"| {b} | {v['first']['first']} | {v['first']['settled']} | {v['again']['first']} | {v['again']['settled']} |")
     s = r["scroll"]
     print(f"\n- Idle on the home screen: {r['idle_cores']} host cores")
     print(f"- While launching apps: {r['launch_cores']} host cores on average")
-    print("- Scrolling Settings: " + (f"{s['avg']} frames/s average, median {s['median']}, min {s['min']}, "
-          f"max {s['max']}; {r['scroll_cores']} host cores" if s else "no frame statistics (start with REIMS_VGPU_STATS=1)"))
+    for i, run in enumerate(r["scroll_runs"], 1):
+        print(f"- Scroll run {i}: " + (f"{run['avg']} frames/s average, min {run['min']}, "
+              f"median {run['median']}, max {run['max']}" if run else "no frame statistics"))
+    print("- Scrolling Settings mean: " + (f"{s['avg']} frames/s average, mean minimum {s['min']}; "
+          f"{r['scroll_cores']} host cores ({len(valid)}/{a.runs} runs with statistics)" if s else
+          "no frame statistics (start with REIMS_VGPU_STATS=1)"))
 
 
 if __name__ == "__main__":

@@ -15,6 +15,8 @@ guest port 1339, one request per connection.
     vphoned.py location 37.33 -122.03
     vphoned.py screenshot out.jpg
     vphoned.py top [seconds]         # busiest guest processes
+    vphoned.py services trimmed|none [--allow LABEL ...] [--no-weather]
+                                    # apply at next boot; keep Weather by default
     vphoned.py install APP.ipa [--launch BUNDLE_ID]
     vphoned.py apps
     vphoned.py uninstall BUNDLE_ID
@@ -191,6 +193,26 @@ def main(a):
         out = {k: v for k, v in r.items() if k != "data"}
     elif c == "top":
         top(float(a[1]) if len(a) > 1 else 5); return 0
+    elif c == "services":
+        parser = argparse.ArgumentParser(prog="vphoned.py services")
+        parser.add_argument("profile", choices=["trimmed", "none"])
+        parser.add_argument("--allow", nargs="*", action="extend", default=[], metavar="LABEL")
+        parser.add_argument("--no-weather", action="store_true")
+        args = parser.parse_args(a[1:])
+        allow = ["com.apple.generativeexperiencesd"]
+        if not args.no_weather:
+            allow.append("com.apple.weatherd")
+        allow = list(dict.fromkeys(allow + args.allow))
+        result = rpc("services.profile.apply",
+                     {"profile": args.profile, "allow": allow, "force": True}, timeout=180)
+        failed = result.get("failed") or []
+        print("service profile %s: %d daemons disabled, %d kept, %d enabled, %d failed" % (
+            args.profile, len(result.get("disabled") or []), len(result.get("allowed") or []),
+            len(result.get("enabled") or []), len(failed)))
+        for failure in failed:
+            print("  failed: %s" % failure, file=sys.stderr)
+        print("Takes effect at the guest's next boot.")
+        return 1 if failed else 0
     elif c == "install":
         parser = argparse.ArgumentParser(prog="vphoned.py install")
         parser.add_argument("ipa")

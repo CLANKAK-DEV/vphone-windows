@@ -1,6 +1,7 @@
 # vphone-windows launcher: boots a vphone VM folder with the native Windows QEMU and shows the
 # iPhone screen in a window. Double-click vphone.cmd, or:
 #   powershell -ExecutionPolicy Bypass -File app\vphone.ps1 [-VM <folder>] [-Qmp 4455]
+# Hybrid processors use performance cores by default; -AllCores disables this pinning.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\qemu-vphone\build\qemu-system-aarch64.exe'),
@@ -10,7 +11,7 @@ param(
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
     # -ChooseVM: ask for the VM folder again (installed copy only).
-    [switch]$Gui, [switch]$ChooseVM
+    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores
 )
 $ErrorActionPreference = 'Stop'
 function Show-Note([string]$Text, [string]$Icon = 'Information') {
@@ -159,6 +160,51 @@ $quotedArgs = foreach ($arg in $a) {
 }
 $p = Start-Process -FilePath $Qemu -ArgumentList $quotedArgs -WindowStyle $style -PassThru `
     -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
+if (-not $AllCores) {
+    # Optional optimization: unsupported topology or any failure leaves affinity alone.
+    try {
+        if (-not ('VPhoneCores' -as [type])) {
+            Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class VPhoneCores {
+    [DllImport("kernel32.dll", SetLastError=true)]
+    static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref int len);
+    [DllImport("kernel32.dll")]
+    static extern ushort GetActiveProcessorGroupCount();
+    public static long Performance() {
+        if (IntPtr.Size != 8 || GetActiveProcessorGroupCount() != 1) return 0;
+        int len = 0;
+        GetLogicalProcessorInformationEx(0, IntPtr.Zero, ref len);
+        if (len <= 0) return 0;
+        IntPtr buf = Marshal.AllocHGlobal(len);
+        try {
+            if (!GetLogicalProcessorInformationEx(0, buf, ref len)) return 0;
+            long best = 0; int top = -1, off = 0; bool mixed = false;
+            while (off < len) {
+                if (len - off < 48) return 0;
+                int size = Marshal.ReadInt32(buf, off + 4);
+                if (size < 48 || size > len - off || Marshal.ReadInt32(buf, off) != 0) return 0;
+                byte cls = Marshal.ReadByte(buf, off + 9);
+                short groups = Marshal.ReadInt16(buf, off + 30);
+                long mask = Marshal.ReadInt64(buf, off + 32);
+                short group = Marshal.ReadInt16(buf, off + 40);
+                if (groups != 1 || group != 0) return 0;
+                if (top >= 0 && cls != top) mixed = true;
+                if (cls > top) { top = cls; best = mask; }
+                else if (cls == top) best |= mask;
+                off += size;
+            }
+            return mixed ? best : 0;
+        } finally { Marshal.FreeHGlobal(buf); }
+    }
+}
+'@ -ErrorAction Stop
+        }
+        $mask = [VPhoneCores]::Performance()
+        if ($mask) { $p.ProcessorAffinity = [IntPtr]$mask }
+    } catch { }
+}
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',

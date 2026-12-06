@@ -6,6 +6,7 @@ Everything here is in English. The only Chinese document in the repository is
 | Document | What it is |
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | The version-by-version plan |
+| [benchmarks.md](benchmarks.md) | Launcher and service-profile measurements, limitations, and how to rerun them |
 | [LICENSING.md](LICENSING.md) | Which licence applies to which part |
 | [experiment-log.md](experiment-log.md) | The experiment log: methods, measurements and conclusions from the feasibility experiments through to iOS 27 running on native Windows (2026-12-05) |
 | [research-routes-and-plan.md](research-routes-and-plan.md) | The pre-implementation survey of routes (whole-device emulation versus an IPA compatibility layer), the starting plan, and the Pixel 10 versus Windows comparison with a schedule estimate. Superseded by the experiment log where they differ |
