@@ -2,6 +2,17 @@
 
 在 x86-64 的 Windows 上,以一个普通应用的形式运行完整的 iOS 27。
 
+
+## 当前状态(2026-12-05)
+
+iOS 27.0.1 已经在原生 Windows(x86-64,RTX 4080 SUPER)上启动到主屏幕,触摸可用,设置应用能打开。
+
+![主屏幕](docs/images/ios27-home-native-windows.png)
+
+- 启动:双击 `app/vphone.cmd`。需要先按 `experiments/` 里的说明编好 QEMU 和图形库,并准备好虚拟机镜像。
+- 镜像目前在 WSL2 里用 vphone-linux 的 `create-vm.sh` 制作,再拷到 Windows。
+- 过程和数据见 `reports/实验记录.md`。
+
 ## 状态
 
 规划和调研阶段。仓库里目前只有文档,没有可运行的代码,文档里的项目状态都来自各项目自述,还没有复现。

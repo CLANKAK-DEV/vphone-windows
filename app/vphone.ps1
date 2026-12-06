@@ -1,0 +1,58 @@
+# vphone-windows launcher: boots a vphone VM folder with the native Windows QEMU and shows the
+# iPhone screen in a window. Double-click vphone.cmd, or:
+#   powershell -ExecutionPolicy Bypass -File app\vphone.ps1 [-VM <folder>] [-Qmp 4455]
+param(
+    [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
+    [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\qemu-vphone\build\qemu-system-aarch64.exe'),
+    [string]$Dlls = 'D:\msys64\clang64\bin',
+    [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console
+)
+$ErrorActionPreference = 'Stop'
+$VM = (Resolve-Path $VM).Path.Replace([char]92, [char]47)
+$Qemu = (Resolve-Path $Qemu).Path
+foreach ($f in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
+    if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
+}
+$ecid = (Get-Content "$VM/ecid" -Raw).Trim()
+[xml]$plist = Get-Content "$VM/config.plist"
+$rom = 'AVPBooter.vresearch1.bin'; $seprom = 'AVPSEPBooter.vresearch1.bin'
+$keys = $plist.plist.dict.ChildNodes
+for ($i = 0; $i -lt $keys.Count; $i++) {
+    if ($keys[$i].Name -eq 'key' -and $keys[$i].InnerText -eq 'romImages') {
+        $d = $keys[$i + 1].ChildNodes
+        for ($j = 0; $j -lt $d.Count; $j++) {
+            if ($d[$j].InnerText -eq 'avpBooter') { $rom = $d[$j + 1].InnerText }
+            if ($d[$j].InnerText -eq 'avpSEPBooter') { $seprom = $d[$j + 1].InnerText }
+        }
+    }
+}
+$res = if (Test-Path "$VM/gfx-res") { (Get-Content "$VM/gfx-res" -Raw).Trim() } else { '860x1864' }
+
+# The translation-engine switches vphone-linux's run-vphone.sh sets.
+$env:VPHONE_TARGET_PAGE_BITS = '14'; $env:VPHONE_TLB_RANGE_PAGES = '1'
+$env:VPHONE_XPAGE_LINKS = '1'; $env:VPHONE_RET_PREFETCH = '2'; $env:QEMU_TLB_UNSYNCED = '2'
+$env:VPHONE_XHCI_NONREMOVABLE = '0x1fe'
+$env:REIMS_VGPU_WINDOW = '1'; $env:REIMS_VGPU_WINDOW_TITLE = 'vphone-windows'
+$env:Path = "$Dlls;$env:Path"
+
+$machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
+           "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
+$a = @(
+    '-M', $machine, '-accel', 'tcg,tb-size=2048',
+    '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
+    '-drive', "file=$VM/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
+    '-drive', "file=$VM/Disk.img,if=pflash,format=raw,file.locking=off",
+    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off",
+    '-drive', "file=$VM/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
+    '-object', "memory-backend-ram,id=ram0,size=$Mem,share=on",
+    '-global', "apple-gfx-mmio.resolution=$res",
+    '-serial', "file:$VM/serial.log", '-monitor', 'none', '-display', 'none',
+    '-qmp', "tcp:127.0.0.1:$Qmp,server=on,wait=off"
+)
+if (Test-Path "$VM/SEPStorage") {
+    $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
+}
+$style = if ($Console) { 'Normal' } else { 'Hidden' }
+$p = Start-Process -FilePath $Qemu -ArgumentList $a -WindowStyle $style -PassThru `
+    -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
+"vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
