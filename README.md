@@ -245,17 +245,20 @@ only), 16 GB RAM or more, about 40 GB of disk.
 ## Roadmap
 
 The plan, with what is realistic and the open tasks for each version, is in
-[docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed first, then installing apps, then games.
+[docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed, installing apps (done in 0.2), and games.
 
-- **0.2, faster, and install apps.** Use the settings and fixes that are already known, add a
-  benchmark, and make dragging an `.ipa` onto the window install it. Target: an idle phone uses
-  less than half a host core (today 0.4–0.6 with trimmed services) and an app appears within
-  4 seconds of the launch call (today 3.5–5). On x86 the phone can get better but not ten times
-  faster: an app launch runs at the single-thread speed of instruction translation.
-- **0.3, games: find out first.** Try a handful of games and write down what stops each one,
-  before promising anything. Also keep the VM resident and keep compiled shaders between runs.
-- **0.4, games: make the reachable ones playable.** Multi-touch, key mapping, controllers,
-  landscape, missing graphics features.
+- **0.3, games: find out first, and easier to start.** Try a handful of games and write down
+  what stops each one, before promising anything. Make the phone image from a button in the
+  app, and test on more machines.
+- **0.4, speed: the single thread.** 0.2 showed that an app launch runs at the single-thread
+  speed of instruction translation and ignores host settings. Profile it, optimize the hottest
+  paths, keep the VM resident and keep compiled shaders between runs. Aim: repeat launches in
+  2.5 seconds (today 3.3); not promised.
+- **0.5, games: make the reachable ones playable.** Missing graphics features, sound,
+  multi-touch, key mapping, controller, landscape.
+
+Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
+Apple's device check and no workable route is known.
 
 Installing is for app files that are not encrypted. App Store downloads are protected by
 FairPlay and this project does not remove that.

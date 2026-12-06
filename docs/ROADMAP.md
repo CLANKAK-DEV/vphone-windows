@@ -7,11 +7,12 @@ Three goals, in this order:
 3. **Run common games.**
 
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
-tasks. The order follows what is feasible and what each step teaches about the next, so
-installing apps comes early: it is cheap, and the games work cannot start without it. Dates are
-not promised. Tick marks show what is done.
+tasks. The order follows what is feasible and what each step teaches about the next. Installing
+apps came first (0.2) because it was cheap and the games work could not start without it;
+trying games comes before the next speed work (0.3 before 0.4) because it shows where speed
+matters. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.2 work, 2026-12-06)
+## Where it stands (0.2.0, 2026-12-06)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -27,7 +28,7 @@ different method: from a tap, early after boot, default services and no pinning.
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
 | Making the phone image | WSL2, 2–3 hours |
-| Apps | iSH installed and started by script; window controls implemented, awaiting testing by a person |
+| Apps | Unencrypted `.ipa` files install by drag and drop or from the menu; iSH installed and started |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
 Measurements and earlier profiles are in [benchmarks.md](benchmarks.md).
@@ -55,112 +56,110 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## 0.2 — faster, and install apps
-
-Goal: use what is already known to make everyday use smoother, be able to measure it, and get
-`.ipa` installing working because it is cheap and the games work depends on it.
-
-Done when, on the test machine: the benchmark script exists and its table is in the repository;
-the idle home screen uses less than half a host core (today 0.4–0.6 with trimmed services);
-an app appears within 4 seconds of the launch call (today 3.5–5); and dragging an `.ipa` onto the window
-installs it.
-
-Found: launches are a serial chain in the guest (2.4 of 8 guest CPUs busy), so they do not
-respond to host-side settings. Graphics threads use under 5% of the host CPU.
-The optimized packaged build makes repeat launches about 7% faster (3.3 versus 3.5 s);
-first launches and scrolling show no difference outside noise. Use the normal build when
-chasing a bug, since the optimized build has assertions off.
-
-Measure:
-
-- [x] A repeatable benchmark script: boot time, first and second launch of five built-in apps,
-      scroll frame rate, idle CPU. One command, one table, kept in the repository.
-- [x] Name QEMU's threads on Windows so profiles are readable.
-- [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
-      to split their time into translated code, translation, lock waits and guest idle.
-
-Settings vphone-linux already has that this port may not use yet (cheap, likely to help):
-
-- [x] Check which of vphone-linux's launcher and QEMU switches the Windows launcher sets, and
-      which it misses.
-- [x] Offer the trimmed background-service profile as `python app/vphoned.py services trimmed`.
-      Keep Weather working (`weatherd` allowed); reboot after applying.
-- [ ] Reduce Motion and Reduce Transparency, set on first boot.
-- [ ] Keep more compiled pipeline variants (upstream uses 256 instead of 16).
-- [ ] A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
-
-Windows-specific:
-
-- [ ] Global-lock waits (measured at 30–50 % of guest CPU time while scrolling): find the paths
-      that take the lock most.
-- [ ] The main loop spends about two thirds of its time in the kernel while scrolling: find out
-      in what.
-- [x] Pin QEMU to performance cores on hybrid Intel processors; try fewer guest
-      CPUs.
-- [ ] Graphics-card power mode. Upstream, locking the GPU clocks on Linux cut guest GPU time to
-      a third; the Windows equivalent is untested.
-
-Install apps (the daemon inside iOS already has `apps.install`, `apps.list`, `apps.uninstall`
-and file transfer; upstream's `install-ipa.py` uses them and signs the app inside the phone, no
-Apple ID needed):
-
-- [x] Install one `.ipa` by script on this machine: iSH installed and started.
-- [x] Implement Phone > Install app..., and drag a file onto the window (picture included).
-- [ ] Progress and a clear result in the status bar; say why when an install fails.
-- [x] Implement listing installed apps, starting one and removing one in the Phone > Apps dialog.
-- [ ] Test the Install menu, Apps dialog and drag and drop in the window by a person.
-      These have not been exercised in the window by a person yet.
-- [ ] Start a compatibility list in the repository: app, version, installs, starts, usable,
-      notes.
-
-Scope: app files that are not encrypted, such as your own builds, open-source apps and
-developer builds. Files downloaded from the App Store are encrypted with Apple's FairPlay and
-tied to an account; they install but do not run. This project does not include a tool to
-remove that protection. An app that installs may still not work if it depends on push
-notifications, iCloud, purchase checks, the camera or location. See
-[research-legal-and-drm.md](research-legal-and-drm.md).
-
-## 0.3 — games: find out first
+## 0.3 — games: find out first, and easier to start
 
 Goal: know, from real attempts, which games can run and what stops the others, before
-promising anything.
+promising anything; and lower the two things that stop people trying the phone at all, the
+hours of image making and the single test machine. This comes before the speed work on
+purpose: it is cheap, and it shows where speed matters.
 
-Done when: three to five games that are not encrypted (2D and 3D) have been installed and
-tried, each with a written result (starts or not, what fails first, frame rate), and the 0.4
-plan below has been rewritten from those results.
+Done when: five to eight games or engine samples that are not encrypted (2D, Metal 3D, Unity
+and Godot exports) have been installed and tried, each with a written result (starts or not,
+what fails first, frame rate) in a compatibility table in the repository; the 0.4 and 0.5
+plans below have been rewritten from those results; and the phone image can be made from a
+button in the app.
+
+Games:
 
 - [ ] Pick the test set.
 - [ ] Try each one; record what fails first: a missing Metal feature in the Metal-to-Vulkan
       translation, a crash, a sign-in or integrity check, or speed.
 - [ ] Measure frame rate and guest CPU use in play.
-- [ ] Look into whether signing in to the App Store inside the virtual phone can work at all
-      (activation, virtual secure enclave). Upstream turns the App Store off by default. This
-      decides how many well-known games are reachable.
-- [ ] Sound: fix the low volume. Needed for any game.
+- [ ] The compatibility table: app, version, installs, starts, usable, notes.
+- [ ] List the Metal features the test set needs and the translation lacks; fix only the
+      easiest few here.
 
-Speed work that makes the phone do less (also part of 0.3):
+Easier to start:
+
+- [ ] Make the phone image from inside the app: the app drives the three WSL2 commands, shows
+      progress and can continue after an interruption.
+- [ ] Test on other machines: an AMD graphics card and a CPU without efficiency cores.
+      Everything so far ran on one machine with an NVIDIA card.
+
+Left over from installing apps:
+
+- [ ] Progress and a clear result in the status bar; say why when an install fails.
+- [ ] Dropping a file on the phone picture and the Apps dialog, tried by hand (0.2 tested them
+      by script).
+- [ ] Automatic lock as a choice. Today the daemon keeps it at "never" whatever is asked;
+      find out why first.
+
+## 0.4 — speed: the single thread
+
+Goal: make apps open faster. 0.2 showed that a launch is a serial chain in the guest (2.4 of 8
+guest CPUs busy) and does not respond to host settings, so what is left is the speed of
+translated code on one thread, and doing less work at all.
+
+Done when: a profile says where the guest CPU threads spend their time, and repeat launches
+are measurably faster with `tools/bench.py`. The aim is 2.5 seconds (today 3.3); whether that
+is reachable is not known until the profile exists. A change with no measurable gain is not
+merged.
+
+Find out:
+
+- [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
+      to split their time into translated code, translation, lock waits and guest idle.
+- [ ] Which kinds of guest operations are hottest in translated code: memory access, pointer
+      authentication, floating point and vectors.
+- [ ] Global-lock waits (measured at 30–50 % of guest CPU time while scrolling): find the paths
+      that take the lock most.
+- [ ] The main loop spends about two thirds of its time in the kernel while scrolling: find out
+      in what.
+
+Make it faster, the one or two with the largest measured gain:
+
+- [ ] Optimize the hottest operations found above.
+- [ ] Keep more compiled pipeline variants (upstream uses 256 instead of 16).
+- [ ] A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
+- [ ] Graphics-card power mode. Upstream, locking the GPU clocks on Linux cut guest GPU time to
+      a third; the Windows equivalent is untested.
+
+Do less:
 
 - [ ] Keep the VM resident and paused, or resume from a snapshot, instead of cold-booting. This
       removes the one-minute boot and the slow minutes after it.
 - [ ] Keep translated shaders and Vulkan pipelines on disk between runs. Today every shader is
       compiled again on first use after each boot, 12–113 ms each.
+- [ ] Reduce Motion and Reduce Transparency, set on first boot.
 - [ ] Pre-start the apps a person used last.
 
-## 0.4 — games: make the reachable ones playable
+## 0.5 — games: make the reachable ones playable
 
-The task list depends on what 0.3 finds. What is certain to be needed:
+Goal: two or three games from the 0.3 table hold 30 frames per second and can be controlled.
+The task list depends on what 0.3 finds and on the ceiling 0.4 reaches. What is certain to be
+needed:
 
+- [ ] Metal features the test games need and the translation lacks, by how often they come up.
+- [ ] Sound: fix the low volume and the delay.
 - [ ] Multi-touch. The mouse gives one finger; add a second (pinch, two-thumb controls).
 - [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
 - [ ] Game controller: pass a Windows controller to iOS.
 - [ ] Landscape: rotate the window with the game.
 - [ ] Motion sensors (tilt), fed from the keyboard or a controller.
-- [ ] Metal features the test games need and the translation lacks, by how often they come up.
-- [ ] Sound delay.
 
 What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
 x86. Online games with account sign-in and integrity checks will likely refuse this
 environment.
+
+## Not planned
+
+- **Apple ID, App Store, iCloud, iMessage.** The most asked-for thing. Signing in needs Apple
+  to trust the device, and a virtual research phone is not trusted. No workable route is
+  known, so no version promises it.
+- **Apps downloaded from the App Store.** They are encrypted with Apple's FairPlay and tied to
+  an account; they install but do not run. This project does not include a tool to remove
+  that protection. See [research-legal-and-drm.md](research-legal-and-drm.md).
+- **macOS as the guest.** The whole stack is built around the virtual research iPhone.
 
 ## Keeping up with upstream
 
@@ -173,13 +172,10 @@ environment.
 Not one of the three goals, but it decides how many people can try the result. Done in small
 steps between the milestones above.
 
-- [ ] Make the phone image from inside the app: choose model and version, the app drives WSL2
-      and shows progress.
 - [ ] Make the phone image on Windows without WSL2.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
-- [ ] Test on other machines and graphics cards (AMD, Intel). Everything so far ran on one
-      machine with an NVIDIA card.
+- [ ] Test on Intel graphics cards.
 - [ ] Sign the installer.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
       let the app find and re-attach to a running phone.
@@ -192,6 +188,19 @@ steps between the milestones above.
 - Move part of the CPU work to the GPU (an idea, not started).
 
 ## Done
+
+### 0.2.0 — 2026-12-06
+
+- [x] Install an unencrypted `.ipa` by dropping it on the window or from Phone > Install app...;
+      Phone > Apps... lists, opens and removes apps.
+- [x] `tools/bench.py`: idle CPU, app launches, scroll frame rate; results in
+      [benchmarks.md](benchmarks.md).
+- [x] QEMU pinned to performance cores on hybrid Intel CPUs; steadier scrolling.
+- [x] Packaged build optimized (`-O3`, assertions off); repeat launches about 7% faster.
+- [x] Trimmed background services offered as `vphoned.py services trimmed`.
+- [x] QEMU's threads named on Windows; `tools/thread-cpu.ps1`.
+- Found: launches are a serial chain in the guest (2.4 of 8 guest CPUs busy) and do not
+  respond to host settings; graphics threads use under 5% of the host CPU.
 
 ### 0.1.1 — 2026-12-05
 
