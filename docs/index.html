@@ -71,6 +71,9 @@
   code { font: 12.5px/1.4 "Cascadia Mono", Consolas, monospace; background: var(--stroke); padding: 1px 5px; border-radius: 4px; }
   .hero { display: grid; grid-template-columns: 1fr 230px; gap: 28px; align-items: center; padding-top: 16px; }
   .hero img { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--stroke2); box-shadow: 0 10px 28px rgba(0,0,0,.22); }
+  .steps { margin: 0; padding-left: 22px; }
+  .steps li { margin: 0 0 12px; }
+  pre { font: 12.5px/1.5 "Cascadia Mono", Consolas, monospace; background: var(--stroke); padding: 10px 12px; border-radius: 6px; overflow-x: auto; margin: 8px 0 6px; white-space: pre; }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .btn {
     display: inline-block; padding: 6px 16px; text-align: center; color: var(--text); background: var(--ctl);
@@ -141,6 +144,7 @@
         device. Open source.</p>
         <div class="btns">
           <a class="btn default" href="https://github.com/atomsprout/vphone-windows/releases/latest">Download for Windows</a>
+          <a class="btn" href="#start">How to set it up</a>
           <a class="btn" href="https://github.com/atomsprout/vphone-windows">Source on GitHub</a>
           <a class="btn" href="https://x.com/everettjf">Follow on X</a>
           <a class="btn" href="#about">About</a>
@@ -162,6 +166,40 @@
         yourself from firmware Apple publishes, which today takes WSL2 and a few hours. It has been
         tested on one machine. Making it faster and easier is what the next versions are for.</p>
       </div>
+    </div>
+  </section>
+
+  <section class="win" id="start">
+    <div class="bar"><span class="name">Get started</span><i aria-hidden="true">&#x2715;</i></div>
+    <div class="body">
+      <p style="margin-top:0">Two parts: the app (a normal installer) and a <b>phone folder</b> with iOS in it, which you
+      make once yourself. You never pick a firmware file by hand; the script that makes the phone
+      folder downloads the right one from Apple.</p>
+      <ol class="steps">
+        <li><b>Install the app.</b> Download the installer from the
+          <a href="https://github.com/atomsprout/vphone-windows/releases/latest">release page</a> and run it.
+          It is not code-signed yet, so SmartScreen warns: choose "More info", then "Run anyway".
+          No administrator rights needed.</li>
+        <li><b>Make the phone folder</b> (once; a few hours, mostly waiting). Install WSL2 with
+          Ubuntu 25.04 or later, then in the Ubuntu terminal:
+<pre>git clone https://github.com/YahiaAngelo/vphone-linux.git &amp;&amp; cd vphone-linux
+./setup/setup.sh
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27</pre>
+          This downloads the firmware, builds the phone and boots it once inside WSL2.</li>
+        <li><b>Copy it to Windows.</b> Stop the phone in WSL2, then:
+<pre>mkdir -p /mnt/c/vphone
+cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/</pre></li>
+        <li><b>Start.</b> Open "vphone-windows" from the Start menu. The first time it asks for the
+          phone folder: choose the one that has <code>Disk.img</code> directly inside
+          (<code>C:\vphone\ios27</code> here). It is remembered. The iOS home screen appears in
+          about a minute.</li>
+      </ol>
+      <p style="margin-bottom:0">Then use the mouse as a finger and the keyboard to type. Home, Lock, volume, Screenshot
+      and Shut down are in the <b>Phone</b> menu. Full guide and troubleshooting:
+      <a href="https://github.com/atomsprout/vphone-windows#install-and-first-start">README</a>
+      (<a href="https://github.com/atomsprout/vphone-windows/blob/main/README.zh-CN.md#安装和第一次启动">中文</a>).
+      Stuck? Ask on <a href="https://discord.gg/eGzEaP6TzR">Discord</a>.</p>
+      <div class="status"><span>Needs: Windows 10/11 x64, a Vulkan GPU (NVIDIA tested), 16 GB RAM, WSL2, about 100 GB free disk</span></div>
     </div>
   </section>
 

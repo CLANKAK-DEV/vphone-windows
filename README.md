@@ -103,23 +103,80 @@ The battery is set through QEMU's control socket, for example
 
 ## Getting it running
 
-### Install
+### Install and first start
 
-1. **Download.** Get `vphone-windows-<version>-setup.exe` from the
-   [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It
-   installs for the current user, without administrator rights, to
-   `%LOCALAPPDATA%\Programs\vphone-windows`, and adds Start-menu shortcuts ("vphone-windows",
-   "Choose VM folder", README, Uninstall). It contains the emulator (the QEMU build, its DLLs and
-   the launcher). It does not contain iOS. Once running, the app contacts GitHub once per start
-   to check for a newer version (see [What works](#what-works)).
-2. **VM image.** Make one as described in step 4 of [Build from source](#build-from-source)
-   below. This part still needs WSL2.
-3. **Run.** Start "vphone-windows" from the Start menu. The first time, a dialog asks for the VM
-   folder; the choice is remembered, and "Choose VM folder" changes it. Or run
-   `vphone.cmd -VM <folder>` from the install folder.
+There are two parts: the app, which is a normal installer, and a **phone folder** with iOS in
+it, which you make once yourself. The app does not ask for a firmware file and you never pick
+one by hand: the script that makes the phone folder downloads the right firmware from Apple.
 
-The source of the emulator and of the two graphics libraries is attached to each release as
-`<component>-<version>-source.tar.gz`.
+**What you need:** Windows 10/11 x64; a Vulkan graphics card with
+`VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; about 100 GB of free
+disk while making the phone folder; WSL2.
+
+**1. Install the app.** Download `vphone-windows-<version>-setup.exe` from the
+[releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
+not code-signed, so SmartScreen warns: choose "More info", then "Run anyway". It installs for
+the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vphone-windows`,
+and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uninstall).
+
+**2. Make the phone folder (once, a few hours, mostly waiting).** This is done in WSL2 with
+[vphone-linux](https://github.com/YahiaAngelo/vphone-linux), which restores Apple's firmware
+onto a disk image and patches it to boot in the emulator.
+
+In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+In the Ubuntu terminal:
+
+```bash
+git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
+./setup/setup.sh
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+```
+
+`setup.sh` installs packages and builds the tools (it asks for your Linux password; do not run
+it with `sudo`). `create-vm.sh` downloads the firmware, builds the phone and boots it once
+inside WSL2. iPhone17,3 with iOS 27.0.1 is the combination this project is tested with; use it
+unless you have a reason not to. If either script fails, its own
+[README](https://github.com/YahiaAngelo/vphone-linux#readme) is the place to look.
+
+**3. Copy the phone folder to Windows.** Stop the phone that `create-vm.sh` left running in
+WSL2 (see the vphone-linux README), then copy the folder to a Windows drive, for example:
+
+```bash
+mkdir -p /mnt/c/vphone
+cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
+```
+
+The folder holds `Disk.img` (the phone's storage, up to 64 GB), `nvram.bin`, `ecid`,
+`config.plist`, `SEPStorage` and the boot ROMs. Keep them together.
+
+**4. Start.** Open "vphone-windows" from the Start menu. The first time, a dialog asks for the
+phone folder: choose the one you copied (`C:\vphone\ios27` in the example), the folder that has
+`Disk.img` directly inside. The choice is remembered. The window shows the iOS home screen
+after about a minute; the first few minutes are slow while iOS settles.
+
+**Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
+with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot and Shut down;
+**View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use a
+different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
+`vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
+
+**If it does not start**
+
+| What you see | What to do |
+|---|---|
+| "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
+| "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
+| The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
+| Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
+
+Once running, the app contacts GitHub once per start to check for a newer version (see
+[What works](#what-works)). The source of the emulator and of the two graphics libraries is
+attached to each release as `<component>-<version>-source.tar.gz`.
 
 ### Build from source
 

@@ -76,13 +76,55 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 怎么跑起来
 
-### 安装
+### 安装和第一次启动
 
-1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。
-2. **虚拟机镜像。** 按下面[从源码构建](#从源码构建)的第 4 步做一个。这一步仍然需要 WSL2。
-3. **运行。** 从开始菜单启动 "vphone-windows"。第一次会弹出对话框让你选虚拟机目录,选过之后会记住;要换目录用 "Choose VM folder"。也可以在安装目录里运行 `vphone.cmd -VM <目录>`。
+分两部分:程序本身,是一个普通安装包;还有一个装着 iOS 的**手机目录**,需要你自己做一次。程序不会让你选固件文件,你也不用手动挑固件:制作手机目录的脚本会自己从 Apple 下载对应的固件。
 
-模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
+**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存 16 GB 以上;制作手机目录期间约 100 GB 空闲磁盘;WSL2。
+
+**1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
+
+**2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
+
+在管理员 PowerShell 里安装 Ubuntu 25.04 或更新版本(24.04 太旧),然后重启:
+
+```powershell
+wsl --install -d Ubuntu
+```
+
+在 Ubuntu 终端里:
+
+```bash
+git clone https://github.com/YahiaAngelo/vphone-linux.git && cd vphone-linux
+./setup/setup.sh
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+```
+
+`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/YahiaAngelo/vphone-linux#readme)。
+
+**3. 把手机目录拷到 Windows。** 先把 `create-vm.sh` 留在 WSL2 里运行的那台手机停掉(方法见 vphone-linux 的 README),再把目录拷到 Windows 盘上,例如:
+
+```bash
+mkdir -p /mnt/c/vphone
+cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
+```
+
+目录里有 `Disk.img`(手机的存储,最大 64 GB)、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM。这些文件要放在一起。
+
+**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。大约一分钟后窗口里出现 iOS 主屏;开机后头几分钟比较慢,等 iOS 的后台服务安定下来就好。
+
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+
+**启动不了时**
+
+| 现象 | 处理 |
+|---|---|
+| 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行 "Choose VM folder",选包含这些文件的那一层目录。 |
+| 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
+| 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
+| 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
+
+运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
 
 ### 从源码构建
 
