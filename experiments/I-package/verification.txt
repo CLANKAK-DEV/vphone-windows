@@ -1,0 +1,407 @@
+﻿Packaging verification (Windows PowerShell 5.1.26100.9818)
+Command: powershell -NoProfile -ExecutionPolicy Bypass -File app/package.ps1 -Qemu _work/qemu-run/qemu-system-aarch64.exe
+PATH=C:\Windows\System32;C:\Windows
+> qemu-system-aarch64.exe --version
+QEMU emulator version qemu-vphone-0.1.0_QEMU-10.2.2_10.1.3_hybrid
+Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
+
+qemu-vphone, derived from ChefKissInc/QEMUAppleSilicon
+Copyright (c) 2023-2026 Visual Ehrmanntraut and Inferno team
+
+Exit code: 0
+> qemu-system-aarch64.exe -M vresearch101,help
+vresearch101-machine options:
+  append=<string>        - Linux kernel command line
+  audiodev=<string>      - Audio backend ID from -audiodev (default: automatic host backend)
+  boot=<BootConfiguration> - Boot configuration
+  confidential-guest-support=<link<confidential-guest-support>> - Set confidential guest scheme to support
+  dt-compatible=<string> - Overrides the "compatible" property of the dt root node
+  dtb=<string>           - Linux kernel device tree file
+  dump-guest-core=<bool> - Include guest memory in a core dump
+  dumpdtb=<string>       - Dump current dtb to a file and quit
+  firmware=<string>      - Firmware image
+  gfx-device=<string>    - Paravirtual GPU device type (apple-gfx-mmio, or none)
+  gfx-modes=<string>     - The GPU's display modes, '/'-separated, e.g. 1290x2796@60
+  graphics=<bool>        - Set on/off to enable/disable graphics emulation
+  initrd=<string>        - Linux initial ramdisk file
+  kernel=<string>        - Linux kernel image file
+  mem-merge=<bool>       - Enable/disable memory merge support
+  memory-backend=<link<memory-backend>> - Set RAM backendValid value is ID of hostmem based backend
+  memory-encryption=<string> - Set memory encryption object to use
+  memory=<MemorySizeConfiguration> - Memory size configuration
+  phandle-start=<int>    - The first phandle ID we may generate dynamically
+  sep-rom=<string>       - SEP boot ROM (AVPSEPBooter.vresearch1.bin); no SEP core without it
+  serial=<string>        - Serial number reported to the guest (the Mac VM's, for a copied VM)
+  shim=<string>          - shim.efi file
+  smp-cache=<SmpCachePropertiesWrapper> - Cache properties list for SMP machine
+  smp=<SMPConfiguration> - CPU topology
+  sound=<bool>           - Create a virtio sound output device (default on; off disables audio)
+  suppress-vmdesc=<bool> - Set on to disable self-describing migration
+  usb=<bool>             - Set on/off to enable/disable usb
+
+
+Exit code: 0
+> qemu-system-aarch64.exe -L "D:\github\vphone-windows\dist\vphone-windows\share" -device virtio-net-pci,help
+virtio-net-pci options:
+  acpi-index=<uint32>    -  (default: 0)
+  addr=<str>             - Slot and optional function number, example: 06.0 or 06 (default: -1)
+  aer=<bool>             - on/off (default: off)
+  any_layout=<bool>      - on/off (default: on)
+  ats=<bool>             - on/off (default: off)
+  bootindex=<int32>
+  busnr=<busnr>
+  csum=<bool>            - on/off (default: on)
+  ctrl_guest_offloads=<bool> - on/off (default: on)
+  ctrl_mac_addr=<bool>   - on/off (default: on)
+  ctrl_rx=<bool>         - on/off (default: on)
+  ctrl_rx_extra=<bool>   - on/off (default: on)
+  ctrl_vlan=<bool>       - on/off (default: on)
+  ctrl_vq=<bool>         - on/off (default: on)
+  disable-legacy=<OnOffAuto> - on/off/auto (default: auto)
+  disable-modern=<bool>  - on/off (default: off)
+  duplex=<str>
+  ebpf-rss-fds=<list>    -  (default: [])
+  event_idx=<bool>       - on/off (default: on)
+  failover=<bool>        - on/off (default: off)
+  failover_pair_id=<str>
+  gso=<bool>             - on/off (default: on)
+  guest_announce=<bool>  - on/off (default: on)
+  guest_csum=<bool>      - on/off (default: on)
+  guest_ecn=<bool>       - on/off (default: on)
+  guest_rsc_ext=<bool>   - on/off (default: off)
+  guest_tso4=<bool>      - on/off (default: on)
+  guest_tso6=<bool>      - on/off (default: on)
+  guest_ufo=<bool>       - on/off (default: on)
+  guest_uso4=<bool>      - on/off (default: on)
+  guest_uso6=<bool>      - on/off (default: on)
+  hash-ipv4=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-ipv6=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-ipv6ex=<OnOffAuto> - on/off/auto (default: auto)
+  hash-tcp4=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-tcp6=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-tcp6ex=<OnOffAuto> - on/off/auto (default: auto)
+  hash-udp4=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-udp6=<OnOffAuto>  - on/off/auto (default: auto)
+  hash-udp6ex=<OnOffAuto> - on/off/auto (default: auto)
+  hash=<bool>            - on/off (default: off)
+  host_ecn=<bool>        - on/off (default: on)
+  host_mtu=<uint16>      -  (default: 0)
+  host_tso4=<bool>       - on/off (default: on)
+  host_tso6=<bool>       - on/off (default: on)
+  host_ufo=<bool>        - on/off (default: on)
+  host_uso=<bool>        - on/off (default: on)
+  in_order=<bool>        - on/off (default: off)
+  indirect_desc=<bool>   - on/off (default: on)
+  ioeventfd=<bool>       - on/off (default: on)
+  iommu_platform=<bool>  - on/off (default: off)
+  mac=<str>              - Ethernet 6-byte MAC Address, example: 52:54:00:12:34:56
+  modern-pio-notify=<bool> - on/off (default: off)
+  mq=<bool>              - on/off (default: off)
+  mrg_rxbuf=<bool>       - on/off (default: on)
+  multifunction=<bool>   - on/off (default: off)
+  netdev=<str>           - ID of a netdev to use as a backend
+  notify_on_empty=<bool> - on/off (default: on)
+  packed=<bool>          - on/off (default: off)
+  page-per-vq=<bool>     - on/off (default: off)
+  queue_reset=<bool>     - on/off (default: on)
+  rombar=<int32>         -  (default: -1)
+  romfile=<str>
+  romsize=<uint32>       -  (default: 4294967295)
+  rsc_interval=<uint32>  -  (default: 300000)
+  rss=<bool>             - on/off (default: off)
+  rx_queue_size=<uint16> -  (default: 256)
+  speed=<int32>          -  (default: -1)
+  sriov-pf=<str>
+  status=<bool>          - on/off (default: on)
+  tx=<str>
+  tx_queue_size=<uint16> -  (default: 256)
+  use-disabled-flag=<bool> - on/off (default: on)
+  use-started=<bool>     - on/off (default: on)
+  vectors=<uint32>       -  (default: 4294967295)
+  virtio-backend=<child<virtio-net-device>>
+  virtio-pci-bus-master-bug-migration=<bool> - on/off (default: off)
+  x-ats-page-aligned=<bool> - on/off (default: on)
+  x-disable-legacy-check=<bool> - on/off (default: off)
+  x-ignore-backend-features=<bool> - on/off (default: off)
+  x-max-bounce-buffer-size=<size> - Maximum buffer size allocated for bounce buffers used for mapped access to indirect DMA memory (default: 4096)
+  x-mtu-bypass-backend=<bool> - on/off (default: on)
+  x-pcie-ari-nextfn-1=<bool> - on/off (default: off)
+  x-pcie-deverr-init=<bool> - on/off (default: on)
+  x-pcie-err-unc-mask=<bool> - on/off (default: on)
+  x-pcie-ext-tag=<bool>  - on/off (default: on)
+  x-pcie-extcap-init=<bool> - on/off (default: on)
+  x-pcie-flr-init=<bool> - on/off (default: on)
+  x-pcie-lnkctl-init=<bool> - on/off (default: on)
+  x-pcie-lnksta-dllla=<bool> - on/off (default: on)
+  x-pcie-pm-init=<bool>  - on/off (default: on)
+  x-pcie-pm-no-soft-reset=<bool> - on/off (default: off)
+  x-txburst=<int32>      -  (default: 256)
+  x-txtimer=<uint32>     -  (default: 150000)
+
+
+Exit code: 0
+Missing VM: A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).
+PASS: packaged defaults and VM/firmware paths with spaces (Start-Process mocked; no VM boot).
+PASS: explicit Qemu/Dlls/BiosDir overrides.
+QEMU source/copy SHA256 match: 30691539E7E34ED6A41B11F7523A1706B4CF4A5D0B84332A27C25FB0D551E4A7
+All 86 DLLs are byte-identical to their installed MSYS2 originals.
+
+Folder tree (directory sizes include descendants):
+bin/  [474311680 bytes]
+  libaom.dll  9736704 bytes
+  libavif-16.dll  303104 bytes
+  libbrotlicommon.dll  140800 bytes
+  libbrotlidec.dll  57344 bytes
+  libbrotlienc.dll  775168 bytes
+  libbz2-1.dll  119296 bytes
+  libc++.dll  1583104 bytes
+  libcacard-0.dll  109056 bytes
+  libcrypto-4-x64.dll  5847552 bytes
+  libcurl-4.dll  1426432 bytes
+  libdav1d-7.dll  2128384 bytes
+  libdb-6.2.dll  1412096 bytes
+  libdeflate.dll  113664 bytes
+  libepoxy-0.dll  1726464 bytes
+  libfdt-1.dll  213504 bytes
+  libffi-8.dll  34816 bytes
+  libgio-2.0-0.dll  2220544 bytes
+  libglib-2.0-0.dll  1727488 bytes
+  libgmodule-2.0-0.dll  24576 bytes
+  libgmp-10.dll  723968 bytes
+  libgnutls-30.dll  2349056 bytes
+  libgobject-2.0-0.dll  364544 bytes
+  libgstapp-1.0-0.dll  100352 bytes
+  libgstbase-1.0-0.dll  528896 bytes
+  libgstreamer-1.0-0.dll  1492480 bytes
+  libhogweed-7.dll  282112 bytes
+  libhwy.dll  80896 bytes
+  libiconv-2.dll  1120768 bytes
+  libidn2-0.dll  240128 bytes
+  libintl-8.dll  302592 bytes
+  libjack64.dll  368128 bytes
+  libjbig-0.dll  67584 bytes
+  libjpeg-8.dll  902656 bytes
+  libjxl.dll  6032384 bytes
+  libjxl_cms.dll  153600 bytes
+  liblcms2-2.dll  479744 bytes
+  libLerc.dll  677888 bytes
+  liblz4.dll  192000 bytes
+  liblzma-5.dll  198656 bytes
+  liblzo2-2.dll  186368 bytes
+  libncursesw6.dll  486912 bytes
+  libnettle-9.dll  363520 bytes
+  libnghttp2-14.dll  215040 bytes
+  libnghttp3-9.dll  201728 bytes
+  libngtcp2_crypto_ossl-0.dll  52736 bytes
+  libngtcp2-16.dll  387072 bytes
+  libnspr4.dll  345088 bytes
+  libopus-0.dll  571904 bytes
+  liborc-0.4-0.dll  661504 bytes
+  libp11-kit-0.dll  1552896 bytes
+  libpcre2-8-0.dll  776704 bytes
+  libpixman-1-0.dll  876544 bytes
+  libplc4.dll  23040 bytes
+  libplds4.dll  20480 bytes
+  libpng16-16.dll  265216 bytes
+  libpsl-5.dll  103936 bytes
+  librav1e.dll  3266048 bytes
+  libsasl2-3.dll  181760 bytes
+  libsharpyuv-0.dll  43008 bytes
+  libslirp-0.dll  207872 bytes
+  libsnappy.dll  54784 bytes
+  libspice-server-1.dll  1534464 bytes
+  libssh.dll  595968 bytes
+  libssh2-1.dll  311296 bytes
+  libssl-4-x64.dll  1168896 bytes
+  libSvtAv1Enc-4.dll  8340992 bytes
+  libsystre-0.dll  13312 bytes
+  libtasn1-6.dll  109056 bytes
+  libtiff-6.dll  617984 bytes
+  libtre-5.dll  97792 bytes
+  libunistring-5.dll  2346496 bytes
+  libusb-1.0.dll  236032 bytes
+  libusbredirparser-1.dll  64512 bytes
+  libvirglrenderer-1.dll  953344 bytes
+  libwebp-7.dll  673792 bytes
+  libwebpdemux-2.dll  26624 bytes
+  libwinpthread-1.dll  78336 bytes
+  libyuv.dll  737792 bytes
+  libz-1.dll  133120 bytes
+  libzstd.dll  814080 bytes
+  nss3.dll  1352704 bytes
+  nssutil3.dll  180224 bytes
+  qemu-system-aarch64.exe  392464384 bytes
+  SDL2.dll  455680 bytes
+  SDL2_image.dll  152576 bytes
+  SDL3.dll  3474944 bytes
+  zlib1.dll  174592 bytes
+docs/  [1538 bytes]
+  LICENSING.md  1538 bytes
+licenses/  [1083464 bytes]
+  clang64/  [881004 bytes]
+    share/  [881004 bytes]
+      licenses/  [881004 bytes]
+        aom/  [7017 bytes]
+          LICENSE  1316 bytes
+          PATENTS  5701 bytes
+        brotli/  [1084 bytes]
+          LICENSE  1084 bytes
+        bzip2/  [1896 bytes]
+          LICENSE  1896 bytes
+        curl/  [1088 bytes]
+          COPYING  1088 bytes
+        cyrus-sasl/  [1861 bytes]
+          COPYING  1861 bytes
+        dav1d/  [7047 bytes]
+          COPYING  1317 bytes
+          PATENTS  5730 bytes
+        db/  [42230 bytes]
+          LICENSE  42230 bytes
+        dtc/  [18092 bytes]
+          GPL  18092 bytes
+        gettext-runtime/  [53398 bytes]
+          intl/  [26419 bytes]
+            COPYING.LIB  26419 bytes
+          libasprintf/  [26484 bytes]
+            COPYING  65 bytes
+            COPYING.LIB  26419 bytes
+          COPYING  495 bytes
+        glib2/  [25967 bytes]
+          COPYING  25967 bytes
+        highway/  [20785 bytes]
+          LICENSE  20785 bytes
+        jack2/  [15220 bytes]
+          COPYING  15220 bytes
+        jbigkit/  [17982 bytes]
+          COPYING  17982 bytes
+        lcms2/  [36226 bytes]
+          LICENSE  1080 bytes
+          LICENSE-fast_float  35146 bytes
+        lerc/  [9198 bytes]
+          LICENSE  9198 bytes
+        libavif/  [20415 bytes]
+          LICENSE  20415 bytes
+        libc++-runtime/  [16703 bytes]
+          LICENSE  16703 bytes
+        libcacard/  [26426 bytes]
+          COPYING  26426 bytes
+        libdeflate/  [1078 bytes]
+          COPYING  1078 bytes
+        libepoxy/  [2465 bytes]
+          COPYING  2465 bytes
+        libffi/  [1132 bytes]
+          LICENSE  1132 bytes
+        libiconv/  [93728 bytes]
+          libcharset/  [26419 bytes]
+            COPYING.LIB  26419 bytes
+          COPYING  35147 bytes
+          COPYING.LIB  26419 bytes
+          README  5743 bytes
+        libjpeg-turbo/  [52270 bytes]
+          simd/  [15563 bytes]
+            jsimdext.inc  15563 bytes
+          LICENSE.md  6077 bytes
+          README.ijg  12799 bytes
+          README.md  17831 bytes
+        libjxl/  [1508 bytes]
+          LICENSE  1508 bytes
+        libpng/  [5345 bytes]
+          LICENSE  5345 bytes
+        libpsl/  [1060 bytes]
+          COPYING  1060 bytes
+        libslirp/  [1469 bytes]
+          COPYRIGHT  1469 bytes
+        libssh2/  [1959 bytes]
+          COPYING  1959 bytes
+        libsystre/  [1445 bytes]
+          LICENSE  1445 bytes
+        libtasn1/  [61568 bytes]
+          COPYING  35149 bytes
+          COPYING.LESSERv2  26419 bytes
+        libtiff/  [2416 bytes]
+          LICENSE.md  2416 bytes
+        libtre/  [1479 bytes]
+          LICENSE  1479 bytes
+        libunistring/  [42788 bytes]
+          LICENSE  35149 bytes
+          LICENSE.LIB  7639 bytes
+        libusb/  [26436 bytes]
+          COPYING  26436 bytes
+        libwebp/  [1496 bytes]
+          COPYING  1496 bytes
+        libwinpthread/  [2883 bytes]
+          COPYING  2883 bytes
+        libyuv/  [1506 bytes]
+          LICENSE  1506 bytes
+        lzo2/  [18092 bytes]
+          LICENSE  18092 bytes
+        ncurses/  [1447 bytes]
+          LICENSE  1447 bytes
+        nghttp2/  [1156 bytes]
+          COPYING  1156 bytes
+        nghttp3/  [1081 bytes]
+          COPYING  1081 bytes
+        ngtcp2/  [1080 bytes]
+          COPYING  1080 bytes
+        nspr/  [16726 bytes]
+          LICENSE  16726 bytes
+        nss/  [18100 bytes]
+          COPYING  18100 bytes
+        openssl/  [10175 bytes]
+          LICENSE  10175 bytes
+        opus/  [1945 bytes]
+          COPYING  1945 bytes
+        orc/  [3124 bytes]
+          COPYING  3124 bytes
+        pcre2/  [4108 bytes]
+          COPYING  97 bytes
+          LICENCE.md  4011 bytes
+        pixman/  [2087 bytes]
+          COPYING  2087 bytes
+        rav1e/  [7034 bytes]
+          LICENSE  1332 bytes
+          PATENTS  5702 bytes
+        SDL2_image/  [878 bytes]
+          LICENSE.txt  878 bytes
+        sdl2-compat/  [875 bytes]
+          LICENSE.txt  875 bytes
+        SDL3/  [884 bytes]
+          LICENSE.txt  884 bytes
+        spice/  [26530 bytes]
+          COPYING  26530 bytes
+        svt-av1/  [7476 bytes]
+          LICENSE  1709 bytes
+          PATENTS.md  5767 bytes
+        usbredir/  [44613 bytes]
+          COPYING  18092 bytes
+          COPYING.LIB  26521 bytes
+        virglrenderer/  [1098 bytes]
+          COPYING  1098 bytes
+        xz/  [83278 bytes]
+          COPYING  3119 bytes
+          COPYING.0BSD  607 bytes
+          COPYING.GPLv2  17984 bytes
+          COPYING.GPLv3  35149 bytes
+          COPYING.LGPLv2.1  26419 bytes
+        zlib/  [1002 bytes]
+          LICENSE  1002 bytes
+        zstd/  [1549 bytes]
+          LICENSE  1549 bytes
+  docs/  [1538 bytes]
+    LICENSING.md  1538 bytes
+  BUNDLED.txt  6324 bytes
+  MSYS2-PACKAGES.txt  75456 bytes
+  QEMU-COPYING  17880 bytes
+  QEMU-COPYING.LIB  26415 bytes
+  QEMU-COPYING_AGPL-3.0  34523 bytes
+  QEMU-COPYING_GPL-3.0  35149 bytes
+  QEMU-firmware-README.txt  5175 bytes
+share/  [160768 bytes]
+  efi-virtio.rom  160768 bytes
+LICENSE  1259 bytes
+README.txt  1375 bytes
+vphone.cmd  85 bytes
+vphone.ps1  5195 bytes
+vphone-ctl.ps1  8069 bytes
+vphoned.py  4997 bytes
+TOTAL: 185 files, 475578430 bytes (453.55 MiB).

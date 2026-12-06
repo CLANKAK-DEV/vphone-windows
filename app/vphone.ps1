@@ -12,11 +12,20 @@ param(
 $ErrorActionPreference = 'Stop'
 $ctl = Join-Path $PSScriptRoot 'vphone-ctl.ps1'
 if ($Stop) { & $ctl -Port $Vsock -Stop; exit $LASTEXITCODE }
+$packagedQemu = Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe'
+if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
+    if (-not $PSBoundParameters.ContainsKey('Qemu')) { $Qemu = $packagedQemu }
+    if (-not $PSBoundParameters.ContainsKey('Dlls')) { $Dlls = Join-Path $PSScriptRoot 'bin' }
+    if (-not $PSBoundParameters.ContainsKey('BiosDir')) { $BiosDir = Join-Path $PSScriptRoot 'share' }
+    if (-not $PSBoundParameters.ContainsKey('VM') -and -not (Test-Path -LiteralPath $VM -PathType Container)) {
+        throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).'
+    }
+}
 if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
     'vphone-windows is already running. Stop it with: vphone.cmd -Stop'; exit 1
 }
-$VM = (Resolve-Path $VM).Path.Replace([char]92, [char]47)
-$Qemu = (Resolve-Path $Qemu).Path
+$VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
+$Qemu = (Resolve-Path -LiteralPath $Qemu).Path
 foreach ($f in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
     if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
 }
@@ -59,11 +68,16 @@ $a = @(
 if (Test-Path "$VM/SEPStorage") {
     $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
 }
-if (Test-Path $BiosDir) { $a += @('-L', (Resolve-Path $BiosDir).Path.Replace([char]92, [char]47)) }
+if (Test-Path -LiteralPath $BiosDir) { $a += @('-L', (Resolve-Path -LiteralPath $BiosDir).Path.Replace([char]92, [char]47)) }
 if ($Vsock -gt 0) { $a += @("-device", "virtio-vsock-user-pci,guest-cid=3,host-port=$Vsock") }
 $a += $Extra
 $style = if ($Console) { 'Normal' } else { 'Hidden' }
-$p = Start-Process -FilePath $Qemu -ArgumentList $a -WindowStyle $style -PassThru `
+# Start-Process joins ArgumentList with spaces. Quote each argument using the
+# Windows CRT rules so VM/firmware paths (and -Extra values) survive that join.
+$quotedArgs = foreach ($arg in $a) {
+    '"' + ([regex]::Replace([regex]::Replace([string]$arg, '(\\*)"', '$1$1\"'), '(\\+)$', '$1$1')) + '"'
+}
+$p = Start-Process -FilePath $Qemu -ArgumentList $quotedArgs -WindowStyle $style -PassThru `
     -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
