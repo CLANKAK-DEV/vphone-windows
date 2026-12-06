@@ -1,0 +1,101 @@
+# vphone-windows
+
+[English](README.md) | **简体中文**
+
+在 x86-64 的 Windows 上,以一个普通窗口应用的形式运行完整的 iOS 27 虚拟 iPhone,画面由本机显卡渲染。
+
+<p>
+  <img src="docs/images/ios27-home-native-windows.png" width="260" alt="iOS 27 主屏幕">
+  <img src="docs/images/ios27-settings-native-windows.png" width="260" alt="设置">
+  <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
+</p>
+
+> **状态:0.1.0,早期可行性验证。** 目前只在一台机器上能启动、能用。没有打包,速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+
+## 这是什么
+
+vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 这套方案的原生 Windows 移植。运行时不经过 WSL,也不经过 Linux 虚拟机。
+
+| 层 | 谁来做 | 本仓库做的 Windows 工作 |
+|---|---|---|
+| CPU | QEMU 的 TCG 把 arm64 指令翻译成 x86-64 执行(`qemu-vphone` 分叉) | 用 MSYS2/Clang 原生构建;客户机内存改成可共享的内存段;在大小核 CPU 上自动选性能核 |
+| 显卡 | `apple-gfx` 设备 → reims-vgpu → metal2vulkan → Windows 的 Vulkan 驱动 | 给两个库加 Windows 支持(内存视图、Win32 窗口表面、线程、时钟) |
+| 窗口和输入 | 图形库打开的 SDL3 窗口;USB 触摸和键盘 | 启动器、QMP 辅助脚本 |
+| 虚拟机镜像 | vphone-linux 的 `create-vm.sh`(固件恢复和修补) | 仍在 WSL2 里制作,做好后拷到 Windows |
+
+本项目与 vphone-cli、vphone-linux 没有隶属关系,名字相近是因为目标相同。
+
+## 能做什么
+
+只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。
+
+- 冷启动到锁屏约 2 分半。
+- 解锁、主屏幕、设置、Safari。Safari 能打开真实网页(网络可用)。
+- 触摸(点按、滑动、长按)和键盘输入。
+- 滑动时约 20 帧/秒。显卡基本空闲,瓶颈在 CPU 指令翻译。
+
+测量数据和完整记录见 [reports/实验记录.md](reports/实验记录.md)。
+
+## 已知限制
+
+- **窗口里的真实鼠标输入还没验证。** 目前的测试都是通过 QEMU 的控制接口发输入,它在 QEMU 内部走的是同一条输入通道。
+- **没有正常关机。** 停止虚拟机是直接结束进程。
+- **息屏后只能用键盘唤醒。** 镜像里已把自动锁定设为"永不"。
+- **Windows 上还没有侧边按钮栏**(Home、音量、旋转)。
+- **没有打包。** 启动器里写死了开发机的路径,并且依赖 MSYS2 的 DLL。
+- **没测声音,没测长时间稳定性。**
+- **内置应用只抽查过。** 电池电量、天气小组件等还没验证。
+- 图形库里的 Windows 代码是新写的,只审过一部分。
+
+## 怎么跑起来
+
+没有安装包,也没有二进制下载。需要自己编三样东西、做一个虚拟机镜像。下面是概要,细节在 `experiments/` 的各个目录里。
+
+1. **工具链。** MSYS2(CLANG64 环境),装 clang、meson、ninja 和 QEMU 的依赖;Rust nightly,加 `x86_64-pc-windows-gnullvm` 目标。
+2. **图形库。** 检出 vphone-linux 用的 reims-vgpu 和 metal2vulkan 分叉,打上 [`experiments/E-graphics-port`](experiments/E-graphics-port) 里的补丁,编出静态库(`experiments/F-native-build/build-lib.sh`)。
+3. **QEMU。** 检出 `qemu-vphone`,打上 [`experiments/F-native-build/qemu-vphone-windows-build.patch`](experiments/F-native-build),带图形库构建(`build-pvg.sh`)。
+4. **虚拟机镜像。** 在 WSL2(Ubuntu 25.04 或更新)里跑 vphone-linux 的 `setup.sh` 和 `create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2`。它会从 Apple 下载固件,整个过程要几个小时。做好后把目录拷到 Windows。
+5. **运行。** `app\vphone.cmd -VM <目录>`。
+
+要求:显卡和驱动支持 Vulkan 和 `VK_EXT_external_memory_host` 扩展(只在 NVIDIA 上测过),内存 16 GB 以上,磁盘约 40 GB。
+
+## 目录结构
+
+| 路径 | 内容 |
+|---|---|
+| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`) |
+| `experiments/A-tcg-baseline` | 原生 Windows 上的 CPU 翻译基准 |
+| `experiments/E-graphics-port` | reims-vgpu 和 metal2vulkan 的 Windows 补丁 |
+| `experiments/F-native-build` | QEMU 补丁和构建脚本 |
+| `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
+| `experiments/H-native-boot` | 启动脚本和 QMP 辅助脚本(点按、滑动、截图、帧率) |
+| `reports/` | 方案、调研和实验记录 |
+| `docs/` | 许可证说明、图片 |
+
+## 路线图
+
+近期:
+
+- 验证并修好窗口里的鼠标输入;正常关机;息屏唤醒;侧边按钮栏。
+- 做成一个独立的目录:不依赖 MSYS2,带图标和快捷方式。
+- 内置应用和系统功能的兼容性(电池电量、天气、小组件、相机、媒体播放)。
+
+性能:
+
+- 找出帧丢在哪里(分析翻译器和图形路径),提高帧率。纯 CPU 翻译下能不能到 60 帧,目前没有结论。
+- 更快启动:让虚拟机常驻并暂停,不每次冷启动。
+
+以后:
+
+- 不依赖 WSL2,在 Windows 上直接做镜像。
+- AMD 和 Intel 显卡;Windows on ARM。
+
+## 法律
+
+- 不分发任何 Apple 的文件。固件由使用者自己从 Apple 下载。
+- 没有 App Store,也没有 Apple ID 登录。
+- 本仓库自己写的代码用 MIT 许可证([LICENSE](LICENSE))。`experiments/` 下的补丁修改的是 GPL 和 AGPL 项目,沿用那些项目的许可证,见 [docs/LICENSING.md](docs/LICENSING.md)。
+
+## 致谢
+
+本项目直接建立在 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 及其 QEMU 分叉、[vphone-cli](https://github.com/Lakr233/vphone-cli)、[reims-vgpu](https://github.com/steelbrain/reims-vgpu)、[metal2vulkan](https://github.com/steelbrain/metal2vulkan) 和 QEMU 之上。
