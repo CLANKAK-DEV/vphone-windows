@@ -12,8 +12,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = Split-Path $here -Parent
-if (-not $Fork) { $Fork = Join-Path $repo '_work/qemu-vphone' }
-if (-not $Graphics) { $Graphics = Join-Path $repo '_work/vp' }
+if (-not $Fork) { $Fork = Join-Path $repo 'external/qemu-vphone' }
+if (-not $Graphics) { $Graphics = Join-Path $repo 'external' }
 if (-not $Version) { $Version = (Get-Content -LiteralPath (Join-Path $repo 'app/VERSION') -Raw).Trim() }
 $dist = Join-Path $repo 'dist'
 $pkg = Join-Path $dist "vphone-windows-$Version"
@@ -22,8 +22,20 @@ if (-not (Test-Path -LiteralPath $Makensis)) { throw "NSIS not found: $Makensis"
 if (Test-Path -LiteralPath $pkg) { throw "Already exists: $pkg. Remove it or pick another version." }
 
 if (-not $Qemu) {
-    $opt = Join-Path $Fork 'build-opt\qemu-system-aarch64.exe'
-    if (Test-Path -LiteralPath $opt) { $Qemu = $opt }
+    $candidates = @(
+        (Join-Path $repo '_work/out/qemu-release/qemu-system-aarch64.exe'),
+        (Join-Path $repo '_work/qemu-vphone/build-opt/qemu-system-aarch64.exe'),
+        (Join-Path $repo '_work/qemu-vphone/build/qemu-system-aarch64.exe')
+    )
+    if ($PSBoundParameters.ContainsKey('Fork') -and $Fork) {
+        $candidates = @(
+            (Join-Path $Fork 'build-opt/qemu-system-aarch64.exe'),
+            (Join-Path $Fork 'build/qemu-system-aarch64.exe')
+        ) + $candidates
+    }
+    foreach ($candidate in $candidates) {
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $Qemu = $candidate; break }
+    }
 }
 if ($Qemu) { "QEMU: $Qemu"; & (Join-Path $repo 'app\package.ps1') -Out $pkg -Qemu $Qemu }
 else { & (Join-Path $repo 'app\package.ps1') -Out $pkg }
@@ -31,24 +43,18 @@ if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\qemu-system-aarch64.exe'))
 # The packaged copy carries the version it was built as: the app's new-version check reads it.
 Set-Content -LiteralPath (Join-Path $pkg 'VERSION') -Value $Version -Encoding ASCII
 
-# The source the packaged executable was built from: the QEMU fork's working tree and the two
-# graphics libraries linked into it, without build output: tracked files as they are on disk.
+# Archive committed source from each submodule (or the supplied -Fork/-Graphics).
+# Uncommitted changes and generated build output are never included.
 $sources = @()
 foreach ($name in 'qemu-vphone', 'reims-vgpu', 'metal2vulkan') {
     $dir = if ($name -eq 'qemu-vphone') { $Fork } else { Join-Path $Graphics $name }
     $tar = Join-Path $dist "$name-$Version-source.tar.gz"
     Push-Location $dir
     try {
-        # A copy of the index takes the working tree's changes, so the real index is untouched.
-        $index = Join-Path $env:TEMP "vphone-src-index-$PID"
-        Copy-Item -LiteralPath (& git rev-parse --git-path index) -Destination $index -Force
-        $env:GIT_INDEX_FILE = $index
-        try {
-            & git add -u
-            $tree = [string](& git write-tree)
-        } finally { Remove-Item Env:GIT_INDEX_FILE; Remove-Item -LiteralPath $index -Force }
-        if (-not $tree) { throw "Could not record the working tree of $name." }
-        & git archive --format=tar.gz --prefix="$name-$Version/" -o $tar $tree.Trim()
+        $commit = [string](& git rev-parse --verify HEAD)
+        if ($LASTEXITCODE -ne 0 -or -not $commit) { throw "Could not resolve the commit of $name." }
+        "Source ${name}: $($commit.Trim())"
+        & git archive --format=tar.gz --prefix="$name-$Version/" -o $tar $commit.Trim()
         if ($LASTEXITCODE -ne 0) { throw "git archive failed for $name." }
     } finally { Pop-Location }
     $sources += $tar

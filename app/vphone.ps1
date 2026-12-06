@@ -4,16 +4,24 @@
 # Hybrid processors use performance cores by default; -AllCores disables this pinning.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
-    [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\qemu-vphone\build\qemu-system-aarch64.exe'),
+    [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
     [string]$Dlls = 'D:\msys64\clang64\bin',
     [int]$Smp = 8, [string]$Mem = '8G', [int]$Qmp = 4455, [switch]$Console,
-    [string]$BiosDir = (Join-Path $PSScriptRoot "../_work/qemu-vphone/pc-bios"),
+    [string]$BiosDir = (Join-Path $PSScriptRoot "../external/qemu-vphone/pc-bios"),
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
     # -ChooseVM: ask for the VM folder again (installed copy only).
     [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores
 )
 $ErrorActionPreference = 'Stop'
+# Resolve development defaults only; explicit paths retain their existing meaning.
+if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPath $Qemu -PathType Leaf)) {
+    foreach ($relative in '..\_work\qemu-vphone\build-opt\qemu-system-aarch64.exe', '..\_work\qemu-vphone\build\qemu-system-aarch64.exe') {
+        $candidate = Join-Path $PSScriptRoot $relative
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $Qemu = $candidate; break }
+    }
+}
+
 function Show-Note([string]$Text, [string]$Icon = 'Information') {
     Add-Type -AssemblyName System.Windows.Forms
     [void][Windows.Forms.MessageBox]::Show($Text, 'vphone-windows', 'OK', $Icon)

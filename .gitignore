@@ -1,4 +1,8 @@
-_work/
-target/
-dist/
+/_work/
+/target/
+/dist/
 __pycache__/
+
+# Keep vendored source visible to the parent repository.
+!/external/
+!/external/**

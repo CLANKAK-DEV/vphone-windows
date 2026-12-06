@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.1 — 2026-12-06
+
+- Build from the pinned atomsprout forks under `external/` with `build/build.sh`;
+  optimized and assertions-enabled builds keep output outside the submodules.
+- Packaging and the launcher default to `_work/out`, with legacy executable fallbacks.
+  Source archives use submodule commits. Old patches and build scripts are removed.
+- New phone folders use atomsprout/vphone-linux branch `vphone-windows`, with pinned
+  smaller forks and the WSL Makefile detection fix. Existing checkouts stay as is.
+- Build instructions, licensing notes and both READMEs describe the fork layout and
+  correct the earlier explanation of the linux-apfs-rw setup failure.
+
 ## 0.3.0 — 2026-12-06
 
 ### Added
@@ -26,9 +37,12 @@
 - The watchdog killed RetroArch and osu! before the scale change; both then started.
 - Menus ran at 40–100 frames/s; speed was not the first blocker. RetroArch menu taps did not
   register. Gameplay speed remains unknown.
-- Upstream `setup.sh` failed once building `linux-apfs-rw` on the test machine after a WSL
-  update: kernel headers for 6.18.58 were not found. This is a known problem when making a
-  new phone folder on freshly updated WSL.
+- Upstream `setup.sh` checked only whether `/lib/modules/<release>/build` exists.
+  Newer WSL can mount it with only `include/` and no Makefile, causing linux-apfs-rw
+  to fail with "No targets specified and no makefile found". Nothing was missing or
+  deleted on the machine. Making a phone folder with this project's vphone-linux
+  fork avoids this: it builds against Microsoft's kernel source when the Makefile
+  is absent.
 
 ### Not done
 
@@ -54,7 +68,7 @@
 
 ### Changed
 
-- The packaged QEMU uses `experiments/F-native-build/build-opt.sh`, a separate `build-opt`
+- The packaged QEMU uses the original optimized build script (now replaced by `build/build.sh`), a separate `build-opt`
   directory with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Use the normal build when chasing a bug:
   assertions are off in the packaged build.
 

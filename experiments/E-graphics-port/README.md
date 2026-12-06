@@ -1,12 +1,14 @@
 # E: graphics library port to Windows
 
-Patches against the vphone-linux forks, so the work is not lost (the checkouts live in the
-ignored `_work/` folder):
+The Windows changes now live as real commits on branch `vphone-windows` in
+[atomsprout/reims-vgpu](https://github.com/atomsprout/reims-vgpu) and
+[atomsprout/metal2vulkan](https://github.com/atomsprout/metal2vulkan), pinned as
+`external/reims-vgpu` and `external/metal2vulkan`. The former patch files have been
+removed. Changes retain the licences of their respective projects.
 
-- `reims-vgpu-windows.patch` — against YahiaAngelo/reims-vgpu `vphone-kvm-up` at 3b74486dd.
-- `metal2vulkan-windows.patch` — against YahiaAngelo/metal2vulkan `vphone-kvm-up2` at 6adfad109.
-
-State: builds for `x86_64-pc-windows-gnullvm` as a release static library and is what the
-released app runs on. Most of the code was written by Codex CLI; `PORTING-NOTES.md` is its
-report. The patches keep the licences of the files
-they modify (see `docs/LICENSING.md`).
+The original port started from YahiaAngelo/reims-vgpu `vphone-kvm-up` at
+`3b74486dd` and YahiaAngelo/metal2vulkan `vphone-kvm-up2` at `6adfad109`.
+The release static library targets `x86_64-pc-windows-gnullvm`.
+[PORTING-NOTES.md](PORTING-NOTES.md) records the work and its historical paths.
+For current builds use [build/build.sh](../../build/build.sh) and follow
+[build/README.md](../../build/README.md).

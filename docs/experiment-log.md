@@ -375,7 +375,7 @@ The goal changed to booting iOS 27.0.1 directly, without reproducing 26.6.2 firs
 
 ### Two Windows changes to QEMU (measured)
 
-Both are in `experiments/F-native-build/qemu-vphone-windows-build.patch`.
+Both are in the Windows commits in `external/qemu-vphone`.
 
 - **Guest memory became a shareable memory section.** Upstream QEMU commit 6c2cae16 was ported: a
   memory backend with `share=on` is allocated with `CreateFileMapping` plus `MapViewOfFile`. The
