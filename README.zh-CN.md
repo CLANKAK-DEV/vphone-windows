@@ -124,6 +124,8 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 
 **日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
+**安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口的菜单栏或状态栏上。画面区域属于另一个窗口,目前还不能接收拖放。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
+
 **启动不了时**
 
 | 现象 | 处理 |

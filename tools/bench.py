@@ -9,15 +9,15 @@ Start the phone first with frame statistics on, so its log has one line per seco
 
 What it measures:
   idle      host CPU cores QEMU uses on the home screen, over 30 s
-  launch    seconds from apps.launch until the screen stops changing (no change for 1.5 s),
+  launch    seconds from apps.launch until the app appears and settles (quiet for 1.5 s),
             first for an app not started since boot, then again after terminating it
   scroll    frames per second iOS drew while a finger drags up and down in Settings for 10 s
 
 Results go to stdout as a Markdown table and to _work/bench/<label>.json.
-The screen is sampled through QEMU's screendump (about 25 samples/s), which itself costs some
+The screen is sampled through QEMU's screendump (target 20 samples/s), which itself costs some
 CPU; it is the same in every run, so runs compare with each other.
 """
-import argparse, ctypes, hashlib, json, os, re, socket, subprocess, sys, threading, time
+import argparse, ctypes, json, os, re, socket, subprocess, sys, threading, time
 from ctypes import wintypes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,10 +51,37 @@ class Qmp:
             self.cmd("input-send-event", events=[{"type": "btn", "data": {"down": down, "button": "left"}}])
 
 
-def screen_hash(q, path):
+def screen_sample(q, path):
+    """Read QEMU's binary RGB PPM and slice an 8-by-8 pixel grid."""
     q.cmd("screendump", filename=path)
     with open(path, "rb") as f:
-        return hashlib.md5(f.read()).digest()
+        data = f.read()
+    # Tokenize only the header: raster bytes can themselves be whitespace or '#'.
+    header = re.match(rb'P6\s+(?:#[^\n]*\n\s*)*(\d+)\s+'
+                      rb'(?:#[^\n]*\n\s*)*(\d+)\s+'
+                      rb'(?:#[^\n]*\n\s*)*(\d+)(\r\n|\s)', data)
+    if not header:
+        raise ValueError("invalid P6 screendump header")
+    width, height, maximum = map(int, header.group(1, 2, 3))
+    if maximum != 255 or width <= 0 or height <= 0:
+        raise ValueError("expected an 8-bit RGB screendump")
+    pixels = memoryview(data)[header.end():]
+    if len(pixels) != width * height * 3:
+        raise ValueError("incomplete RGB screendump")
+    channels = tuple(b''.join(bytes(pixels[y * width * 3 + c:(y + 1) * width * 3:24])
+                              for y in range(0, height, 8)) for c in range(3))
+    return width, height, channels
+
+
+def changed_fraction(a, b, tolerance=12):
+    """Fraction of sampled pixels with any RGB channel differing by > tolerance."""
+    if a[:2] != b[:2]:
+        return 1.0
+    ar, ag, ab = a[2]
+    br, bg, bb = b[2]
+    changed = sum(abs(r - rr) > tolerance or abs(g - gg) > tolerance or abs(b - bbb) > tolerance
+                  for r, g, b, rr, gg, bbb in zip(ar, ag, ab, br, bg, bb))
+    return changed / len(ar)
 
 
 def qemu_pid():
@@ -95,8 +122,8 @@ def home():
 
 
 def launch(q, tmp, bundle, limit=45):
-    """Time first/last screen changes and RPC completion independently."""
-    last = screen_hash(q, tmp)
+    """Time appearance, last significant change, and RPC completion independently."""
+    reference = last = screen_sample(q, tmp)
     started = threading.Event()
     call = {}
 
@@ -117,23 +144,32 @@ def launch(q, tmp, bundle, limit=45):
     worker.start()
     started.wait()
     t0 = call["start"]
-    first = changed = None
+    appeared = changed = None
+    quiet_since = 0.0
+    settled = None
     try:
         while time.monotonic() - t0 < limit:
-            h = screen_hash(q, tmp)
+            sample_start = time.monotonic()
+            frame = screen_sample(q, tmp)
             now = time.monotonic() - t0
-            if h != last:
-                last, changed = h, now
-                first = first if first is not None else now
-            elif changed is not None and now - changed >= 1.5:
+            if appeared is None and changed_fraction(reference, frame) > 0.30:
+                appeared = now
+                quiet_since = now
+            if changed_fraction(last, frame) > 0.005:
+                changed = quiet_since = now
+            last = frame
+            # A quiet Home screen before the app appears is not a settled launch.
+            if appeared is not None and now - quiet_since >= 1.5:
+                settled = changed
                 break
+            time.sleep(max(0, 0.05 - (time.monotonic() - sample_start)))
     finally:
         # Do not let another measurement overlap an outstanding control call.
         worker.join()
     if "error" in call:
         raise call["error"]
-    return {"rpc": round(call["rpc"], 2), "first": round(first if first is not None else -1, 2),
-            "settled": round(changed if changed is not None else -1, 2)}
+    return {"rpc": round(call["rpc"], 2), "appeared": round(appeared if appeared is not None else -1, 2),
+            "settled": round(settled if settled is not None else -1, 2)}
 
 
 def stats_lines(log):
@@ -220,9 +256,9 @@ def main():
     with open(os.path.join(out_dir, a.label + ".json"), "w") as f:
         json.dump(r, f, indent=1)
     print(f"\n### {a.label}  ({r['time']}){'  ' + a.note if a.note else ''}\n")
-    print("| App | First launch: first, s | First launch: settled, s | Again: first, s | Again: settled, s |\n|---|---|---|---|---|")
+    print("| App | First launch: appeared, s | First launch: settled, s | Again: appeared, s | Again: settled, s |\n|---|---|---|---|---|")
     for b, v in r["apps"].items():
-        print(f"| {b} | {v['first']['first']} | {v['first']['settled']} | {v['again']['first']} | {v['again']['settled']} |")
+        print(f"| {b} | {v['first']['appeared']} | {v['first']['settled']} | {v['again']['appeared']} | {v['again']['settled']} |")
     s = r["scroll"]
     print(f"\n- Idle on the home screen: {r['idle_cores']} host cores")
     print(f"- While launching apps: {r['launch_cores']} host cores on average")

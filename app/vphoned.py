@@ -37,6 +37,13 @@ PORT = int(os.environ.get("VPHONE_VSOCK_PORT", "4456"))
 GUEST_PORT = 1339
 
 
+def rpc_error(message):
+    if "force_required" in message:
+        message += ("\nThis action requires confirmation. Confirm the action before repeating "
+                    "the RPC with force: true; it has not been retried automatically.")
+    return RuntimeError(message)
+
+
 def connect(timeout):
     s = socket.create_connection(("127.0.0.1", PORT), timeout=timeout)
     try:
@@ -84,7 +91,7 @@ def response(s, target=None):
         else:
             data.extend(chunk)
     if not 200 <= status < 300:
-        raise RuntimeError("HTTP %d: %s" % (status, data.decode(errors="replace")))
+        raise rpc_error("HTTP %d: %s" % (status, data.decode(errors="replace")))
     try:
         return status, json.loads(data)
     except ValueError:
@@ -140,7 +147,7 @@ def rpc(method, params=None, timeout=40):
     if not isinstance(r, dict):
         raise RuntimeError("HTTP %d: %r" % (status, r))
     if "error" in r:
-        raise RuntimeError("%s: %s" % (method, json.dumps(r["error"])))
+        raise rpc_error("%s: %s" % (method, json.dumps(r["error"])))
     return r.get("result", r)
 
 
@@ -231,7 +238,7 @@ def main(a):
     elif c == "apps":
         out = rpc("apps.list")
     elif c == "uninstall":
-        out = rpc("apps.uninstall", {"bundle_id": a[1]})
+        out = rpc("apps.uninstall", {"bundle_id": a[1], "force": True})
     elif c == "put":
         out = put(a[1], a[2])
     elif c == "get":

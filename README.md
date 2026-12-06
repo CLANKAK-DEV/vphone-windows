@@ -177,6 +177,12 @@ with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot 
 different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
 
+**Install an app.** Choose **Phone > Install app...**, or drag an `.ipa` onto the
+window's menu or status bar. The picture area belongs to another window and does
+not take drops yet. From a terminal in the install folder, run
+`python vphoned.py install APP.ipa`. Only app files that are not encrypted work.
+**Phone > Apps...** lists installed apps and lets you remove them.
+
 **If it does not start**
 
 | What you see | What to do |

@@ -22,8 +22,13 @@ marked no reboot did not do this. `--runs N` repeats scrolling (default 1),
 reporting each run and the mean.
 
 The fixed benchmark samples the screen through QMP while a worker sends the launch
-RPC. It reports `first` (first screen change), `settled` (last change before 1.5 s
-of stillness), and `rpc` (control call return), in seconds from starting the call.
+RPC. It keeps the frame just before launch as a reference and reports `appeared`
+(more than 30% of sampled pixels differ from that reference), `settled` (last
+sample-to-sample change above 0.5% before 1.5 s without such a change), and `rpc`
+(control call return), in seconds from starting the call. It samples an 8-by-8
+pixel grid with a 12-level per-channel tolerance, targeting 20 samples/s, and caps
+screen observation at 45 s. A missing appearance or unconfirmed settling is -1.
+Small Home-screen animations such as the Clock hand do not count as appearance.
 Screen sampling itself costs CPU.
 
 These saved runs are from December 5-6, 2026. Idle cores means host CPU time per
@@ -46,6 +51,7 @@ scroll measurements are sound. Rerun launches before judging small differences.*
 | smp6-6m | 6 guest CPUs, 6 minutes after boot | 1.19 | 74.1 | 73.0 | 5.56 / 4.55 | 5.99 / 9.79 | 7.12 / 7.14 | 5.65 / 6.21 | 4.83 / 4.89 |
 | smp4-6m | 4 guest CPUs, 6 minutes after boot | 0.36 | 74.0 | 71.9 | 5.41 / 4.72 | 9.31 / 7.61 | 8.97 / 6.63 | 6.49 / 5.01 | 4.49 / 9.68 |
 | untrimmed-12m | default services, 12 minutes after boot | 0.58 | 73.9 | 71.0 | 6.17 / 4.74 | 5.66 / 8.62 | 5.71 / 6.87 | 5.83 / 6.04 | 4.47 / 4.36 |
+| trimmed-12m | trimmed services, Weather kept, second boot, 12 minutes after boot | 0.41 | 71.5 | 67.0 | 5.76 / 4.59 | 5.99 / 16.33 | 5.83 / 7.23 | 6.04 / 4.8 | 4.84 / 4.63 |
 
 Pinning QEMU to the 16 performance-core threads is adopted by default. In the
 paired affinity runs, scroll averages rose from 64.0-68.3 to 71.8-72.0 frames/s,
@@ -63,4 +69,16 @@ Generativeexperiencesd and Weather are kept by default; `--allow LABEL ...` keep
 additional daemons, and `--no-weather` removes Weather from the default allow list.
 `python app/vphoned.py services none` restores disabled daemons at the next boot.
 
-TRIMMED-RESULT: Reviewer: add trimmed-12m.json, its table row, and a comparison with untrimmed-12m before drawing a conclusion.
+Compared with `untrimmed-12m.json`, `trimmed-12m.json` used 0.41 rather than 0.58
+host cores at idle, a saving of 0.17 cores (about 29%). Scrolling was the same
+within noise: 71.5 versus 73.9 frames/s on average, with minima of 67 versus 71.
+The Weather widget and Safari still worked. The first boot after trimming answered
+in 43 s instead of about 60 s. The saved launch times have the caveat above.
+This is a modest idle saving; trimming is offered as the command
+`vphoned.py services trimmed` and is not applied automatically.
+
+## Installing an app
+
+iSH 1.3.3 (4.6 MB), an open-source app, was uploaded and installed by script,
+started successfully, and showed its shell. Both `vphoned.py install APP.ipa
+--launch ID` and `vphone-ctl.ps1 -Install APP.ipa -Launch ID` worked on the phone.

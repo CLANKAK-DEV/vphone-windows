@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 â€” unreleased
+
+### Added
+
+- Install apps from **Phone > Install app...** or by dropping an `.ipa` onto the menu or
+  status bar. Only app files that are not encrypted work.
+- **Phone > Apps...** lists installed apps, opens them and asks before removing them.
+- Performance-core pinning by default; `-AllCores` uses all host cores.
+- `vphoned.py services`, `install`, `apps`, `uninstall`, `put` and `get` commands.
+- `tools/bench.py` measures idle CPU, app launches and scrolling; `docs/benchmarks.md`
+  records results and comparisons.
+
 ## 0.1.1 — 2026-12-05
 
 Makes the first start understandable. No change to the emulator.

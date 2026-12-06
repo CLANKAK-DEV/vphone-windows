@@ -21,6 +21,13 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 
+function Format-VphonedError([string]$Message) {
+    if ($Message -match 'force_required') {
+        return "$Message`nThis action requires confirmation. Confirm the action before repeating the RPC with force: true; it has not been retried automatically."
+    }
+    return $Message
+}
+
 function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]$TimeoutMs = 40000, [string]$Upload) {
     $c = New-Object Net.Sockets.TcpClient
     $file = $null; $ms = $null
@@ -89,7 +96,7 @@ function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]
             $ms.Write($buf, 0, $n); $left -= $n
         }
         $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
-        if ($status -lt 200 -or $status -ge 300) { throw "HTTP ${status}: $text" }
+        if ($status -lt 200 -or $status -ge 300) { throw (Format-VphonedError "HTTP ${status}: $text") }
         return $text
     } finally {
         if ($file) { $file.Dispose() }
@@ -100,7 +107,7 @@ function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]
 function Invoke-Vphoned([string]$Name, $Arguments = @{}, [int]$TimeoutMs = 40000) {
     $body = @{ method = $Name; params = $Arguments; id = 1 } | ConvertTo-Json -Depth 8 -Compress
     $r = Invoke-VphonedHttp 'POST' '/v1/rpc' $body $TimeoutMs | ConvertFrom-Json
-    if ($r.PSObject.Properties['error']) { throw "${Name}: $($r.error | ConvertTo-Json -Depth 20 -Compress)" }
+    if ($r.PSObject.Properties['error']) { throw (Format-VphonedError "${Name}: $($r.error | ConvertTo-Json -Depth 20 -Compress)") }
     if ($r.PSObject.Properties['result']) { return $r.result }
     return $r
 }
@@ -129,13 +136,35 @@ function Sync-VphoneClock {
 }
 
 function Show-VphoneApps($Owner) {
-    $r = Invoke-Vphoned 'apps.list' @{} 5000
-    $rows = $r
-    if ($null -ne $r) {
-        foreach ($key in @('apps', 'applications', 'items')) {
-            if ($r.PSObject.Properties[$key]) { $rows = $r.$key; break }
+    $rows = New-Object Collections.ArrayList
+    $arguments = @{}; $seen = @{}; $pagingNote = ''
+    for ($page = 0; $page -lt 10; $page++) {
+        $r = Invoke-Vphoned 'apps.list' $arguments 5000
+        $batch = $r
+        if ($null -ne $r) {
+            foreach ($key in @('apps', 'applications', 'items')) {
+                if ($r.PSObject.Properties[$key]) { $batch = $r.$key; break }
+            }
         }
+        foreach ($app in @($batch)) {
+            if ($null -eq $app -or -not $app.bundle_id -or $seen.ContainsKey($app.bundle_id)) { continue }
+            $seen[$app.bundle_id] = $true
+            $path = [string]$app.bundle_path
+            if (-not $path) { $path = [string]$app.path }
+            $system = $path -cnotmatch '^/(private/)?var/containers/Bundle/Application/'
+            $app | Add-Member -NotePropertyName vphone_system -NotePropertyValue $system -Force
+            [void]$rows.Add($app)
+        }
+        $cursor = $r.next_cursor
+        if (-not $cursor) {
+            if ($r.truncated) { $pagingNote = 'The app list is incomplete: the daemon returned no next_cursor.' }
+            break
+        }
+        $arguments = @{ cursor = $cursor }
+        if ($page -eq 9) { $pagingNote = 'The app list is incomplete: stopped after 10 pages.' }
     }
+    $sorted = @($rows | Sort-Object vphone_system, name, bundle_id)
+    $rows.Clear(); $rows.AddRange($sorted)
     $d = New-Object Windows.Forms.Form
     $d.Text = 'Apps'; $d.Size = New-Object Drawing.Size(520, 440); $d.StartPosition = 'CenterParent'
     $list = New-Object Windows.Forms.ListBox
@@ -146,14 +175,18 @@ function Show-VphoneApps($Owner) {
     $buttons.Dock = 'Bottom'; $buttons.Height = 40
     $open = New-Object Windows.Forms.Button; $open.Text = 'Open'
     $remove = New-Object Windows.Forms.Button; $remove.Text = 'Remove'
-    foreach ($app in @($rows)) {
-        if ($null -eq $app) { continue }
-        $kind = [string]$app.type
-        if (-not $kind) { $kind = [string]$app.application_type }
-        if ($app.is_system -eq $true -or $kind -eq 'system') { continue }
-        if ($app.bundle_id) { [void]$list.Items.Add($app) }
-    }
-    $detail.Text = $r | ConvertTo-Json -Depth 20
+    $showSystem = New-Object Windows.Forms.CheckBox
+    $showSystem.Text = 'Show system apps'; $showSystem.AutoSize = $true
+    $refresh = {
+        $list.Items.Clear()
+        foreach ($app in $rows) {
+            if ($showSystem.Checked -or -not $app.vphone_system) { [void]$list.Items.Add($app) }
+        }
+    }.GetNewClosure()
+    $showSystem.Add_CheckedChanged($refresh)
+    & $refresh
+    $detail.Text = if ($pagingNote) { $pagingNote } else { 'User-installed apps. Select an app for details.' }
+    if ($pagingNote) { $d.Text += ' (incomplete list)' }
     $list.Add_SelectedIndexChanged({
         $detail.Text = $list.SelectedItem | ConvertTo-Json -Depth 20
     }.GetNewClosure())
@@ -167,12 +200,14 @@ function Show-VphoneApps($Owner) {
         if (-not $app) { return }
         if ([Windows.Forms.MessageBox]::Show($d, "Remove $($app.bundle_id)?", 'Remove app', 'YesNo', 'Question') -ne 'Yes') { return }
         try {
-            $result = Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $app.bundle_id } 5000
+            $result = Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $app.bundle_id; force = $true } 5000
+            $rows.Remove($app)
             $list.Items.Remove($app)
             $detail.Text = $result | ConvertTo-Json -Depth 20
         } catch { $detail.Text = $_.Exception.Message }
     }.GetNewClosure())
     [void]$buttons.Controls.Add($open); [void]$buttons.Controls.Add($remove)
+    [void]$buttons.Controls.Add($showSystem)
     $d.Controls.Add($list); $d.Controls.Add($detail); $d.Controls.Add($buttons)
     try { [void]$d.ShowDialog($Owner) } finally { $d.Dispose() }
 }
