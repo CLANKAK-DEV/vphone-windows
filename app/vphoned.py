@@ -15,14 +15,21 @@ guest port 1339, one request per connection.
     vphoned.py location 37.33 -122.03
     vphoned.py screenshot out.jpg
     vphoned.py top [seconds]         # busiest guest processes
+    vphoned.py install APP.ipa [--launch BUNDLE_ID]
+    vphoned.py apps
+    vphoned.py uninstall BUNDLE_ID
+    vphoned.py put LOCAL GUEST_PATH
+    vphoned.py get GUEST_PATH LOCAL
     vphoned.py rpc <method> ['<json params>']
 """
+import argparse
 import base64
 import json
 import os
 import socket
 import sys
 import time
+from urllib.parse import quote
 
 PORT = int(os.environ.get("VPHONE_VSOCK_PORT", "4456"))
 GUEST_PORT = 1339
@@ -30,45 +37,100 @@ GUEST_PORT = 1339
 
 def connect(timeout):
     s = socket.create_connection(("127.0.0.1", PORT), timeout=timeout)
-    s.sendall(b"CONNECT %d\n" % GUEST_PORT)
-    line = b""
-    while not line.endswith(b"\n"):
+    try:
+        s.sendall(b"CONNECT %d\n" % GUEST_PORT)
+        line = b""
+        while not line.endswith(b"\n"):
+            c = s.recv(1)
+            if not c:
+                raise ConnectionError("the guest did not accept the connection (is vphoned up yet?)")
+            line += c
+            if len(line) > 65536:
+                raise RuntimeError("bridge reply too large")
+        if not line.startswith(b"OK"):
+            raise ConnectionError("bridge said: %r" % line)
+        return s
+    except Exception:
+        s.close()
+        raise
+
+
+def response(s, target=None):
+    # The bridge stays open after replying, so Content-Length is mandatory.
+    head = bytearray()
+    while not head.endswith(b"\r\n\r\n"):
         c = s.recv(1)
         if not c:
-            raise ConnectionError("the guest did not accept the connection (is vphoned up yet?)")
-        line += c
-    if not line.startswith(b"OK"):
-        raise ConnectionError("bridge said: %r" % line)
-    return s
+            raise RuntimeError("incomplete HTTP headers")
+        head.extend(c)
+        if len(head) > 65536:
+            raise RuntimeError("HTTP headers too large")
+    lines = bytes(head).split(b"\r\n")
+    status = int(lines[0].split(b" ", 2)[1])
+    lengths = [l.split(b":", 1)[1] for l in lines if l.lower().startswith(b"content-length:")]
+    if len(lengths) != 1 or not lengths[0].strip().isdigit():
+        raise RuntimeError("missing or invalid Content-Length")
+    left = int(lengths[0])
+    data = bytearray()
+    while left:
+        chunk = s.recv(min(left, 1024 * 1024))
+        if not chunk:
+            raise RuntimeError("incomplete HTTP body")
+        left -= len(chunk)
+        if target is not None and 200 <= status < 300:
+            target.write(chunk)
+        else:
+            data.extend(chunk)
+    if not 200 <= status < 300:
+        raise RuntimeError("HTTP %d: %s" % (status, data.decode(errors="replace")))
+    try:
+        return status, json.loads(data)
+    except ValueError:
+        return status, bytes(data)
 
 
 def http(method, path, body=None, timeout=40):
-    s = connect(timeout)
-    head = "%s %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n" % (method, path)
-    data = b""
-    if body is not None:
-        data = json.dumps(body).encode()
-        head += "Content-Type: application/json\r\nContent-Length: %d\r\n" % len(data)
-    # No half-close: vphoned drops a connection whose write side is shut.
-    s.sendall(head.encode() + b"\r\n" + data)
-    buf = b""
-    while True:
-        chunk = s.recv(65536)
-        if not chunk:
-            break
-        buf += chunk
-        if b"\r\n\r\n" in buf:
-            h, rest = buf.split(b"\r\n\r\n", 1)
-            n = [l.split(b":", 1)[1] for l in h.split(b"\r\n") if l.lower().startswith(b"content-length:")]
-            if n and len(rest) >= int(n[0]):
-                break
-    s.close()
-    h, _, rest = buf.partition(b"\r\n\r\n")
-    status = int(h.split(b" ", 2)[1]) if h else 0
-    try:
-        return status, json.loads(rest)
-    except ValueError:
-        return status, rest
+    with connect(timeout) as s:
+        head = "%s %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n" % (method, path)
+        data = b""
+        if body is not None:
+            data = json.dumps(body).encode()
+            head += "Content-Type: application/json\r\nContent-Length: %d\r\n" % len(data)
+        # No half-close: vphoned drops a connection whose write side is shut.
+        s.sendall(head.encode() + b"\r\n" + data)
+        return response(s)
+
+
+def content_path(path):
+    return "/v1/files/content?path=" + quote(path, safe="")
+
+
+def put(local, guest):
+    with open(local, "rb") as source, connect(120) as s:
+        size = os.fstat(source.fileno()).st_size
+        head = ("PUT %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                "Content-Type: application/octet-stream\r\nContent-Length: %d\r\n\r\n") % (content_path(guest), size)
+        s.sendall(head.encode())
+        sent, last = 0, time.monotonic()
+        while sent < size:
+            chunk = source.read(min(1024 * 1024, size - sent))
+            if not chunk:
+                raise RuntimeError("upload file changed while reading")
+            s.sendall(chunk)
+            sent += len(chunk)
+            now = time.monotonic()
+            if now - last >= 1:
+                print("Uploaded %d / %d bytes" % (sent, size), file=sys.stderr)
+                last = now
+        print("Uploaded %d / %d bytes" % (sent, size), file=sys.stderr)
+        return response(s)[1]
+
+
+def get(guest, local):
+    with connect(120) as s, open(local, "wb") as target:
+        s.sendall(("GET %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" % content_path(guest)).encode())
+        response(s, target)
+    return {"saved": local}
 
 
 def rpc(method, params=None, timeout=40):
@@ -129,10 +191,35 @@ def main(a):
         out = {k: v for k, v in r.items() if k != "data"}
     elif c == "top":
         top(float(a[1]) if len(a) > 1 else 5); return 0
+    elif c == "install":
+        parser = argparse.ArgumentParser(prog="vphoned.py install")
+        parser.add_argument("ipa")
+        parser.add_argument("--launch", metavar="BUNDLE_ID")
+        args = parser.parse_args(a[1:])
+        if not args.ipa.lower().endswith(".ipa"):
+            raise RuntimeError("expected an .ipa file")
+        guest = "/var/root/Library/Caches/" + os.path.basename(args.ipa)
+        put(args.ipa, guest)
+        out = rpc("apps.install", {"path": guest}, timeout=600)
+        sys.stdout.buffer.write(json.dumps(out, indent=1, ensure_ascii=False).encode() + b"\n")
+        if args.launch:
+            out = rpc("apps.launch", {"bundle_id": args.launch})
+        else:
+            return 0
+    elif c == "apps":
+        out = rpc("apps.list")
+    elif c == "uninstall":
+        out = rpc("apps.uninstall", {"bundle_id": a[1]})
+    elif c == "put":
+        out = put(a[1], a[2])
+    elif c == "get":
+        out = get(a[1], a[2])
     elif c == "rpc":
         out = rpc(a[1], json.loads(a[2]) if len(a) > 2 else {})
     else:
         print(__doc__); return 2
+    if isinstance(out, bytes):
+        out = out.decode(errors="replace")
     sys.stdout.buffer.write(json.dumps(out, indent=1, ensure_ascii=False).encode() + b"\n")
     return 0
 
@@ -140,5 +227,5 @@ def main(a):
 if __name__ == "__main__":
     try:
         sys.exit(main(sys.argv[1:]))
-    except (OSError, RuntimeError) as e:
+    except (OSError, RuntimeError, ValueError, IndexError) as e:
         print("vphoned: %s" % e, file=sys.stderr); sys.exit(1)
