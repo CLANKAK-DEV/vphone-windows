@@ -336,6 +336,8 @@ public struct RECT { public int L, T, R, B; }
             $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
             $installArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$installScript`"", '-Port', "$installPort", '-Install', "`"$full`"")
             $process = Start-Process powershell -WindowStyle Hidden -ArgumentList $installArgs -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+            # Windows PowerShell only reports ExitCode later if the handle was taken while the process was alive.
+            [void]$process.Handle
             $st.install = @{ process = $process; output = $out; error = $err; name = [IO.Path]::GetFileNameWithoutExtension($full) }
             $state.Text = "Installing $([IO.Path]::GetFileName($full))..."
         } catch {
