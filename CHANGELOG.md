@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.2.0 — 2026-12-06
+
+### Added
+
+- Install apps from **Phone > Install app...** or by dropping an `.ipa` onto the window,
+  the phone picture included. Only app files that are not encrypted work.
+- **Phone > Apps...** lists installed apps, opens them and asks before removing them.
+- Performance-core pinning by default; `-AllCores` uses all host cores.
+- `vphoned.py services`, `install`, `apps`, `uninstall`, `put` and `get` commands.
+- `tools/bench.py` measures idle CPU, app launches and scrolling; `docs/benchmarks.md`
+  records results and comparisons.
+- The QEMU patch names its threads on Windows; `tools/thread-cpu.ps1`
+  reports CPU time by thread name.
+
+### Changed
+
+- The packaged QEMU uses `experiments/F-native-build/build-opt.sh`, a separate `build-opt`
+  directory with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`. Use the normal build when chasing a bug:
+  assertions are off in the packaged build.
+
+### Measured
+
+- With `tools/bench.py`, from the launch call six minutes after boot, trimmed services and performance-core pinning: apps appear in about 3.5–5 s, scrolling is about 70 frames/s, idle is 0.4–0.6 host cores (0.58–0.69 before). Earlier figures used a different method: from a tap, early after boot, default services, no pinning. It remains slow compared with a real phone and slower in the first minutes after boot.
+- Repeat launches are about 7% faster with the optimized build (3.3 versus 3.5 s); first launches and scrolling show no difference outside noise.
+- Launches are a serial chain in the guest (2.4 of 8 guest CPUs busy) and do not respond to host settings; graphics threads use under 5% of host CPU.
+
 ## 0.1.1 — 2026-12-05
 
 Makes the first start understandable. No change to the emulator.

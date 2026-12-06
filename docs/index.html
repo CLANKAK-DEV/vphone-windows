@@ -159,9 +159,14 @@
     <div class="body note">
       <div class="ico" aria-hidden="true">!</div>
       <div>
-        <p><b>It works, and it is slow.</b> Every ARM instruction is translated to x86 on the fly.
-        Opening an app for the first time takes 10–15 seconds. Everyday use runs at roughly 16
-        frames per second; scrolling inside an app that is already open can reach about 60.</p>
+        <p><b>It is slow compared with a real phone.</b> Every ARM instruction is translated to x86 on the fly.
+        With <code>tools/bench.py</code>, measured from the launch call six minutes after boot,
+        with trimmed services and QEMU pinned to performance cores, an app appears in about
+        3.5–5 seconds; scrolling in an open app runs at about 70 frames per second.
+        Earlier figures used a different method: from a tap, early after boot, with default
+        services and no pinning. The first minutes after boot are slower. Idle on the home
+        screen uses 0.4–0.6 host cores with trimmed services (0.58–0.69 before).
+        See the <a href="https://github.com/atomsprout/vphone-windows/blob/main/docs/benchmarks.md">measurements</a>.</p>
         <p>The installer contains the emulator only. iOS is not included: you make the phone image
         yourself from firmware Apple publishes, which today takes WSL2 and a few hours. It has been
         tested on one machine. Making it faster and easier is what the next versions are for.</p>

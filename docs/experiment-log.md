@@ -4,7 +4,10 @@ This is the working log of the feasibility experiments behind vphone-windows: wh
 data, and the conclusions. All data was measured on one machine on 2026-12-05: i9-14900F
 (8 performance cores plus 16 efficiency cores), 32 GB RAM, RTX 4080 SUPER (driver 610.60),
 Windows 11. Entries are in the order they were written; where a later entry corrects an earlier
-figure or conclusion, both are kept and the correction is stated. "The plan" refers to
+figure or conclusion, both are kept and the correction is stated. The one-off scripts the
+entries name under `experiments/A-tcg-baseline` and `experiments/H-native-boot` were removed
+after 0.1.1, when `app/vphoned.py` and `tools/bench.py` replaced them; they are in the
+repository history at tag `v0.1.1`. "The plan" refers to
 [research-routes-and-plan.md](research-routes-and-plan.md).
 
 Items marked "inference" are judgements, not measurements. Conclusions that come from reading
@@ -29,7 +32,7 @@ Not done yet (at the time this summary was written; see the later sections):
 
 ## Experiment A: translated-execution benchmark on native Windows
 
-Scripts are in [experiments/A-tcg-baseline](../experiments/A-tcg-baseline).
+Scripts were in `experiments/A-tcg-baseline` (see the note at the top).
 
 ### Method
 

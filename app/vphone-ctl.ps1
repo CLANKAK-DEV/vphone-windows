@@ -4,6 +4,7 @@
 #   vphone-ctl.ps1 -Unlock
 #   vphone-ctl.ps1 -Clock            set the guest clock from this PC
 #   vphone-ctl.ps1 -Stop             shut iOS down cleanly; QEMU exits by itself
+#   vphone-ctl.ps1 -Install App.ipa [-Launch bundle.id]
 #   vphone-ctl.ps1 -Screenshot out.jpg
 #   vphone-ctl.ps1 -Rpc method -Params '{"k":"v"}'
 #   vphone-ctl.ps1 -Attend           the phone's window: menu bar, picture, status bar; waits for
@@ -15,16 +16,28 @@
 param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
-    [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0
+    [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile
 )
 $ErrorActionPreference = 'Stop'
 
-function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]$TimeoutMs = 40000) {
+function Format-VphonedError([string]$Message) {
+    if ($Message -match 'force_required') {
+        return "$Message`nThis action requires confirmation. Confirm the action before repeating the RPC with force: true; it has not been retried automatically."
+    }
+    return $Message
+}
+
+function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]$TimeoutMs = 40000, [string]$Upload) {
     $c = New-Object Net.Sockets.TcpClient
-    $c.NoDelay = $true
-    $c.Connect('127.0.0.1', $Port)
+    $file = $null; $ms = $null
     try {
+        $c.NoDelay = $true
+        $pending = $c.BeginConnect('127.0.0.1', $Port, $null, $null)
+        try {
+            if (-not $pending.AsyncWaitHandle.WaitOne($TimeoutMs)) { throw 'connection timed out' }
+            $c.EndConnect($pending)
+        } finally { $pending.AsyncWaitHandle.Close() }
         $s = $c.GetStream(); $s.ReadTimeout = $TimeoutMs; $s.WriteTimeout = $TimeoutMs
         $hello = [Text.Encoding]::ASCII.GetBytes("CONNECT 1339`n")
         $s.Write($hello, 0, $hello.Length)
@@ -34,44 +47,85 @@ function Invoke-VphonedHttp([string]$Method, [string]$Path, [string]$Body, [int]
             if ($b -lt 0) { throw 'the guest did not accept the connection (vphoned not up yet?)' }
             if ($b -eq 10) { break }
             [void]$line.Append([char]$b)
+            if ($line.Length -gt 65536) { throw 'bridge reply too large' }
         }
         if (-not $line.ToString().StartsWith('OK')) { throw "bridge said: $line" }
         $head = "$Method $Path HTTP/1.1`r`nHost: localhost`r`nConnection: close`r`n"
         $data = [byte[]]@()
-        if ($Body) {
+        if ($Upload) {
+            $file = [IO.File]::OpenRead($Upload)
+            $head += "Content-Type: application/octet-stream`r`nContent-Length: $($file.Length)`r`n"
+        } elseif ($Body) {
             $data = [Text.Encoding]::UTF8.GetBytes($Body)
             $head += "Content-Type: application/json`r`nContent-Length: $($data.Length)`r`n"
         }
-        # One write, and no half-close: vphoned drops a connection whose write side is shut.
-        $req = [Text.Encoding]::ASCII.GetBytes($head + "`r`n") + $data
+        $req = [Text.Encoding]::ASCII.GetBytes($head + "`r`n")
         $s.Write($req, 0, $req.Length)
+        # Never half-close: vphoned drops a connection whose write side is shut.
+        if ($file) {
+            $buf = New-Object byte[] (1024 * 1024)
+            $sent = [long]0; $last = [Diagnostics.Stopwatch]::StartNew()
+            while ($sent -lt $file.Length) {
+                $n = $file.Read($buf, 0, [int][math]::Min($buf.Length, $file.Length - $sent))
+                if ($n -le 0) { throw 'upload file changed while reading' }
+                $s.Write($buf, 0, $n); $sent += $n
+                if ($last.ElapsedMilliseconds -ge 1000) {
+                    [Console]::Error.WriteLine("Uploaded $sent / $($file.Length) bytes"); $last.Restart()
+                }
+            }
+            [Console]::Error.WriteLine("Uploaded $sent / $($file.Length) bytes")
+        } elseif ($data.Length) { $s.Write($data, 0, $data.Length) }
+        $head = New-Object Text.StringBuilder
+        while (-not $head.ToString().EndsWith("`r`n`r`n")) {
+            $b = $s.ReadByte()
+            if ($b -lt 0) { throw 'incomplete HTTP headers' }
+            [void]$head.Append([char]$b)
+            if ($head.Length -gt 65536) { throw 'HTTP headers too large' }
+        }
+        $headers = $head.ToString()
+        if ($headers -notmatch '^HTTP/1\.[01] (\d{3})') { throw 'invalid HTTP reply' }
+        $status = [int]$Matches[1]
+        $lengths = [regex]::Matches($headers, '(?im)^Content-Length:\s*(\d+)\s*\r$')
+        if ($lengths.Count -ne 1) { throw 'missing or invalid Content-Length' }
+        $left = [long]$lengths[0].Groups[1].Value
         $ms = New-Object IO.MemoryStream
         $buf = New-Object byte[] 65536
-        while ($true) {
-            try { $n = $s.Read($buf, 0, $buf.Length) } catch [IO.IOException] { if ($ms.Length) { break } else { throw } }
-            if ($n -le 0) { break }
-            $ms.Write($buf, 0, $n)
-            # Stop at the declared length: the other side may keep the connection open for a
-            # long time after it has answered.
-            $got = [Text.Encoding]::ASCII.GetString($ms.GetBuffer(), 0, [int]$ms.Length)
-            $end = $got.IndexOf("`r`n`r`n")
-            if ($end -ge 0 -and $got.Substring(0, $end) -match '(?im)^Content-Length:\s*(\d+)' -and
-                $ms.Length -ge $end + 4 + [int]$Matches[1]) { break }
+        while ($left -gt 0) {
+            $n = $s.Read($buf, 0, [int][math]::Min($buf.Length, $left))
+            if ($n -le 0) { throw 'incomplete HTTP body' }
+            $ms.Write($buf, 0, $n); $left -= $n
         }
         $text = [Text.Encoding]::UTF8.GetString($ms.ToArray())
-        $i = $text.IndexOf("`r`n`r`n")
-        if ($i -lt 0) { throw 'no HTTP reply' }
-        return $text.Substring($i + 4)
-    } finally { $c.Close() }
+        if ($status -lt 200 -or $status -ge 300) { throw (Format-VphonedError "HTTP ${status}: $text") }
+        return $text
+    } finally {
+        if ($file) { $file.Dispose() }
+        if ($ms) { $ms.Dispose() }
+        $c.Close()
+    }
 }
-
 function Invoke-Vphoned([string]$Name, $Arguments = @{}, [int]$TimeoutMs = 40000) {
     $body = @{ method = $Name; params = $Arguments; id = 1 } | ConvertTo-Json -Depth 8 -Compress
     $r = Invoke-VphonedHttp 'POST' '/v1/rpc' $body $TimeoutMs | ConvertFrom-Json
-    if ($r.error) { throw "${Name}: $($r.error.message)" }
-    return $r.result
+    if ($r.PSObject.Properties['error']) { throw (Format-VphonedError "${Name}: $($r.error | ConvertTo-Json -Depth 20 -Compress)") }
+    if ($r.PSObject.Properties['result']) { return $r.result }
+    return $r
 }
 
+function Install-VphoneApp([string]$Path, [string]$Launch) {
+    $full = (Get-Item -LiteralPath $Path).FullName
+    if ([IO.Path]::GetExtension($full) -ine '.ipa') { throw 'expected an .ipa file' }
+    $guest = '/var/root/Library/Caches/' + [IO.Path]::GetFileName($full)
+    $url = '/v1/files/content?path=' + [Uri]::EscapeDataString($guest)
+    [void](Invoke-VphonedHttp 'PUT' $url $null 120000 $full)
+    Invoke-Vphoned 'apps.install' @{ path = $guest } 600000
+    if ($Launch) {
+        # iOS refuses to open an app while the phone is locked, and it locks itself when idle.
+        try { [void](Invoke-Vphoned 'screen.unlock' @{} 8000); Start-Sleep -Seconds 2 } catch {}
+        try { Invoke-Vphoned 'apps.launch' @{ bundle_id = $Launch } }
+        catch { "Installed, but could not open it: $($_.Exception.Message)" }
+    }
+}
 function Test-VphonedReady {
     try { return ((Invoke-VphonedHttp 'GET' '/v1/health' $null 8000 | ConvertFrom-Json).status -eq 'ok') } catch { return $false }
 }
@@ -86,6 +140,83 @@ function Sync-VphoneClock {
     Invoke-Vphoned 'time.clock' @{ time = $now }
 }
 
+function Show-VphoneApps($Owner) {
+    $rows = New-Object Collections.ArrayList
+    $arguments = @{}; $seen = @{}; $pagingNote = ''
+    for ($page = 0; $page -lt 10; $page++) {
+        $r = Invoke-Vphoned 'apps.list' $arguments 5000
+        $batch = $r
+        if ($null -ne $r) {
+            foreach ($key in @('apps', 'applications', 'items')) {
+                if ($r.PSObject.Properties[$key]) { $batch = $r.$key; break }
+            }
+        }
+        foreach ($app in @($batch)) {
+            if ($null -eq $app -or -not $app.bundle_id -or $seen.ContainsKey($app.bundle_id)) { continue }
+            $seen[$app.bundle_id] = $true
+            $path = [string]$app.bundle_path
+            if (-not $path) { $path = [string]$app.path }
+            $system = $path -cnotmatch '^/(private/)?var/containers/Bundle/Application/'
+            $app | Add-Member -NotePropertyName vphone_system -NotePropertyValue $system -Force
+            [void]$rows.Add($app)
+        }
+        $cursor = $r.next_cursor
+        if (-not $cursor) {
+            if ($r.truncated) { $pagingNote = 'The app list is incomplete: the daemon returned no next_cursor.' }
+            break
+        }
+        $arguments = @{ cursor = $cursor }
+        if ($page -eq 9) { $pagingNote = 'The app list is incomplete: stopped after 10 pages.' }
+    }
+    $sorted = @($rows | Sort-Object vphone_system, name, bundle_id)
+    $rows.Clear(); $rows.AddRange($sorted)
+    $d = New-Object Windows.Forms.Form
+    $d.Text = 'Apps'; $d.Size = New-Object Drawing.Size(520, 440); $d.StartPosition = 'CenterParent'
+    $list = New-Object Windows.Forms.ListBox
+    $list.Dock = 'Fill'; $list.DisplayMember = 'bundle_id'
+    $detail = New-Object Windows.Forms.TextBox
+    $detail.Dock = 'Bottom'; $detail.Height = 140; $detail.Multiline = $true; $detail.ReadOnly = $true; $detail.ScrollBars = 'Both'
+    $buttons = New-Object Windows.Forms.FlowLayoutPanel
+    $buttons.Dock = 'Bottom'; $buttons.Height = 40
+    $open = New-Object Windows.Forms.Button; $open.Text = 'Open'
+    $remove = New-Object Windows.Forms.Button; $remove.Text = 'Remove'
+    $showSystem = New-Object Windows.Forms.CheckBox
+    $showSystem.Text = 'Show system apps'; $showSystem.AutoSize = $true
+    $refresh = {
+        $list.Items.Clear()
+        foreach ($app in $rows) {
+            if ($showSystem.Checked -or -not $app.vphone_system) { [void]$list.Items.Add($app) }
+        }
+    }.GetNewClosure()
+    $showSystem.Add_CheckedChanged($refresh)
+    & $refresh
+    $detail.Text = if ($pagingNote) { $pagingNote } else { 'User-installed apps. Select an app for details.' }
+    if ($pagingNote) { $d.Text += ' (incomplete list)' }
+    $list.Add_SelectedIndexChanged({
+        $detail.Text = $list.SelectedItem | ConvertTo-Json -Depth 20
+    }.GetNewClosure())
+    $open.Add_Click({
+        if (-not $list.SelectedItem) { return }
+        try { [void](Invoke-Vphoned 'screen.unlock' @{} 5000) } catch {}
+        try { $detail.Text = Invoke-Vphoned 'apps.launch' @{ bundle_id = $list.SelectedItem.bundle_id } 5000 | ConvertTo-Json -Depth 20 }
+        catch { $detail.Text = $_.Exception.Message }
+    }.GetNewClosure())
+    $remove.Add_Click({
+        $app = $list.SelectedItem
+        if (-not $app) { return }
+        if ([Windows.Forms.MessageBox]::Show($d, "Remove $($app.bundle_id)?", 'Remove app', 'YesNo', 'Question') -ne 'Yes') { return }
+        try {
+            $result = Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $app.bundle_id; force = $true } 5000
+            $rows.Remove($app)
+            $list.Items.Remove($app)
+            $detail.Text = $result | ConvertTo-Json -Depth 20
+        } catch { $detail.Text = $_.Exception.Message }
+    }.GetNewClosure())
+    [void]$buttons.Controls.Add($open); [void]$buttons.Controls.Add($remove)
+    [void]$buttons.Controls.Add($showSystem)
+    $d.Controls.Add($list); $d.Controls.Add($detail); $d.Controls.Add($buttons)
+    try { [void]$d.ShowDialog($Owner) } finally { $d.Dispose() }
+}
 function Show-VphoneShell([switch]$Wait) {
     # One window for the phone: a menu bar on top, the iPhone picture in the middle, a status bar
     # below. The picture is QEMU's own window, with its frame taken off, owned by this one and
@@ -187,8 +318,71 @@ public struct RECT { public int L, T, R, B; }
     $run = {
         param($what, $done)
         if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
-        try { $r = & $what; $state.Text = if ($r -is [string]) { $r } else { $done } } catch { $state.Text = "Did not work: $_" }
+        try {
+            $r = & $what
+            if ($r -is [string]) { $state.Text = $r } elseif ($done) { $state.Text = $done }
+        } catch { $state.Text = "Did not work: $_" }
     }.GetNewClosure()
+    $st.install = $null
+    $installScript = $PSCommandPath; $installPort = $Port
+    $startInstall = {
+        param([string]$path)
+        if ($st.install) { $state.Text = 'Only one install at a time'; return }
+        if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+        $out = $null; $err = $null
+        try {
+            $full = (Get-Item -LiteralPath $path).FullName
+            if ([IO.Path]::GetExtension($full) -ine '.ipa') { throw 'expected an .ipa file' }
+            $out = [IO.Path]::GetTempFileName(); $err = [IO.Path]::GetTempFileName()
+            $installArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$installScript`"", '-Port', "$installPort", '-Install', "`"$full`"")
+            $process = Start-Process powershell -WindowStyle Hidden -ArgumentList $installArgs -RedirectStandardOutput $out -RedirectStandardError $err -PassThru
+            # Windows PowerShell only reports ExitCode later if the handle was taken while the process was alive.
+            [void]$process.Handle
+            $st.install = @{ process = $process; output = $out; error = $err; name = [IO.Path]::GetFileNameWithoutExtension($full) }
+            $state.Text = "Installing $([IO.Path]::GetFileName($full))..."
+        } catch {
+            $state.Text = "Install failed: $($_.Exception.Message)"
+            foreach ($temp in @($out, $err)) { if ($temp) { Remove-Item -LiteralPath $temp -ErrorAction SilentlyContinue } }
+        }
+    }.GetNewClosure()
+    $chooseInstall = {
+        if ($st.install) { $state.Text = 'Only one install at a time'; return }
+        $dialog = New-Object Windows.Forms.OpenFileDialog
+        $dialog.Filter = 'iOS apps (*.ipa)|*.ipa'; $dialog.Title = 'Install app'
+        $go = $startInstall
+        try { if ($dialog.ShowDialog($f) -eq 'OK') { & $go $dialog.FileName } }
+        finally { $dialog.Dispose() }
+    }.GetNewClosure()
+    $f.AllowDrop = $true; $view.AllowDrop = $true
+    $dragEnter = {
+        param($sender, $e)
+        $e.Effect = 'None'
+        if ($e.Data.GetDataPresent([Windows.Forms.DataFormats]::FileDrop)) {
+            $paths = @($e.Data.GetData([Windows.Forms.DataFormats]::FileDrop))
+            if ($paths.Count -eq 1 -and [IO.Path]::GetExtension($paths[0]) -ieq '.ipa') { $e.Effect = 'Copy' }
+        }
+    }
+    $dragDrop = {
+        param($sender, $e)
+        if ($e.Data.GetDataPresent([Windows.Forms.DataFormats]::FileDrop)) {
+            $paths = @($e.Data.GetData([Windows.Forms.DataFormats]::FileDrop))
+            if ($paths.Count -eq 1 -and [IO.Path]::GetExtension($paths[0]) -ieq '.ipa') { & $startInstall $paths[0] }
+        }
+    }.GetNewClosure()
+    $f.Add_DragEnter($dragEnter); $f.Add_DragDrop($dragDrop)
+    $view.Add_DragEnter($dragEnter); $view.Add_DragDrop($dragDrop)
+    $dropTimer = New-Object Windows.Forms.Timer
+    $dropTimer.Interval = 500
+    $dropTimer.Add_Tick({
+        if (-not $DropFile -or -not [IO.File]::Exists($DropFile)) { return }
+        try {
+            $path = [IO.File]::ReadAllText($DropFile, [Text.Encoding]::UTF8)
+            [IO.File]::Delete($DropFile)
+        } catch { return }
+        if ($path) { & $startInstall $path }
+    }.GetNewClosure())
+    if ($DropFile) { $dropTimer.Start() }
+    $f.Add_FormClosed({ $dropTimer.Stop(); $dropTimer.Dispose() }.GetNewClosure())
     $phoneItems = @()
     $item = {
         param($parent, $text, $keys, $action, $done)
@@ -203,6 +397,9 @@ public struct RECT { public int L, T, R, B; }
     }.GetNewClosure()
     $K = [Windows.Forms.Keys]
     $mPhone = New-Object Windows.Forms.ToolStripMenuItem; $mPhone.Text = '&Phone'
+    [void](& $item $mPhone '&Install app...' ($K::Control -bor $K::I) { & $chooseInstall }.GetNewClosure() $null)
+    [void](& $item $mPhone '&Apps...' $null { Show-VphoneApps $f }.GetNewClosure() 'Ready')
+    [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     [void](& $item $mPhone '&Home' ($K::Control -bor $K::H) {
         $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' }).state
         if ($locked) { [void](Invoke-Vphoned 'screen.unlock') } else { [void](Invoke-Vphoned 'input.button' @{ name = 'home' }) }
@@ -328,6 +525,22 @@ public struct RECT { public int L, T, R, B; }
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
         if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) { $st.closing = 'now'; $f.Close(); return }
+        if ($st.install -and $st.install.process.HasExited) {
+            $job = $st.install; $st.install = $null
+            try {
+                if ($job.process.ExitCode -eq 0) { $state.Text = "Installed $($job.name)" }
+                else {
+                    $reason = ([string](Get-Content -LiteralPath $job.output -Raw)).Trim()
+                    if (-not $reason) { $reason = ([string](Get-Content -LiteralPath $job.error -Raw)).Trim() }
+                    if (-not $reason) { $reason = 'installer exited without a result' }
+                    $state.Text = "Install failed: $reason"
+                }
+            } catch { $state.Text = "Install failed: $($_.Exception.Message)" }
+            finally {
+                $job.process.Dispose()
+                Remove-Item -LiteralPath $job.output, $job.error -ErrorAction SilentlyContinue
+            }
+        }
         if ($st.check -and $st.check.IsCompleted) { & $checkDone }
         if (-not $st.ready) {
             # A short timeout: this runs on the window's thread.
@@ -391,11 +604,16 @@ public struct RECT { public int L, T, R, B; }
     [Windows.Forms.Application]::Run($f)
 }
 
-if ($Attend -or $Bar) {
+if ($Install) {
+    try { Install-VphoneApp -Path $Install -Launch $Launch | ConvertTo-Json -Depth 20; exit 0 }
+    catch { $_.Exception.Message; exit 1 }
+}
+elseif ($Attend -or $Bar) {
     # No console here, so anything that goes wrong is written where it can be found.
     $log = Join-Path $env:TEMP 'vphone-shell.log'
     try { Show-VphoneShell -Wait:$Attend }
     catch { "$(Get-Date -Format s) $_`n$($_.ScriptStackTrace)" | Add-Content -LiteralPath $log; exit 1 }
+    finally { if ($DropFile) { Remove-Item -LiteralPath $DropFile -ErrorAction SilentlyContinue } }
 }
 elseif ($Button) { Invoke-Vphoned 'input.button' @{ name = $Button } | ConvertTo-Json -Compress }
 elseif ($Unlock) { Invoke-Vphoned 'screen.unlock' | ConvertTo-Json -Compress }
@@ -413,4 +631,4 @@ elseif ($Stop) {
     'iOS is shutting down...'
     if ($q.WaitForExit(90000)) { 'vphone stopped.' } else { 'Still running after 90 s; close it with: taskkill /IM qemu-system-aarch64.exe /F'; exit 1 }
 }
-else { Get-Content $PSCommandPath -TotalCount 11 | ForEach-Object { $_ -replace '^# ?', '' } }
+else { Get-Content $PSCommandPath -TotalCount 12 | ForEach-Object { $_ -replace '^# ?', '' } }

@@ -1,0 +1,165 @@
+# Benchmarks
+
+Intel Core i9-14900F (8 performance cores + 16 efficiency cores, 32 logical
+processors), NVIDIA graphics, iOS 27.0.1, and 8 guest CPUs by default.
+The 6- and 4-CPU runs below override that default.
+
+From the repository root in Windows PowerShell 5.1, start a fresh phone with
+frame statistics enabled, then benchmark it:
+
+```powershell
+$env:REIMS_VGPU_STATS = '1'
+app\vphone.cmd -VM <folder>
+python tools/bench.py --vm <folder> --label baseline --settle 360 --runs 3
+```
+
+Use launcher switch `-AllCores` to compare unrestricted host affinity, or `-Smp 6`
+or `-Smp 4` to compare guest CPU counts. Results are saved to
+`_work/bench/<label>.json`. The files of every run in this document are kept in
+[`docs/benchmarks/`](benchmarks/). The benchmark measures Home-screen idle CPU over 30 s,
+five app launches and relaunches after termination, and 10-second Settings scrolls.
+Use a fresh boot for first launches unused since boot; the affinity comparisons
+marked no reboot did not do this. `--runs N` repeats scrolling (default 1),
+reporting each run and the mean.
+
+The fixed benchmark samples the screen through QMP while a worker sends the launch
+RPC. It keeps the frame just before launch as a reference and reports `appeared`
+(more than 30% of sampled pixels differ from that reference), `settled` (last
+sample-to-sample change above 0.5% before 1.5 s without such a change), and `rpc`
+(control call return), in seconds from starting the call. It samples an 8-by-8
+pixel grid with a 12-level per-channel tolerance, targeting 20 samples/s, and caps
+screen observation at 45 s. A missing appearance or unconfirmed settling is -1.
+Small Home-screen animations such as the Clock hand do not count as appearance.
+Screen sampling itself costs CPU.
+
+Idle cores means host CPU time per wall-clock second (1 = one fully occupied logical
+processor). These saved runs are from December 5-6, 2026, on the one test machine.
+
+## Early launcher and service-profile runs
+
+In this table, scroll average and minimum are frames/s. App cells are settled
+seconds: first / again after termination.
+
+**Only in the early runs in this section, launch numbers include the control call's own delay: screen
+sampling began only after the RPC returned. This bug is now fixed in tools/bench.py.
+The recorded launch times are an upper bound and insensitive to changes; idle and
+scroll measurements are sound. Rerun launches before judging small differences.**
+
+| Label | Note | Idle cores | Scroll avg | Scroll min | Settings, s | Safari, s | Notes, s | Calendar, s | Maps, s |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| baseline-1 | 0.1.1 defaults, about 6 minutes after boot | 0.69 | 65.3 | 30.0 | 6.3 / 6.08 | 5.43 / 6.56 | 5.45 / 7.61 | 5.42 / 4.63 | 4.89 / 4.52 |
+| allcores-a | all 32 logical processors, no reboot | 0.6 | 64.0 | 9.0 | 4.97 / 5.24 | 11.86 / 4.86 | 5.5 / 5.58 | 4.64 / 4.5 | 9.87 / 4.66 |
+| pcores-a | pinned to 16 performance-core threads, no reboot | 0.84 | 72.0 | 70.0 | 4.62 / 4.61 | 7.34 / 6.07 | 5.89 / 6.21 | 4.73 / 4.67 | 5.33 / 4.79 |
+| allcores-b | all 32 logical processors, no reboot | 0.39 | 68.3 | 38.0 | 4.64 / 4.57 | 10.34 / 9.02 | 7.0 / 5.99 | 4.72 / 4.55 | 7.7 / 4.68 |
+| pcores-b | pinned to 16 performance-core threads, no reboot | 0.7 | 71.8 | 67.0 | 4.64 / 4.5 | 8.55 / 7.58 | 5.56 / 6.06 | 4.85 / 4.58 | 7.43 / 4.54 |
+| smp8-6m | 8 guest CPUs, 6 minutes after boot | 0.58 | 69.9 | 38.0 | 5.41 / 4.6 | 4.72 / 6.87 | 5.36 / 5.46 | 5.92 / 6.05 | 4.73 / 6.21 |
+| smp6-6m | 6 guest CPUs, 6 minutes after boot | 1.19 | 74.1 | 73.0 | 5.56 / 4.55 | 5.99 / 9.79 | 7.12 / 7.14 | 5.65 / 6.21 | 4.83 / 4.89 |
+| smp4-6m | 4 guest CPUs, 6 minutes after boot | 0.36 | 74.0 | 71.9 | 5.41 / 4.72 | 9.31 / 7.61 | 8.97 / 6.63 | 6.49 / 5.01 | 4.49 / 9.68 |
+| untrimmed-12m | default services, 12 minutes after boot | 0.58 | 73.9 | 71.0 | 6.17 / 4.74 | 5.66 / 8.62 | 5.71 / 6.87 | 5.83 / 6.04 | 4.47 / 4.36 |
+| trimmed-12m | trimmed services, Weather kept, second boot, 12 minutes after boot | 0.41 | 71.5 | 67.0 | 5.76 / 4.59 | 5.99 / 16.33 | 5.83 / 7.23 | 6.04 / 4.8 | 4.84 / 4.63 |
+
+Pinning QEMU to the 16 performance-core threads is adopted by default. In the
+paired affinity runs, scroll averages rose from 64.0-68.3 to 71.8-72.0 frames/s,
+and the slowest second rose from 9-38 to 67-70. Recorded launches show no clear
+improvement, subject to the caveat above. `-AllCores` disables pinning; non-hybrid
+CPUs, multiple processor groups, and detection failures keep the existing affinity.
+
+Reducing the guest to 6 or 4 CPUs is not adopted: no faster launches overall, and
+some slower. For example, Notes first launch was 5.36 s with 8 CPUs, 7.12 with 6,
+and 8.97 with 4. The default stays at 8; the launch caveat still applies.
+
+For trimmed services, run `python app/vphoned.py services trimmed`, reboot, and
+wait at least 12 minutes before benchmarking so background activity can settle.
+Generativeexperiencesd and Weather are kept by default; `--allow LABEL ...` keeps
+additional daemons, and `--no-weather` removes Weather from the default allow list.
+`python app/vphoned.py services none` restores disabled daemons at the next boot.
+
+Compared with `untrimmed-12m.json`, `trimmed-12m.json` used 0.41 rather than 0.58
+host cores at idle, a saving of 0.17 cores (about 29%). Scrolling was the same
+within noise: 71.5 versus 73.9 frames/s on average, with minima of 67 versus 71.
+The Weather widget and Safari still worked. The first boot after trimming answered
+in 43 s instead of about 60 s. The saved launch times have the caveat above.
+This is a modest idle saving; trimming is offered as the command
+`vphoned.py services trimmed` and is not applied automatically.
+
+## Normal and optimized builds
+
+These four runs use the fixed `tools/bench.py`: iOS 27.0.1, 8 guest CPUs, six minutes
+after a fresh boot, trimmed background services, QEMU pinned to performance cores.
+Timing starts at the launch control call, without the tap animation. `Appeared` is
+when more than 30% of the screen differs from the home screen; `settled` is the last
+visible change, using the sampling thresholds above. Sampling runs during the call,
+so the early runs' control-call delay caveat does not apply.
+
+Launch columns are means over Settings, Safari, Notes, Calendar and Maps, in seconds:
+appeared / settled. Scroll is frames/s. Source files are `docs/benchmarks/normal-a.json`,
+`opt-a.json`, `normal-b.json` and `opt-b.json`.
+
+| Build | First launch appeared / settled, s | Launch again appeared / settled, s | Idle cores | Scroll frames/s |
+|---|---:|---:|---:|---:|
+| Normal (asserts on, -O2), run a | 4.01 / 4.28 | 3.52 / 3.80 | 0.43 | 70 |
+| -O3, asserts off, run a | 4.05 / 4.64 | 3.24 / 3.61 | 0.40 | 75 |
+| Normal, run b | 4.25 / 4.83 | 3.53 / 3.82 | 0.63 | 72 |
+| -O3, asserts off, run b | 4.09 / 4.65 | 3.34 / 3.67 | 0.50 | 69 |
+
+Per-app appearance times in seconds, first / again (settling times are in the JSON):
+
+| App | Normal a | Optimized a | Normal b | Optimized b |
+|---|---:|---:|---:|---:|
+| Settings | 4.75 / 3.61 | 5.53 / 3.29 | 5.15 / 3.49 | 4.80 / 3.26 |
+| Safari | 3.57 / 3.47 | 3.33 / 3.28 | 3.62 / 3.60 | 3.50 / 3.34 |
+| Notes | 4.39 / 3.52 | 4.33 / 3.12 | 4.38 / 3.44 | 4.14 / 3.44 |
+| Calendar | 3.64 / 3.62 | 3.52 / 3.23 | 4.47 / 3.51 | 4.50 / 3.29 |
+| Maps | 3.68 / 3.40 | 3.55 / 3.29 | 3.64 / 3.63 | 3.53 / 3.35 |
+
+Repeat launches take about 3.3 rather than 3.5 s (about 7% faster); both pairs favor
+the optimized build. First launches and scrolling show no difference outside noise.
+The packaged build uses `experiments/F-native-build/build-opt.sh`, which configures
+a second build directory, `build-opt`, with `-O3 -DNDEBUG -DG_DISABLE_ASSERT`.
+Assertions are off, so use the normal build when chasing a bug.
+
+With this method, an app appears in about 3.5–5 s and scrolling in an open app runs
+at about 70 frames/s. The range is approximate: Settings reached 5.53 s.
+Earlier published figures used a different method: from a tap,
+early after boot, with default services and no pinning. The timings do not show a
+threefold speedup. It remains slow compared with a real phone and slower in the
+first minutes after boot. Idle on the home screen uses about 0.4–0.6 host cores
+with trimmed services, compared with 0.58–0.69 before.
+
+## Installing an app
+
+iSH 1.3.3 (4.6 MB), an open-source app, was uploaded and installed by script,
+started successfully, and showed its shell. Both `vphoned.py install APP.ipa
+--launch ID` and `vphone-ctl.ps1 -Install APP.ipa -Launch ID` worked on the phone.
+
+## Where the host CPU goes, by thread
+
+Taken with `tools/thread-cpu.ps1` on a QEMU built with the thread-name patch
+(part of `experiments/F-native-build/qemu-vphone-windows-build.patch`), trimmed services, QEMU pinned to
+the performance cores. Percent of one host core.
+
+| | Idle home screen | Opening Notes (8 s) | Scrolling (11 s) |
+|---|---|---|---|
+| All of QEMU | 72 | 308 | 163 |
+| The eight guest-CPU threads together | about 65 | about 290 | about 137 |
+| Busiest guest-CPU thread | 18 | 54 | 32 |
+| Graphics threads (reims-vgpu, metal2vulkan) | about 3 | about 7 | about 4 |
+| Unnamed threads (main loop among them) | 5 | 7 | 19, two thirds of it in the kernel |
+
+Graphics threads use under 5% of total host CPU; the table reports percentages of one core.
+Almost all QEMU CPU time goes to the guest-CPU threads, and none of them is ever fully busy.
+
+The guest's own view during an app launch (`vphoned.py top 8` while Calendar opens): the
+processes together used 2.4 of the 8 guest CPUs. The app itself used half of one CPU over the
+nine seconds, SpringBoard a quarter, backboardd a fifth. So the guest CPUs are idle most of the
+time because iOS has nothing to run on them: an app launch is a chain of steps that wait for
+each other, and it runs at the speed of one translated CPU. This agrees with upstream's
+finding.
+
+What follows from this:
+
+- More guest CPUs or more host cores will not make launches faster. Fewer guest CPUs did not
+  help either (see the early launcher and service-profile table).
+- Launch time can only come down by making one guest CPU faster (the translation engine, which
+  upstream works on) or by having iOS do less during a launch.
+- Scrolling and idle respond to host-side settings; launches do not.

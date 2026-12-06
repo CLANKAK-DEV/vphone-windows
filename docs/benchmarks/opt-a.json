@@ -1,0 +1,86 @@
+{
+ "label": "opt-a",
+ "note": "-O3 and asserts off, trimmed, pinned, 6 minutes after boot",
+ "time": "2026-12-06 02:16:04",
+ "apps": {
+  "com.apple.Preferences": {
+   "first": {
+    "rpc": 5.41,
+    "appeared": 5.53,
+    "settled": 5.68
+   },
+   "again": {
+    "rpc": 4.35,
+    "appeared": 3.29,
+    "settled": 3.63
+   }
+  },
+  "com.apple.mobilesafari": {
+   "first": {
+    "rpc": 4.6,
+    "appeared": 3.33,
+    "settled": 5.35
+   },
+   "again": {
+    "rpc": 4.35,
+    "appeared": 3.28,
+    "settled": 3.69
+   }
+  },
+  "com.apple.mobilenotes": {
+   "first": {
+    "rpc": 5.64,
+    "appeared": 4.33,
+    "settled": 4.52
+   },
+   "again": {
+    "rpc": 4.51,
+    "appeared": 3.12,
+    "settled": 3.47
+   }
+  },
+  "com.apple.mobilecal": {
+   "first": {
+    "rpc": 4.79,
+    "appeared": 3.52,
+    "settled": 3.92
+   },
+   "again": {
+    "rpc": 4.33,
+    "appeared": 3.23,
+    "settled": 3.63
+   }
+  },
+  "com.apple.Maps": {
+   "first": {
+    "rpc": 4.49,
+    "appeared": 3.55,
+    "settled": 3.73
+   },
+   "again": {
+    "rpc": 4.36,
+    "appeared": 3.29,
+    "settled": 3.63
+   }
+  }
+ },
+ "idle_cores": 0.4,
+ "launch_cores": 3.35,
+ "scroll_runs": [
+  {
+   "avg": 75.4,
+   "median": 76.0,
+   "min": 69.0,
+   "max": 81.0,
+   "seconds": 9
+  }
+ ],
+ "scroll": {
+  "avg": 75.4,
+  "median": 76.0,
+  "min": 69.0,
+  "max": 81.0,
+  "seconds": 9.0
+ },
+ "scroll_cores": 4.03
+}

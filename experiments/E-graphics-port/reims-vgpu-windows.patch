@@ -5474,6 +5474,18 @@ index d5ea7726a..bd2ab1751 100644
  reims-vgpu-vulkan.workspace = true
  sdl3-sys.workspace = true
  
+diff --git a/crates/reims-vgpu-window/features.md b/crates/reims-vgpu-window/features.md
+index 96a13e1da..673b51e2a 100644
+--- a/crates/reims-vgpu-window/features.md
++++ b/crates/reims-vgpu-window/features.md
+@@ -25,6 +25,7 @@ them; its `manual` checks are on a Linux host's guest boot.
+ | `resolution=2560x1600`, `resolution=2560x1600@200`, `resolution=host` | the guest's mode, and the density it is told (QEMU's apple-gfx property; 1920x1080 at 1× by default) |
+ | `REIMS_VGPU_WINDOW_IMPL=sdl` | macOS, built with the `macos-sdl` feature (on by default): SDL3's window in place of AppKit's ("On macOS through SDL3" below) |
+ | `REIMS_VGPU_WINDOW_CONTROL=<path>` | Linux: a control socket at that path, which turns the windows' images and shows a button bar beside them ("A control socket" under "On Linux"); unset, no socket, and the windows are as below |
++| `VPHONE_DROP_FILE=<path>` | Windows: a file dropped on the SDL3 window writes its UTF-8 path to this file through a temporary file and replacement rename; the vphone shell consumes it. `manual` |
+ 
+ Unset or unparsable values give the defaults below.
+ `test: env::unset_or_unparsable_values_are_the_defaults`,
 diff --git a/crates/reims-vgpu-window/src/lib.rs b/crates/reims-vgpu-window/src/lib.rs
 index a1403eb61..5eb93fcea 100644
 --- a/crates/reims-vgpu-window/src/lib.rs
@@ -5544,6 +5556,50 @@ index 65666b7cc..3392ce500 100644
  mod input;
  mod keymap;
  mod render;
+diff --git a/crates/reims-vgpu-window/src/native/linux/ui.rs b/crates/reims-vgpu-window/src/native/linux/ui.rs
+index e184c5f5a..327da3b83 100644
+--- a/crates/reims-vgpu-window/src/native/linux/ui.rs
++++ b/crates/reims-vgpu-window/src/native/linux/ui.rs
+@@ -185,6 +185,11 @@ fn start_video() -> bool {
+     // SAFETY: SDL's video runs.
+     let kind = unsafe { SDL_RegisterEvents(1) };
+     WAKE.store(kind, Ordering::Release);
++    #[cfg(windows)]
++    // SAFETY: SDL's video runs on this thread.
++    unsafe {
++        SDL_SetEventEnabled(SDL_EVENT_DROP_FILE.0, true);
++    }
+     // SAFETY: SDL's video runs; the driver's name is a string SDL keeps.
+     let driver = unsafe {
+         let name = SDL_GetCurrentVideoDriver();
+@@ -255,6 +260,27 @@ fn run_jobs() {
+ fn dispatch(event: &SDL_Event) {
+     // SAFETY: every event starts with its type.
+     let kind = unsafe { event.r#type };
++    #[cfg(windows)]
++    if kind == SDL_EVENT_DROP_FILE.0 {
++        // SAFETY: the event type selects `drop`; SDL3 owns its data until the next poll.
++        let data = unsafe { event.drop.data };
++        if !data.is_null() {
++            if let Some(path) = std::env::var_os("VPHONE_DROP_FILE").filter(|p| !p.is_empty()) {
++                // SAFETY: SDL supplies a NUL-terminated UTF-8 path for a file drop.
++                let bytes = unsafe { CStr::from_ptr(data) }.to_bytes();
++                let mut temp = path.clone();
++                temp.push(".tmp");
++                // On Windows rename replaces an existing destination with MoveFileExW.
++                if let Err(error) = std::fs::write(&temp, bytes)
++                    .and_then(|()| std::fs::rename(&temp, &path))
++                {
++                    let _ = std::fs::remove_file(&temp);
++                    log::warn!(target: "reims_vgpu_window", "file drop was not saved: {error}");
++                }
++            }
++        }
++        return;
++    }
+     if kind == WAKE.load(Ordering::Relaxed) {
+         return;
+     }
 diff --git a/crates/reims-vgpu/Cargo.toml b/crates/reims-vgpu/Cargo.toml
 index 20e3fd9d6..c59a743d3 100644
 --- a/crates/reims-vgpu/Cargo.toml
