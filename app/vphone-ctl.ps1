@@ -119,7 +119,12 @@ function Install-VphoneApp([string]$Path, [string]$Launch) {
     $url = '/v1/files/content?path=' + [Uri]::EscapeDataString($guest)
     [void](Invoke-VphonedHttp 'PUT' $url $null 120000 $full)
     Invoke-Vphoned 'apps.install' @{ path = $guest } 600000
-    if ($Launch) { Invoke-Vphoned 'apps.launch' @{ bundle_id = $Launch } }
+    if ($Launch) {
+        # iOS refuses to open an app while the phone is locked, and it locks itself when idle.
+        try { [void](Invoke-Vphoned 'screen.unlock' @{} 8000); Start-Sleep -Seconds 2 } catch {}
+        try { Invoke-Vphoned 'apps.launch' @{ bundle_id = $Launch } }
+        catch { "Installed, but could not open it: $($_.Exception.Message)" }
+    }
 }
 function Test-VphonedReady {
     try { return ((Invoke-VphonedHttp 'GET' '/v1/health' $null 8000 | ConvertFrom-Json).status -eq 'ok') } catch { return $false }
@@ -192,6 +197,7 @@ function Show-VphoneApps($Owner) {
     }.GetNewClosure())
     $open.Add_Click({
         if (-not $list.SelectedItem) { return }
+        try { [void](Invoke-Vphoned 'screen.unlock' @{} 5000) } catch {}
         try { $detail.Text = Invoke-Vphoned 'apps.launch' @{ bundle_id = $list.SelectedItem.bundle_id } 5000 | ConvertTo-Json -Depth 20 }
         catch { $detail.Text = $_.Exception.Message }
     }.GetNewClosure())

@@ -232,6 +232,10 @@ def main(a):
         out = rpc("apps.install", {"path": guest}, timeout=600)
         sys.stdout.buffer.write(json.dumps(out, indent=1, ensure_ascii=False).encode() + b"\n")
         if args.launch:
+            try:  # iOS refuses to open an app while locked, and it locks itself when idle
+                rpc("screen.unlock", {}); time.sleep(2)
+            except SystemExit:
+                pass
             out = rpc("apps.launch", {"bundle_id": args.launch})
         else:
             return 0
