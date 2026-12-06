@@ -87,7 +87,7 @@ try {
     # qemu-xhci, USB HID/hub, gfx-mmio and vsock devices request no other ROMs.
     # This is deliberately scoped to the launcher, not arbitrary -Extra devices.
     Copy-Item -LiteralPath (Join-Path $bios 'efi-virtio.rom') -Destination (Join-Path $Out 'share')
-    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-ctl.ps1', 'vphoned.py', 'vphone.ico', 'VERSION') {
+    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-make.ps1', 'vphone-ctl.ps1', 'vphoned.py', 'vphone.ico', 'VERSION') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $Out
     }
     Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination $Out
@@ -151,6 +151,9 @@ This is an early version. It works, and it is slow: opening an app for the
 first time takes 10-15 seconds.
 
 1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
+   Click "Make a phone folder..." on first start for unattended setup with a
+   live log and resume support. Needs WSL2, Ubuntu 25.04+ as the default distro
+   and noninteractive sudo permission. Or follow the manual steps below.
    The emulator runs a phone image that you make yourself from firmware Apple
    publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
    vphone-linux (https://github.com/YahiaAngelo/vphone-linux):

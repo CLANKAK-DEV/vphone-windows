@@ -109,7 +109,7 @@ The battery is set through QEMU's control socket, for example
 ### Install and first start
 
 There are two parts: the app, which is a normal installer, and a **phone folder** with iOS in
-it, which you make once yourself. The app does not ask for a firmware file and you never pick
+it, which you make once on your PC. The app does not ask for a firmware file and you never pick
 one by hand: the script that makes the phone folder downloads the right firmware from Apple.
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
@@ -125,6 +125,20 @@ and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uni
 **2. Make the phone folder (once, a few hours, mostly waiting).** This is done in WSL2 with
 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux), which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
+
+Open the app and click **Make a phone folder...** next to **Choose phone folder...**.
+After setting up WSL2 with Ubuntu 25.04 or later as the default distro, choose an empty Windows
+destination and click **Start**. The default is `%LOCALAPPDATA%\vphone-windows\phone`.
+Allow at least 100 GiB free in WSL and 70 GiB at the Windows destination, a few hours, and about
+13.5 GB of firmware downloads plus tools and sources. The dialog shows a live log; **Cancel**
+stops the build. Start again with the same destination to resume completed steps. When it
+finishes, the app selects and remembers the folder for you, so skip the manual copy below.
+The unattended setup needs noninteractive sudo in Ubuntu; if it is unavailable, the log tells
+you to run `sudo visudo` in Ubuntu to configure NOPASSWD for your Linux user temporarily.
+This grants administrative access without a password; remove the permission afterwards.
+Authenticating with `sudo -v` in another terminal is insufficient.
+
+Alternatively, use these manual steps:
 
 In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
 

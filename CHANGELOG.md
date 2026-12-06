@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 — unreleased
+
+- Make a phone folder from the first-start window with resumable WSL setup and a live log; show app upload progress and readable install failures in the status bar.
+
 ## 0.2.0 — 2026-12-06
 
 ### Added

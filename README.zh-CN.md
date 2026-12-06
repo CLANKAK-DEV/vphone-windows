@@ -86,6 +86,18 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 **2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
 
+打开程序，点击 **Choose phone folder...** 旁的 **Make a phone folder...**。
+先安装 WSL2，并将 Ubuntu 25.04 或更新版本设为默认发行版，再选择一个空的 Windows
+目录并点击 **Start**。默认目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
+WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB；耗时几个小时，
+固件下载约 13.5 GB，另外还要下载工具和源码。窗口会显示实时日志，**Cancel** 可以停止制作；
+再次选择相同目录并开始，会接着已完成的步骤继续。成功后程序自动选择并记住手机目录，
+无需再手动复制。无人值守制作需要 Ubuntu 中无需交互的 sudo 权限；如果缺少权限，
+日志会提示先在 Ubuntu 中运行 `sudo visudo`，为 Linux 用户临时配置 NOPASSWD。
+这会授予无需密码的管理员权限，制作完成后应移除。在另一个终端运行 `sudo -v` 并不足够。
+
+也可以使用以下手动步骤：
+
 在管理员 PowerShell 里安装 Ubuntu 25.04 或更新版本(24.04 太旧),然后重启:
 
 ```powershell

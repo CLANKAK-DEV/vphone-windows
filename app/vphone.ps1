@@ -18,6 +18,92 @@ function Show-Note([string]$Text, [string]$Icon = 'Information') {
     Add-Type -AssemblyName System.Windows.Forms
     [void][Windows.Forms.MessageBox]::Show($Text, 'vphone-windows', 'OK', $Icon)
 }
+function Show-MakePhone($Owner) {
+    $f = New-Object Windows.Forms.Form
+    $f.Text = 'Make a phone folder'; $f.StartPosition = 'CenterParent'
+    $f.ClientSize = New-Object Drawing.Size(660, 440); $f.AutoScaleMode = 'Dpi'
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10)
+    $intro = New-Object Windows.Forms.Label
+    $intro.SetBounds(12, 12, 636, 48)
+    $intro.Text = 'Needs WSL2 with Ubuntu 25.04+, 100 GiB free in WSL and 70 GiB at the destination. Takes a few hours; about 13.5 GB of firmware plus tools and sources.'
+    $destination = New-Object Windows.Forms.TextBox
+    $destination.SetBounds(12, 66, 530, 28); $destination.Text = Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'
+    $browse = New-Object Windows.Forms.Button; $browse.Text = 'Browse...'; $browse.SetBounds(550, 64, 98, 30)
+    $browse.Add_Click({
+        $picker = New-Object Windows.Forms.FolderBrowserDialog
+        try { if ($picker.ShowDialog($f) -eq 'OK') { $destination.Text = $picker.SelectedPath } }
+        finally { $picker.Dispose() }
+    })
+    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 104, 636, 42)
+    $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 150, 636, 230)
+    $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
+    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 394, 100, 32)
+    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 394, 100, 32)
+    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null }
+    $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
+    $start.Add_Click({
+        try {
+            $job.folder = [IO.Path]::GetFullPath($destination.Text)
+            $job.log = Join-Path $env:TEMP ('vphone-make-' + [guid]::NewGuid().ToString('N') + '.log')
+            $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$maker`"", '-Destination', ('"' + $job.folder.TrimEnd('\') + '"'), '-Log', "`"$($job.log)`"")
+            $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
+            [void]$job.process.Handle
+            $start.Enabled = $false; $browse.Enabled = $false; $destination.Enabled = $false
+            $progress.Text = 'Checking WSL prerequisites...'
+        } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
+    })
+    $stop = {
+        if ($job.process -and -not $job.process.HasExited) {
+            if (-not $job.cancel) {
+                $job.cancel = $true
+                Set-Content -LiteralPath ($job.log + '.cancel') -Value 'cancel' -Encoding ASCII
+                $progress.Text = 'Stopping the build process tree...'
+                $job.killer = [Diagnostics.Stopwatch]::StartNew()
+            }
+            return
+        }
+        $job.folder = $null; $f.Close()
+    }
+    $cancel.Add_Click($stop)
+    $f.Add_FormClosing({
+        param($sender, $e)
+        if ($job.process -and -not $job.process.HasExited) { $e.Cancel = $true; & $stop }
+    })
+    $timer = New-Object Windows.Forms.Timer; $timer.Interval = 500
+    $timer.Add_Tick({
+        if (-not $job.process) { return }
+        try {
+            if (Test-Path -LiteralPath $job.log) {
+                $lines = @(Get-Content -LiteralPath $job.log -Tail 120 -Encoding UTF8)
+                $tail.Text = $lines -join "`r`n"; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret()
+                $status = @($lines | Where-Object { $_ -match '^(STEP |PROGRESS |DONE |FAILED )' })
+                if ($status.Count -and -not $job.cancel) { $progress.Text = $status[-1] }
+            }
+            if ($job.cancel -and -not $job.process.HasExited -and $job.killer.Elapsed.TotalSeconds -gt 10) {
+                [void](Start-Process taskkill.exe -WindowStyle Hidden -ArgumentList @('/PID', $job.process.Id, '/T', '/F') -PassThru)
+                $job.killer.Restart()
+            }
+            if (-not $job.process.HasExited) { return }
+            $success = $job.process.ExitCode -eq 0 -and -not $job.cancel
+            $job.process.Dispose(); $job.process = $null
+            if ($success) {
+                foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
+                    if (-not (Test-Path -LiteralPath (Join-Path $job.folder $name) -PathType Leaf)) { $success = $false }
+                }
+            }
+            if ($success) { $f.DialogResult = 'OK'; $f.Close(); return }
+            $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
+            $job.folder = $null; $job.cancel = $false
+            $start.Enabled = $true; $browse.Enabled = $true; $destination.Enabled = $true
+        } catch { $progress.Text = $_.Exception.Message }
+    })
+    $f.Controls.AddRange(@($intro, $destination, $browse, $progress, $tail, $start, $cancel))
+    $timer.Start()
+    $f.Show(); $f.Hide()
+    try { if ($f.ShowDialog($Owner) -eq 'OK') { return $job.folder } }
+    finally { $timer.Stop(); $timer.Dispose(); $f.Dispose() }
+}
 # First start of the installed copy: say what a phone folder is, where to get one, and let the
 # user choose it. Returns the folder, or nothing if the user closed the window.
 function Show-FirstStart {
@@ -46,7 +132,7 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, the guide shows the steps (WSL2, three commands, a few hours of mostly waiting). You do not download the firmware by hand; the script does it.'
+    & $add 'If you do not have one yet, use Make a phone folder below (WSL2, a few hours, about 13.5 GB of firmware). The guide also has manual steps.'
     & $add 'Open the step-by-step guide' $false $guide
     & $add "Apple's firmware file this project is tested with (iPhone17,3, iOS 27.0.1, about 12 GB)" $false $ipsw
     $bar = New-Object Windows.Forms.FlowLayoutPanel
@@ -67,7 +153,12 @@ function Show-FirstStart {
         }
         $state.folder = $dlg.SelectedPath; $f.Close()
     })
-    $bar.Controls.AddRange(@($close, $pick))
+    $make = New-Object Windows.Forms.Button; $make.Text = 'Make a phone folder...'; $make.AutoSize = $true
+    $make.Add_Click({
+        $folder = Show-MakePhone $f
+        if ($folder) { $state.folder = $folder; $f.Close() }
+    })
+    $bar.Controls.AddRange(@($close, $make, $pick))
     $f.Controls.Add($p); $f.Controls.Add($bar); $f.AcceptButton = $pick
     # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
     $f.Show(); $f.Hide()
