@@ -14,7 +14,8 @@ Done:
 - Battery level from an emulated battery.
 - Weather and home-screen widgets with live data.
 - A control channel to the daemon inside iOS, with PowerShell and Python clients.
-- Frame rate measured properly: scrolling averages about 59 frames per second once iOS is idle.
+- Frame rate measured properly: warm scrolling reaches about 59 frames per second; everyday use
+  is much slower (cold app launches take 10–15 seconds).
 
 Left:
 
@@ -27,13 +28,12 @@ Left:
 - One self-contained folder: no MSYS2, copy it anywhere and run.
 - Sound output (a sound device in QEMU plus the audio plug-in inside iOS).
 - An icon and a shortcut; closing the window shuts iOS down cleanly.
-- After this version it makes sense to decide whether to make the repository public.
 
 ## 0.4.0 — smoother
 
-- Less waiting on QEMU's global lock. A profile shows the four active guest CPUs waiting for it
-  30–50% of the time while scrolling. Goal: raise the worst seconds from about 35 frames per
-  second to 45 or more.
+- Faster app launches and everyday responsiveness. Today a cold launch takes 10–15 seconds at
+  12–19 frames per second. Leads: time spent translating new code, first-use shader compiles,
+  and waiting on QEMU's global lock (30–50% of the active guest CPUs' time while scrolling).
 - A shorter slow period after boot, by turning off iOS background services a virtual phone does
   not need.
 - Fast start: keep the VM resident and paused instead of cold-booting.
@@ -52,4 +52,4 @@ Left:
 ## Order
 
 0.3 comes before 0.4 on purpose. Packaging and sound decide whether anyone else can use this;
-speed already averages 60 frames per second and does not block that.
+speed work is open-ended and should not hold that up.

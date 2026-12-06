@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vphone-windows — a virtual iPhone in a window on Windows</title>
+<meta name="description" content="Run full iOS 27 as a windowed app on x86-64 Windows: an emulated virtual iPhone on QEMU, rendered by the host GPU through Vulkan. Open source, early and slow.">
+<meta property="og:title" content="vphone-windows">
+<meta property="og:description" content="Full iOS 27 in a window on x86-64 Windows. Open source. Early, and not fast yet.">
+<meta property="og:image" content="https://atomsprout.github.io/vphone-windows/images/home-weather.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+  :root {
+    --desk: #008080; --face: #c0c0c0; --hi: #ffffff; --lo: #808080; --dk: #000000;
+    --title: #000080; --title2: #1084d0; --text: #000000; --link: #0000ee;
+  }
+  * { box-sizing: border-box; }
+  html { background: var(--desk); }
+  body {
+    margin: 0; padding: 18px 12px 64px; color: var(--text);
+    font: 13px/1.5 Tahoma, "MS Sans Serif", "Segoe UI", Verdana, sans-serif;
+  }
+  a { color: var(--link); }
+  .desk { max-width: 900px; margin: 0 auto; display: grid; gap: 18px; }
+  .win {
+    background: var(--face); padding: 3px;
+    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+    box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf, 2px 2px 0 rgba(0,0,0,.35);
+  }
+  .bar {
+    display: flex; align-items: center; gap: 6px; padding: 3px 4px 3px 6px; color: #fff;
+    font-weight: bold; letter-spacing: .2px;
+    background: linear-gradient(90deg, var(--title), var(--title2));
+  }
+  .bar .name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .bar i {
+    width: 16px; height: 14px; flex: none; background: var(--face); color: #000;
+    font: bold 10px/12px Tahoma, sans-serif; text-align: center; font-style: normal;
+    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+  }
+  .body { padding: 14px 16px 16px; }
+  .sunken {
+    background: #fff; padding: 12px 14px;
+    border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+  }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 10px; }
+  ul { margin: 0 0 10px; padding-left: 20px; }
+  li { margin-bottom: 3px; }
+  code { font: 12px/1.4 "Lucida Console", Consolas, monospace; background: #eee; padding: 0 3px; }
+  .hero { display: grid; grid-template-columns: 1fr 220px; gap: 18px; align-items: center; }
+  .hero img { width: 100%; display: block; border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .btn {
+    display: inline-block; min-width: 96px; padding: 5px 14px; text-align: center;
+    color: #000; text-decoration: none; background: var(--face);
+    border: 1px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi);
+    box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf;
+  }
+  .btn:active { border-color: var(--dk) var(--hi) var(--hi) var(--dk); box-shadow: inset 1px 1px 0 var(--lo); }
+  .btn:focus-visible { outline: 1px dotted #000; outline-offset: -5px; }
+  .btn.default { box-shadow: inset -1px -1px 0 var(--lo), inset 1px 1px 0 #dfdfdf, 0 0 0 1px #000; }
+  .note {
+    display: grid; grid-template-columns: 34px 1fr; gap: 12px; align-items: start;
+  }
+  .note .ico {
+    width: 32px; height: 32px; border-radius: 50%; background: #ffe100; border: 2px solid #000;
+    font: bold 22px/28px Georgia, serif; text-align: center;
+  }
+  .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .shots figure { margin: 0; }
+  .shots img {
+    width: 100%; display: block; background: #000;
+    border: 2px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo);
+  }
+  .shots figcaption { text-align: center; margin-top: 4px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 3px 8px 3px 0; vertical-align: top; }
+  td:first-child { white-space: nowrap; color: #333; }
+  .status { display: flex; gap: 3px; margin-top: 10px; }
+  .status span { flex: 1; padding: 2px 6px; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); }
+  .taskbar {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 34px; display: flex; gap: 6px;
+    align-items: center; padding: 3px 4px; background: var(--face); border-top: 2px solid var(--hi);
+    overflow: hidden;
+  }
+  .taskbar .btn { min-width: 0; padding: 4px 10px; white-space: nowrap; }
+  .taskbar .start { font-weight: bold; }
+  .taskbar .clock { margin-left: auto; padding: 4px 10px; border: 1px solid; border-color: var(--lo) var(--hi) var(--hi) var(--lo); white-space: nowrap; }
+  @media (max-width: 640px) {
+    .hero, .cols { grid-template-columns: 1fr; }
+    .hero img { max-width: 220px; margin: 0 auto; }
+    .taskbar .hide-s { display: none; }
+  }
+</style>
+</head>
+<body>
+<main class="desk">
+
+  <section class="win" id="top">
+    <div class="bar"><span class="name">vphone-windows</span><i>_</i><i>□</i><i>×</i></div>
+    <div class="body hero">
+      <div>
+        <h1>vphone-windows</h1>
+        <p><b>A full virtual iPhone in a window, on an ordinary x86-64 Windows PC.</b></p>
+        <p>It boots real iOS 27 on an emulated Apple virtual-research phone (a QEMU fork), and draws
+        the screen with your own graphics card through Vulkan. No Mac, no Hyper-V, no jailbroken
+        device. Open source.</p>
+        <div class="btns">
+          <a class="btn default" href="https://github.com/atomsprout/vphone-windows">Source on GitHub</a>
+          <a class="btn" href="https://github.com/atomsprout/vphone-windows#getting-it-running">How to build</a>
+          <a class="btn" href="#about">About</a>
+        </div>
+      </div>
+      <img src="images/home-weather.jpg" alt="The iOS 27 home screen running in a window on Windows, with a Weather widget and a full battery">
+    </div>
+  </section>
+
+  <section class="win">
+    <div class="bar"><span class="name">Read this first</span><i>×</i></div>
+    <div class="body note">
+      <div class="ico" aria-hidden="true">!</div>
+      <div>
+        <p><b>It works, and it is slow.</b> Every ARM instruction is translated to x86 on the fly.
+        Opening an app for the first time takes 10–15 seconds. Everyday use runs at roughly 16
+        frames per second; scrolling inside an app that is already open can reach about 60.</p>
+        <p>It has been tested on one machine, there is no installer, and you build it yourself.
+        Making it faster and easier to run is what the next versions are for.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="win" id="shots">
+    <div class="bar"><span class="name">Screenshots — iOS 27.0.1 on Windows 11</span><i>×</i></div>
+    <div class="body">
+      <div class="shots">
+        <figure><img loading="lazy" src="images/ios27-lockscreen-native-windows.png" alt="Lock screen"><figcaption>Lock screen</figcaption></figure>
+        <figure><img loading="lazy" src="images/home-weather.jpg" alt="Home screen with widgets"><figcaption>Home screen</figcaption></figure>
+        <figure><img loading="lazy" src="images/ios27-settings-native-windows.png" alt="Settings"><figcaption>Settings</figcaption></figure>
+        <figure><img loading="lazy" src="images/weather.jpg" alt="Weather with live data"><figcaption>Weather</figcaption></figure>
+        <figure><img loading="lazy" src="images/ios27-safari-apple-com.png" alt="Safari showing a web page"><figcaption>Safari</figcaption></figure>
+        <figure><img loading="lazy" src="images/video.jpg" alt="A video playing in Safari"><figcaption>Video</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <div class="cols">
+    <section class="win">
+      <div class="bar"><span class="name">What works</span><i>×</i></div>
+      <div class="body"><div class="sunken">
+        <ul>
+          <li>Boots to the home screen in about a minute</li>
+          <li>Mouse as touch, and the keyboard</li>
+          <li>Networking: Safari loads real pages</li>
+          <li>Settings, Weather, widgets, video</li>
+          <li>Battery level, clock sync, auto-unlock</li>
+          <li>Home, Lock, Volume and Screenshot buttons</li>
+          <li>Clean shutdown</li>
+          <li>Scripting: tap, type, screenshot, install apps</li>
+        </ul>
+      </div></div>
+    </section>
+    <section class="win">
+      <div class="bar"><span class="name">What does not, yet</span><i>×</i></div>
+      <div class="body"><div class="sunken">
+        <ul>
+          <li>Speed (see above)</li>
+          <li>Sound: device is there, not verified</li>
+          <li>Camera: opens, shows no picture</li>
+          <li>No installer or download; build from source</li>
+          <li>The phone image is still made in WSL2</li>
+          <li>Tested on NVIDIA only</li>
+        </ul>
+        <p><a href="https://github.com/atomsprout/vphone-windows/blob/main/docs/ROADMAP.md">Roadmap</a></p>
+      </div></div>
+    </section>
+  </div>
+
+  <section class="win">
+    <div class="bar"><span class="name">How it works</span><i>×</i></div>
+    <div class="body">
+      <table>
+        <tr><td>Machine</td><td>Apple's virtual research iPhone, emulated by the <code>qemu-vphone</code> fork with CPU translation (no hardware virtualization: the host is x86, the guest is ARM).</td></tr>
+        <tr><td>Graphics</td><td>iOS talks to a paravirtual GPU. Its Metal commands are replayed on the host and translated to Vulkan, so rendering is done by your real GPU.</td></tr>
+        <tr><td>Memory</td><td>Guest RAM is a shared Windows section, so the graphics side maps it without copying.</td></tr>
+        <tr><td>Control</td><td>A small bridge reaches the control daemon inside iOS for buttons, clock, screenshots and shutdown.</td></tr>
+        <tr><td>Built on</td><td><a href="https://github.com/Lakr233/vphone-cli">vphone-cli</a> and <a href="https://github.com/YahiaAngelo/vphone-linux">vphone-linux</a>, which did the hard part first on macOS and Linux. This project is the Windows host port and is not affiliated with them.</td></tr>
+      </table>
+      <div class="status"><span>Needs: Windows 10/11 x64, a Vulkan GPU, 16 GB RAM</span><span>Licence: MIT (forks keep theirs)</span></div>
+    </div>
+  </section>
+
+  <section class="win" id="about">
+    <div class="bar"><span class="name">About vphone-windows</span><i>×</i></div>
+    <div class="body">
+      <div class="sunken">
+        <p><b>vphone-windows</b><br>An AtomSprout project.</p>
+        <table>
+          <tr><td>Source</td><td><a href="https://github.com/atomsprout/vphone-windows">github.com/atomsprout/vphone-windows</a></td></tr>
+          <tr><td>Issues</td><td><a href="https://github.com/atomsprout/vphone-windows/issues">Report a problem or tell us what you tried</a></td></tr>
+          <tr><td>Website</td><td><a href="https://atomsprout.com">atomsprout.com</a></td></tr>
+          <tr><td>Email</td><td><a href="mailto:atomsprout@gmail.com">atomsprout@gmail.com</a></td></tr>
+          <!-- COMMUNITY-LINKS: Discord and Telegram rows go here once the invite links are confirmed. -->
+        </table>
+      </div>
+      <p style="margin:10px 0 0">iOS, iPhone, Safari and Metal are trademarks of Apple Inc. Windows is a
+      trademark of Microsoft. This project is not affiliated with or endorsed by either. It ships no
+      Apple software; the phone image is built by you from firmware Apple publishes.</p>
+      <div class="btns"><a class="btn default" href="#top">OK</a></div>
+    </div>
+  </section>
+
+</main>
+
+<nav class="taskbar" aria-label="Sections">
+  <a class="btn start" href="#top">Start</a>
+  <a class="btn hide-s" href="#shots">Screenshots</a>
+  <a class="btn hide-s" href="#about">About</a>
+  <a class="btn" href="https://github.com/atomsprout/vphone-windows">GitHub</a>
+  <span class="clock" id="clock">--:--</span>
+</nav>
+<script>
+  (function () {
+    var el = document.getElementById('clock');
+    function tick() {
+      var d = new Date();
+      el.textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    tick(); setInterval(tick, 30000);
+  })();
+</script>
+</body>
+</html>

@@ -11,7 +11,7 @@ rendered by the host GPU.
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
 </p>
 
-> **Status: 0.1.0, early proof of feasibility.** It boots and is usable on one machine. It is not
+> **Status: early proof of feasibility.** It boots and is usable on one machine. It is not
 > packaged, not fast, and has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
 
@@ -42,9 +42,10 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 - Battery level in the status bar, from an emulated battery that can be changed while running.
 - A small button bar: Home, Lock / Wake, Volume, Mute, Screenshot, Shut down.
 - Clean shutdown: `app\vphone.cmd -Stop` (about 20 seconds).
-- Scrolling Settings runs at about 59 frames per second on average once the phone has settled
-  after boot (median 60, dips to about 35). The GPU needs about 1 ms per frame; the limit is CPU
-  translation.
+- **Speed: usable, not smooth.** Opening an app for the first time takes 10–15 seconds at 12–19
+  frames per second. Everyday use averaged about 16 frames per second in a hands-on session.
+  Scrolling an app that is already open, on an otherwise idle phone, reaches about 59. The GPU
+  needs about 1 ms per frame; the limit is CPU translation.
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">
@@ -129,9 +130,9 @@ Near term:
 
 Performance:
 
-- Scrolling already averages about 60 frames per second when the phone is idle otherwise. What
-  remains is the dips and the slow minutes after boot. A profile shows the four active guest CPUs
-  waiting for QEMU's global lock 30–50% of the time; reducing that is the main lead.
+- App launch time and everyday responsiveness come first: cold launches take 10–15 seconds.
+  Warm scrolling already reaches about 60 frames per second. A profile shows the four active
+  guest CPUs waiting for QEMU's global lock 30–50% of the time; that is one lead.
 - Faster start: keep the VM resident and paused instead of cold-booting.
 
 Later:

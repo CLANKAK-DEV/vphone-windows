@@ -81,15 +81,25 @@ function Sync-VphoneClock {
 
 function Show-VphoneBar {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    # Work in real pixels, so the bar can be placed against the phone window on scaled displays;
+    # sizes below are multiplied by $k by hand.
+    Add-Type -Namespace VPhone -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+    [void][VPhone.Dpi]::SetProcessDPIAware()
     [Windows.Forms.Application]::EnableVisualStyles()
     $f = New-Object Windows.Forms.Form
-    $f.Text = 'vphone'; $f.FormBorderStyle = 'FixedToolWindow'; $f.TopMost = $true
+    $f.AutoScaleMode = 'None'
+    $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
+    $px = { param($v) [int][math]::Round($v * $k) }
+    # No frame and not always-on-top: the bar is docked to the phone window (see the dock timer).
+    $f.Text = 'vphone'; $f.FormBorderStyle = 'None'; $f.TopMost = $false
     $f.StartPosition = 'Manual'; $f.ShowInTaskbar = $false
-    $f.ClientSize = New-Object Drawing.Size(96, 300)
+    $f.BackColor = [Drawing.Color]::FromArgb(32, 32, 36)
+    $f.ClientSize = New-Object Drawing.Size((& $px 96), (& $px 268))
     $wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     $f.Location = New-Object Drawing.Point(($wa.Right - 140), ($wa.Top + 120))
     $status = New-Object Windows.Forms.Label
-    $status.SetBounds(4, 276, 88, 20); $status.Font = New-Object Drawing.Font('Segoe UI', 7.5)
+    $status.SetBounds((& $px 4), (& $px 246), (& $px 88), (& $px 18)); $status.Font = New-Object Drawing.Font('Segoe UI', 7.5)
+    $status.ForeColor = [Drawing.Color]::Gainsboro
     $f.Controls.Add($status)
     $run = {
         param($what)
@@ -99,7 +109,8 @@ function Show-VphoneBar {
     $add = {
         param($text, $action)
         $b = New-Object Windows.Forms.Button
-        $b.Text = $text; $b.SetBounds(6, $script:y, 84, 30); $b.Tag = $action
+        $b.Text = $text; $b.SetBounds((& $px 6), (& $px $script:y), (& $px 84), (& $px 30)); $b.Tag = $action
+        $b.Font = New-Object Drawing.Font('Segoe UI', 9); $b.UseVisualStyleBackColor = $true
         $b.Add_Click({ & $run $this.Tag }.GetNewClosure())
         $f.Controls.Add($b); $script:y += 34
     }
@@ -134,6 +145,44 @@ function Show-VphoneBar {
         if ($script:ticks % 20 -eq 0) { try { [void](Sync-VphoneClock) } catch {} }
     }.GetNewClosure())
     $t.Start()
+
+    # Dock: sit against the phone window's right edge (left edge when there is no room), follow
+    # it as it moves, hide with it, and stay just above it instead of above everything.
+    Add-Type -Namespace VPhone -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+[DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
+public struct RECT { public int L, T, R, B; }
+'@
+    $st = @{ phone = [IntPtr]::Zero; last = '' }
+    $dock = New-Object Windows.Forms.Timer
+    $dock.Interval = 50
+    $dock.Add_Tick({
+        if ($st.phone -eq [IntPtr]::Zero) {
+            $q = if ($QemuPid) { Get-Process -Id $QemuPid -ErrorAction SilentlyContinue }
+                 else { Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+            if (-not $q -or $q.MainWindowHandle -eq [IntPtr]::Zero) { return }
+            $st.phone = $q.MainWindowHandle
+            # Owned by the phone window: always directly above it, minimised and restored with it.
+            [void][VPhone.Win]::SetWindowLongPtr($f.Handle, -8, $st.phone)
+        }
+        $h = $st.phone
+        if (-not [VPhone.Win]::IsWindowVisible($h)) { $st.phone = [IntPtr]::Zero; return }
+        if ([VPhone.Win]::IsIconic($h)) { return }
+        $r = New-Object VPhone.Win+RECT
+        # The visible frame, without the invisible resize border GetWindowRect includes.
+        if ([VPhone.Win]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [void][VPhone.Win]::GetWindowRect($h, [ref]$r) }
+        $key = "$($r.L),$($r.T),$($r.R),$($r.B)"
+        if ($key -eq $st.last) { return }
+        $st.last = $key
+        $area = [Windows.Forms.Screen]::FromHandle($h).WorkingArea
+        $x = $r.R + 2
+        if ($x + $f.Width -gt $area.Right -and $r.L - $f.Width - 2 -ge $area.Left) { $x = $r.L - $f.Width - 2 }
+        $f.Location = New-Object Drawing.Point($x, ($r.T + (& $px 32)))
+    }.GetNewClosure())
+    $dock.Start()
     [Windows.Forms.Application]::Run($f)
 }
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Build the Windows graphics library, refresh the dist prefix, relink QEMU.
-export PATH=/d/msys64/clang64/bin:/usr/bin:$PATH:/c/Users/evere/.cargo/bin
+export PATH=/d/msys64/clang64/bin:/usr/bin:$PATH:$HOME/.cargo/bin
 export CARGO_TARGET_DIR=D:/github/vphone-windows/_work/vp/target
 export CARGO_HOME=D:/github/vphone-windows/_work/vp/target/cargo-home CARGO_NET_OFFLINE=true
 export CMAKE_GENERATOR=Ninja CC=D:/msys64/clang64/bin/clang.exe CXX=D:/msys64/clang64/bin/clang++.exe
