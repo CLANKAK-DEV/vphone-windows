@@ -7,7 +7,9 @@ Three goals, in this order:
 3. **Run common games.**
 
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
-tasks. Dates are not promised. Tick marks show what is done.
+tasks. The order follows what is feasible and what each step teaches about the next, so
+installing apps comes early: it is cheap, and the games work cannot start without it. Dates are
+not promised. Tick marks show what is done.
 
 ## Where it stands (0.1.1, 2026-12-05)
 
@@ -29,83 +31,133 @@ translating. One measured them waiting for QEMU's global lock 30–50 % of the t
 scrolling. The other found that during an app launch no guest CPU thread goes above about half
 of a host core. What they wait for has not been separated yet.
 
-## 0.2 — faster
+## What is realistic
 
-Goal: everyday use feels responsive, not just possible.
+| Goal | Outlook | What limits it |
+|---|---|---|
+| Speed | Clearly better is within reach; ten times faster on x86 is not | An app launch is a serial chain that runs at the single-thread speed of instruction translation |
+| Install apps | Mostly there already; the work is the interface | Only app files that are not encrypted |
+| Games | Light 2D games look possible; big 3D titles on x86 look unlikely | Where the games come from (App Store files are encrypted) and CPU speed |
 
-Done when, on the test machine: an app opens for the first time in 5 seconds or less, everyday
-use holds 30 frames per second or more, and the idle home screen uses less than half a host core.
+What is known about speed, from this machine and from vphone-linux's own measurements:
 
-Measure first:
+- While an app opens, only 2–3 of the 8 guest CPUs are busy. More host cores do not help.
+- In every guest process about half of the time is QEMU overhead (finding the next block of
+  translated code, refilling the software TLB), not iOS code.
+- vphone-linux has already done a lot of work on the translation engine (Settings scrolling
+  went from about 37 to over 60 frames per second there). What is left in that layer is
+  smaller and harder.
+- x86 has no hardware virtualization for an ARM guest. On ARM hosts vphone-linux runs the guest
+  natively under KVM, but with a patched Linux kernel for Apple-specific CPU features; whether
+  Windows on ARM can do the same is unknown and looks doubtful.
+
+So the honest expectation on x86 is: idle and scrolling get clearly better, and opening an app
+for the first time drops to roughly half of today's 10–15 seconds.
+
+## 0.2 — faster, and install apps
+
+Goal: use what is already known to make everyday use smoother, be able to measure it, and get
+`.ipa` installing working because it is cheap and the games work depends on it.
+
+Done when, on the test machine: the benchmark script exists and its table is in the repository;
+the idle home screen uses less than half a host core (today about 1.3); opening an app for the
+first time takes 8 seconds or less (today 10–15); and dragging an `.ipa` onto the window
+installs it.
+
+Measure:
 
 - [ ] A repeatable benchmark script: boot time, first and second launch of five built-in apps,
       scroll frame rate, idle CPU. One command, one table, kept in the repository.
+- [ ] Name QEMU's threads on Windows so profiles are readable.
 - [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
       to split their time into translated code, translation, lock waits and guest idle.
-- [ ] Name QEMU's threads on Windows so profiles are readable.
-- [ ] Count time waiting for the global lock per caller.
-- [ ] Guest side: which processes are busy during a launch and while idle (`vphoned.py top`).
 
-Then fix what the measurements show. Known leads:
+Settings vphone-linux already has that this port may not use yet (cheap, likely to help):
 
-- [ ] Global-lock waits: find the device or timer paths that take the lock most and move them
-      off it or make them hold it for less time.
-- [ ] Idle load: find what keeps guest CPUs 0 and 1 at 35 % or more on an idle home screen.
-- [ ] Slow minutes after boot: turn off iOS background services a virtual phone does not need.
-- [ ] First-use shader compiles: keep the translated shaders and Vulkan pipelines on disk between
-      runs.
-- [ ] Translation cache: check its size and how often it is flushed; try keeping translated
-      code across runs.
-- [ ] Guest CPU count and host placement: try fewer guest CPUs, and pinning them to performance
-      cores on hybrid Intel processors.
-- [ ] Fast start: keep the VM resident and paused, or resume from a snapshot, instead of
-      cold-booting.
-- [ ] Graphics path while scrolling: the main loop spends most of its time in the kernel; find
-      out in what.
+- [ ] Check which of vphone-linux's launcher and QEMU switches the Windows launcher sets, and
+      which it misses.
+- [ ] The trimmed background-service profile. Upstream it cut idle guest CPU to about a third.
+      Keep Weather working (`weatherd` allowed).
+- [ ] Reduce Motion and Reduce Transparency, set on first boot.
+- [ ] Keep more compiled pipeline variants (upstream uses 256 instead of 16).
+- [ ] A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
 
-## 0.3 — install apps
+Windows-specific:
 
-Goal: a person can take an `.ipa` file and run it.
+- [ ] Global-lock waits (measured at 30–50 % of guest CPU time while scrolling): find the paths
+      that take the lock most.
+- [ ] The main loop spends about two thirds of its time in the kernel while scrolling: find out
+      in what.
+- [ ] Pin guest CPU threads to performance cores on hybrid Intel processors; try fewer guest
+      CPUs.
+- [ ] Graphics-card power mode. Upstream, locking the GPU clocks on Linux cut guest GPU time to
+      a third; the Windows equivalent is untested.
 
-Done when: dragging an `.ipa` onto the window installs it and it starts, for at least five
-different apps that are not built in, and a compatibility list is published.
+Install apps (the daemon inside iOS already has `apps.install`, `apps.list`, `apps.uninstall`
+and file transfer; upstream's `install-ipa.py` uses them and signs the app inside the phone, no
+Apple ID needed):
 
-- [ ] Find out what installing needs on this image: which signatures the patched system accepts,
-      and whether the control daemon can install a package or a helper inside iOS is needed.
-- [ ] Copy files between Windows and the phone (needed to get the `.ipa` in).
+- [ ] Install one `.ipa` by script on this machine and note upload speed and failures.
 - [ ] Phone > Install app..., and drag a file onto the window.
 - [ ] Progress and a clear result in the status bar; say why when an install fails.
 - [ ] List installed apps, start one, remove one.
-- [ ] A compatibility list in the repository: app, version, installs, starts, usable, notes.
-- [ ] Script access to the same functions (PowerShell and Python clients).
+- [ ] Start a compatibility list in the repository: app, version, installs, starts, usable,
+      notes.
 
-Scope: this is for app files that are not encrypted, such as your own builds, open-source apps
-and developer builds. Apps downloaded from the App Store are encrypted with Apple's FairPlay
-and tied to an account. This project does not include a tool to remove that protection.
-Whether signing in to the App Store inside the virtual phone can work is an open question; it
-depends on activation and on the virtual secure enclave. See
+Scope: app files that are not encrypted, such as your own builds, open-source apps and
+developer builds. Files downloaded from the App Store are encrypted with Apple's FairPlay and
+tied to an account; they install but do not run. This project does not include a tool to
+remove that protection. An app that installs may still not work if it depends on push
+notifications, iCloud, purchase checks, the camera or location. See
 [research-legal-and-drm.md](research-legal-and-drm.md).
 
-## 0.4 — games
+## 0.3 — games: find out first
 
-Goal: common games install, start and are playable.
+Goal: know, from real attempts, which games can run and what stops the others, before
+promising anything.
 
-Done when: at least five games, including one 3D game, start and hold 30 frames per second in
-play on the test machine, and they are in the compatibility list.
+Done when: three to five games that are not encrypted (2D and 3D) have been installed and
+tried, each with a written result (starts or not, what fails first, frame rate), and the 0.4
+plan below has been rewritten from those results.
 
-- [ ] Pick the test set: a few 2D and 3D games that can be installed under the 0.3 scope.
-- [ ] Find what fails first in each: missing Metal features in the Metal-to-Vulkan translation,
-      crashes, or speed. Fix by frequency.
-- [ ] Frame rate under sustained 3D load: measure and work on the graphics command path.
-- [ ] Sound: fix the low volume; measure and reduce delay.
-- [ ] Multi-touch. The mouse gives one finger; add a second (for pinch and two-thumb controls).
+- [ ] Pick the test set.
+- [ ] Try each one; record what fails first: a missing Metal feature in the Metal-to-Vulkan
+      translation, a crash, a sign-in or integrity check, or speed.
+- [ ] Measure frame rate and guest CPU use in play.
+- [ ] Look into whether signing in to the App Store inside the virtual phone can work at all
+      (activation, virtual secure enclave). Upstream turns the App Store off by default. This
+      decides how many well-known games are reachable.
+- [ ] Sound: fix the low volume. Needed for any game.
+
+Speed work that makes the phone do less (also part of 0.3):
+
+- [ ] Keep the VM resident and paused, or resume from a snapshot, instead of cold-booting. This
+      removes the one-minute boot and the slow minutes after it.
+- [ ] Keep translated shaders and Vulkan pipelines on disk between runs. Today every shader is
+      compiled again on first use after each boot, 12–113 ms each.
+- [ ] Pre-start the apps a person used last.
+
+## 0.4 — games: make the reachable ones playable
+
+The task list depends on what 0.3 finds. What is certain to be needed:
+
+- [ ] Multi-touch. The mouse gives one finger; add a second (pinch, two-thumb controls).
 - [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
 - [ ] Game controller: pass a Windows controller to iOS.
 - [ ] Landscape: rotate the window with the game.
 - [ ] Motion sensors (tilt), fed from the keyboard or a controller.
+- [ ] Metal features the test games need and the translation lacks, by how often they come up.
+- [ ] Sound delay.
 
-The same account and encryption limits as in 0.3 apply; most well-known games are distributed
-only through the App Store.
+What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
+x86. Online games with account sign-in and integrity checks will likely refuse this
+environment.
+
+## Keeping up with upstream
+
+- [ ] Rebase onto newer `qemu-vphone`, reims-vgpu and metal2vulkan regularly; most gains in the
+      translation engine and the graphics stack will come from there.
+- [ ] Send the Windows build changes upstream so the forks stay small.
 
 ## Alongside: easier setup
 

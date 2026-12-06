@@ -232,19 +232,21 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 ## Roadmap
 
-The plan, with open tasks for each version, is in [docs/ROADMAP.md](docs/ROADMAP.md). The goals,
-in order:
+The plan, with what is realistic and the open tasks for each version, is in
+[docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed first, then installing apps, then games.
 
-1. **0.2, faster.** The most important one. Target: an app opens for the first time in 5 seconds
-   or less (today 10–15), everyday use at 30 frames per second or more (today about 16).
-   Profiles show the guest CPUs waiting much of the time; finding out for what comes first.
-2. **0.3, install apps.** Drag an `.ipa` onto the window to install it. This is for app files
-   that are not encrypted; App Store downloads are protected by FairPlay and are out of scope.
-3. **0.4, games.** Common games start and are playable: 3D speed, sound, multi-touch, key
-   mapping, controllers, landscape.
+- **0.2, faster, and install apps.** Use the settings and fixes that are already known, add a
+  benchmark, and make dragging an `.ipa` onto the window install it. Target: an idle phone uses
+  less than half a host core (today about 1.3) and an app opens for the first time in 8 seconds
+  or less (today 10–15). On x86 the phone can get clearly better but not ten times faster: an
+  app launch runs at the single-thread speed of instruction translation.
+- **0.3, games: find out first.** Try a handful of games and write down what stops each one,
+  before promising anything. Also keep the VM resident and keep compiled shaders between runs.
+- **0.4, games: make the reachable ones playable.** Multi-touch, key mapping, controllers,
+  landscape, missing graphics features.
 
-Alongside: making the phone image from inside the app, and testing on other machines and
-graphics cards.
+Installing is for app files that are not encrypted. App Store downloads are protected by
+FairPlay and this project does not remove that.
 
 ## Legal
 
