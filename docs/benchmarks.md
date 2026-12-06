@@ -15,7 +15,8 @@ python tools/bench.py --vm <folder> --label baseline --settle 360 --runs 3
 
 Use launcher switch `-AllCores` to compare unrestricted host affinity, or `-Smp 6`
 or `-Smp 4` to compare guest CPU counts. Results are saved to
-`_work/bench/<label>.json`. The benchmark measures Home-screen idle CPU over 30 s,
+`_work/bench/<label>.json`. The files of every run in this document are kept in
+[`docs/benchmarks/`](benchmarks/). The benchmark measures Home-screen idle CPU over 30 s,
 five app launches and relaunches after termination, and 10-second Settings scrolls.
 Use a fresh boot for first launches unused since boot; the affinity comparisons
 marked no reboot did not do this. `--runs N` repeats scrolling (default 1),
@@ -91,7 +92,7 @@ visible change, using the sampling thresholds above. Sampling runs during the ca
 so the early runs' control-call delay caveat does not apply.
 
 Launch columns are means over Settings, Safari, Notes, Calendar and Maps, in seconds:
-appeared / settled. Scroll is frames/s. Source files are `_work/bench/normal-a.json`,
+appeared / settled. Scroll is frames/s. Source files are `docs/benchmarks/normal-a.json`,
 `opt-a.json`, `normal-b.json` and `opt-b.json`.
 
 | Build | First launch appeared / settled, s | Launch again appeared / settled, s | Idle cores | Scroll frames/s |

@@ -1,0 +1,77 @@
+{
+ "label": "allcores-a",
+ "note": "all 32 logical processors, no reboot",
+ "time": "2026-12-05 23:52:00",
+ "apps": {
+  "com.apple.Preferences": {
+   "first": {
+    "rpc": 4.45,
+    "first": 4.47,
+    "settled": 4.97
+   },
+   "again": {
+    "rpc": 4.0,
+    "first": 4.02,
+    "settled": 5.24
+   }
+  },
+  "com.apple.mobilesafari": {
+   "first": {
+    "rpc": 5.51,
+    "first": 5.54,
+    "settled": 11.86
+   },
+   "again": {
+    "rpc": 4.19,
+    "first": 4.22,
+    "settled": 4.86
+   }
+  },
+  "com.apple.mobilenotes": {
+   "first": {
+    "rpc": 4.99,
+    "first": 5.02,
+    "settled": 5.5
+   },
+   "again": {
+    "rpc": 3.83,
+    "first": 3.86,
+    "settled": 5.58
+   }
+  },
+  "com.apple.mobilecal": {
+   "first": {
+    "rpc": 4.04,
+    "first": 4.06,
+    "settled": 4.64
+   },
+   "again": {
+    "rpc": 3.79,
+    "first": 3.81,
+    "settled": 4.5
+   }
+  },
+  "com.apple.Maps": {
+   "first": {
+    "rpc": 4.61,
+    "first": 4.63,
+    "settled": 9.87
+   },
+   "again": {
+    "rpc": 3.69,
+    "first": 3.72,
+    "settled": 4.66
+   }
+  }
+ },
+ "idle_cores": 0.6,
+ "launch_cores": 3.14,
+ "scroll": {
+  "avg": 64.0,
+  "median": 70.0,
+  "min": 9.0,
+  "max": 74.1,
+  "seconds": 9
+ },
+ "scroll_cores": 3.54
+}
