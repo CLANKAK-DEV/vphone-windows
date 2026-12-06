@@ -6,8 +6,9 @@
 #   vphone-ctl.ps1 -Stop             shut iOS down cleanly; QEMU exits by itself
 #   vphone-ctl.ps1 -Screenshot out.jpg
 #   vphone-ctl.ps1 -Rpc method -Params '{"k":"v"}'
-#   vphone-ctl.ps1 -Attend           wait for boot, sync the clock, unlock, show the button bar
-#   vphone-ctl.ps1 -Bar              show only the button bar
+#   vphone-ctl.ps1 -Attend           the phone's window: menu bar, picture, status bar; waits for
+#                                    boot, then syncs the clock and unlocks
+#   vphone-ctl.ps1 -Bar              the same window for a phone that is already running
 #
 # QEMU's virtio-vsock-user-pci listens on 127.0.0.1:<Port>; a connection starts
 # with "CONNECT 1339`n" and then carries plain HTTP to vphoned.
@@ -85,92 +86,255 @@ function Sync-VphoneClock {
     Invoke-Vphoned 'time.clock' @{ time = $now }
 }
 
-function Show-VphoneBar([switch]$Wait) {
+function Show-VphoneShell([switch]$Wait) {
+    # One window for the phone: a menu bar on top, the iPhone picture in the middle, a status bar
+    # below. The picture is QEMU's own window, with its frame taken off, owned by this one and
+    # kept exactly over the middle area; the graphics library scales the picture to whatever
+    # size that window has. It stays a window of its own (not a child) so that neither process
+    # ever waits on the other.
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-    # Work in real pixels, so the bar can be placed against the phone window on scaled displays;
-    # sizes below are multiplied by $k by hand.
-    Add-Type -Namespace VPhone -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
-    [void][VPhone.Dpi]::SetProcessDPIAware()
+    Add-Type -Namespace VPhone -Name Win -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+[DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+[DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
+[DllImport("user32.dll")] public static extern bool IsWindow(IntPtr h);
+[DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int hh, bool repaint);
+[DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
+[DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags);
+[DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
+[DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+public struct RECT { public int L, T, R, B; }
+'@
+    [void][VPhone.Win]::SetProcessDPIAware()
+    # Its own taskbar button and icon, not PowerShell's.
+    [void][VPhone.Win]::SetCurrentProcessExplicitAppUserModelID('AtomSprout.vphone-windows')
     [Windows.Forms.Application]::EnableVisualStyles()
+
+    # ready: iOS answers. unlock: unlock attempts left after boot. native: the picture's own size.
+    $st = @{ phone = [IntPtr]::Zero; ready = (-not $Wait); unlock = 0; native = @(860, 1864); closing = $false; pid = $QemuPid }
+
     $f = New-Object Windows.Forms.Form
-    $f.AutoScaleMode = 'None'
-    $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
-    $px = { param($v) [int][math]::Round($v * $k) }
-    # No frame and not always-on-top: the bar is docked to the phone window (see the dock timer).
-    $f.Text = 'vphone'; $f.FormBorderStyle = 'None'; $f.TopMost = $false
-    $f.StartPosition = 'Manual'; $f.ShowInTaskbar = $false
-    $f.BackColor = [Drawing.Color]::FromArgb(32, 32, 36)
-    $f.ClientSize = New-Object Drawing.Size((& $px 96), (& $px 268))
-    $wa = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
-    $f.Location = New-Object Drawing.Point(($wa.Right - 140), ($wa.Top + 120))
-    $status = New-Object Windows.Forms.Label
-    $status.SetBounds((& $px 4), (& $px 246), (& $px 88), (& $px 18)); $status.Font = New-Object Drawing.Font('Segoe UI', 7.5)
-    $status.ForeColor = [Drawing.Color]::Gainsboro
-    $f.Controls.Add($status)
-    # ready: iOS answers. unlock: unlock attempts left after boot. icons: kept alive for the window.
-    $st = @{ phone = [IntPtr]::Zero; last = ''; ready = (-not $Wait); unlock = 0; icons = @() }
+    $f.Text = 'vphone-windows'; $f.AutoScaleMode = 'None'; $f.StartPosition = 'Manual'
+    $f.BackColor = [Drawing.Color]::Black
     $icoPath = Join-Path $PSScriptRoot 'vphone.ico'
+    $icons = @()
     if (Test-Path -LiteralPath $icoPath) {
-        $st.icons = @((New-Object Drawing.Icon($icoPath, 256, 256)), (New-Object Drawing.Icon($icoPath, (& $px 16), (& $px 16))))
-        $f.Icon = $st.icons[0]
+        $icons = @((New-Object Drawing.Icon($icoPath, 256, 256)), (New-Object Drawing.Icon($icoPath, 32, 32)))
+        $f.Icon = $icons[1]
     }
+    # The bars do not follow the display's scaling by themselves, so their fonts are set in pixels.
+    $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
+    $font = New-Object Drawing.Font('Segoe UI', [single](12 * $k), [Drawing.FontStyle]::Regular, [Drawing.GraphicsUnit]::Pixel)
+
+    $menu = New-Object Windows.Forms.MenuStrip
+    $bar = New-Object Windows.Forms.StatusStrip
+    $bar.SizingGrip = $false; $bar.Font = $font; $menu.Font = $font
+    $bar.BackColor = [Drawing.SystemColors]::Control; $bar.ForeColor = [Drawing.SystemColors]::ControlText
+    $state = New-Object Windows.Forms.ToolStripStatusLabel
+    $state.Spring = $true; $state.TextAlign = 'MiddleLeft'
+    $zoom = New-Object Windows.Forms.ToolStripStatusLabel
+    $news = New-Object Windows.Forms.ToolStripStatusLabel
+    $news.IsLink = $true; $news.Visible = $false
+    $news.Add_Click({ Start-Process 'https://github.com/atomsprout/vphone-windows/releases/latest' })
+    [void]$bar.Items.Add($state); [void]$bar.Items.Add($news); [void]$bar.Items.Add($zoom)
+
+    # New-version check: one request to GitHub's public release list when the window opens (and
+    # when asked from the Help menu). It sends nothing but the request itself. The answer is
+    # picked up by the timer below, so a slow network never holds up the window.
+    $verFile = Join-Path $PSScriptRoot 'VERSION'
+    $version = if (Test-Path -LiteralPath $verFile) { (Get-Content -LiteralPath $verFile -Raw).Trim() } else { '' }
+    $st.check = $null; $st.asked = $false
+    $checkNow = {
+        param([bool]$asked)
+        if ($st.check) { return }
+        try {
+            [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+            $wc = New-Object Net.WebClient
+            $wc.Headers['User-Agent'] = 'vphone-windows'
+            $st.asked = $asked
+            $st.check = $wc.DownloadStringTaskAsync('https://api.github.com/repos/atomsprout/vphone-windows/releases/latest')
+        } catch { $st.check = $null }
+    }.GetNewClosure()
+    $checkDone = {
+        $task = $st.check; $st.check = $null
+        $latest = ''
+        if ($task.Status -eq 'RanToCompletion') {
+            try { $latest = ([string]($task.Result | ConvertFrom-Json).tag_name).TrimStart('v') } catch {}
+        }
+        $newer = $false
+        try { $newer = $latest -and $version -and ([version]$latest -gt [version]$version) } catch {}
+        if ($newer) { $news.Text = "Version $latest is available"; $news.Visible = $true }
+        if ($st.asked) {
+            $text = if ($newer) { "Version $latest is available. You have $version.`n`nOpen the download page?" }
+                    elseif ($latest) { "You have the latest version ($version)." }
+                    else { 'Could not reach GitHub to check.' }
+            if ($newer) {
+                if ([Windows.Forms.MessageBox]::Show($f, $text, 'vphone-windows', 'YesNo', 'Information') -eq 'Yes') {
+                    Start-Process 'https://github.com/atomsprout/vphone-windows/releases/latest'
+                }
+            } else { [void][Windows.Forms.MessageBox]::Show($f, $text, 'vphone-windows', 'OK', 'Information') }
+        }
+    }.GetNewClosure()
+    if ($version) { & $checkNow $false }
+    $view = New-Object Windows.Forms.Panel
+    $view.Dock = 'Fill'; $view.BackColor = [Drawing.Color]::Black
+    $f.Controls.Add($view); $f.Controls.Add($bar); $f.Controls.Add($menu)
+    $f.MainMenuStrip = $menu
+    $state.Text = if ($Wait) { 'iOS is starting (about a minute)' } else { 'Ready' }
+
+    # Run one action against iOS and say what happened in the status bar.
     $run = {
-        param($what)
-        try { & $what; $status.Text = '' } catch { $status.Text = 'not ready' }
-    }
-    $y = 6
-    $add = {
-        param($text, $action)
-        $b = New-Object Windows.Forms.Button
-        $b.Text = $text; $b.SetBounds((& $px 6), (& $px $script:y), (& $px 84), (& $px 30)); $b.Tag = $action
-        $b.Font = New-Object Drawing.Font('Segoe UI', 9); $b.UseVisualStyleBackColor = $true
-        $b.Add_Click({ & $run $this.Tag }.GetNewClosure())
-        $f.Controls.Add($b); $script:y += 34
-    }
-    $script:y = $y
-    & $add 'Home' {
+        param($what, $done)
+        if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+        try { $r = & $what; $state.Text = if ($r -is [string]) { $r } else { $done } } catch { $state.Text = "Did not work: $_" }
+    }.GetNewClosure()
+    $phoneItems = @()
+    $item = {
+        param($parent, $text, $keys, $action, $done)
+        $i = New-Object Windows.Forms.ToolStripMenuItem
+        $i.Text = $text; $i.Tag = @($action, $done)
+        if ($keys) { $i.ShortcutKeys = $keys }
+        # A closure keeps only the variables of the scope it is made in, so bring $run into this one.
+        $go = $run
+        $i.Add_Click({ & $go $this.Tag[0] $this.Tag[1] }.GetNewClosure())
+        [void]$parent.DropDownItems.Add($i)
+        return $i
+    }.GetNewClosure()
+    $K = [Windows.Forms.Keys]
+    $mPhone = New-Object Windows.Forms.ToolStripMenuItem; $mPhone.Text = '&Phone'
+    [void](& $item $mPhone '&Home' ($K::Control -bor $K::H) {
         $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' }).state
         if ($locked) { [void](Invoke-Vphoned 'screen.unlock') } else { [void](Invoke-Vphoned 'input.button' @{ name = 'home' }) }
-    }
-    & $add 'Lock / Wake' {
+    } 'Home')
+    [void](& $item $mPhone '&Lock / Wake' ($K::Control -bor $K::L) {
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
-    }
-    & $add 'Volume +' { [void](Invoke-Vphoned 'input.button' @{ name = 'volume-up' }) }
-    & $add 'Volume -' { [void](Invoke-Vphoned 'input.button' @{ name = 'volume-down' }) }
-    & $add 'Mute' { [void](Invoke-Vphoned 'input.button' @{ name = 'mute' }) }
-    & $add 'Screenshot' {
+    } 'Lock / Wake')
+    [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
+    [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) { & $vol 'volume-up' }.GetNewClosure() 'Volume up')
+    [void](& $item $mPhone 'Volume &down' ($K::Control -bor $K::Down) { & $vol 'volume-down' }.GetNewClosure() 'Volume down')
+    [void](& $item $mPhone '&Mute' ($K::Control -bor $K::M) { [void](Invoke-Vphoned 'input.button' @{ name = 'mute' }) } 'Mute switched')
+    [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    [void](& $item $mPhone '&Screenshot' ($K::Control -bor $K::S) {
         $dir = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'vphone'
         [void](New-Item -ItemType Directory -Force $dir)
-        Save-VphoneScreenshot (Join-Path $dir ("vphone-{0:yyyyMMdd-HHmmss}.jpg" -f (Get-Date)))
+        $file = Join-Path $dir ("vphone-{0:yyyyMMdd-HHmmss}.jpg" -f (Get-Date))
+        Save-VphoneScreenshot $file
+        "Saved $(Split-Path $file -Leaf) (Phone > Open screenshot folder)"
+    } 'Saved')
+    $shots = New-Object Windows.Forms.ToolStripMenuItem; $shots.Text = 'Open screenshot &folder'
+    $shots.Add_Click({
+        $dir = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'vphone'
+        [void](New-Item -ItemType Directory -Force $dir); Start-Process explorer.exe $dir
+    })
+    [void]$mPhone.DropDownItems.Add($shots)
+    [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    $quit = New-Object Windows.Forms.ToolStripMenuItem; $quit.Text = 'Shut &down'
+    $quit.Add_Click({ $f.Close() }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($quit)
+
+    # Size: the window's client area is the picture plus the two bars, at the picture's shape.
+    $chrome = { $menu.Height + $bar.Height }.GetNewClosure()
+    $setScale = {
+        param([double]$s)
+        $area = [Windows.Forms.Screen]::FromControl($f).WorkingArea
+        $frame = $f.Height - $f.ClientSize.Height
+        $most = ($area.Height - $frame - (& $chrome)) / [double]$st.native[1]
+        if ($s -le 0 -or $s -gt $most) { $s = $most }
+        $f.WindowState = 'Normal'
+        $f.ClientSize = New-Object Drawing.Size([int][math]::Round($st.native[0] * $s), ([int][math]::Round($st.native[1] * $s) + (& $chrome)))
+        if ($f.Bottom -gt $area.Bottom) { $f.Top = [math]::Max($area.Top, $area.Bottom - $f.Height) }
+        if ($f.Right -gt $area.Right) { $f.Left = [math]::Max($area.Left, $area.Right - $f.Width) }
+    }.GetNewClosure()
+    $mView = New-Object Windows.Forms.ToolStripMenuItem; $mView.Text = '&View'
+    foreach ($z in @(@('&Actual size', 1.0, ($K::Control -bor $K::D1)), @('&75%', 0.75, ($K::Control -bor $K::D2)),
+                     @('&50%', 0.5, ($K::Control -bor $K::D3)), @('&Fit to screen', 0.0, ($K::Control -bor $K::D0)))) {
+        $i = New-Object Windows.Forms.ToolStripMenuItem
+        $i.Text = $z[0]; $i.Tag = $z[1]; $i.ShortcutKeys = $z[2]
+        $i.Add_Click({ & $setScale ([double]$this.Tag) }.GetNewClosure())
+        [void]$mView.DropDownItems.Add($i)
     }
-    & $add 'Shut down' {
-        if ([Windows.Forms.MessageBox]::Show('Shut iOS down?', 'vphone', 'OKCancel') -eq 'OK') {
-            [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
+
+    $mHelp = New-Object Windows.Forms.ToolStripMenuItem; $mHelp.Text = '&Help'
+    foreach ($h in @(@('&Website', 'https://atomsprout.com/vphone-windows/'), @('&Discord', 'https://discord.gg/eGzEaP6TzR'),
+                     @('&Telegram', 'https://t.me/atomsprout'), @('Follow on &X', 'https://x.com/everettjf'), @('&Report a problem', 'https://github.com/atomsprout/vphone-windows/issues'))) {
+        $i = New-Object Windows.Forms.ToolStripMenuItem
+        $i.Text = $h[0]; $i.Tag = $h[1]
+        $i.Add_Click({ Start-Process $this.Tag })
+        [void]$mHelp.DropDownItems.Add($i)
+    }
+    [void]$mHelp.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    $upd = New-Object Windows.Forms.ToolStripMenuItem; $upd.Text = 'Check for &updates'
+    $upd.Add_Click({ & $checkNow $true }.GetNewClosure())
+    [void]$mHelp.DropDownItems.Add($upd)
+    $about = New-Object Windows.Forms.ToolStripMenuItem; $about.Text = '&About'
+    $about.Add_Click({
+        $v = if ($version) { "Version $version" } else { 'Development copy' }
+        [void][Windows.Forms.MessageBox]::Show($f, "vphone-windows`n$v`n`nA virtual iPhone in a window on Windows.`nAn AtomSprout project. It contains no Apple software.`n`nhttps://atomsprout.com/vphone-windows/", 'About vphone-windows', 'OK', 'Information')
+    }.GetNewClosure())
+    [void]$mHelp.DropDownItems.Add($about)
+    foreach ($m in $mPhone, $mView, $mHelp) {
+        [void]$menu.Items.Add($m); $m.DropDown.Font = $font
+        foreach ($i in $m.DropDownItems) { $i.Font = $font }
+    }
+
+    # Start at a size that leaves some of the screen free.
+    $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    $f.ClientSize = New-Object Drawing.Size(430, 1000)
+    $start = [math]::Min(1.0, ($area.Height * 0.86 - ($f.Height - $f.ClientSize.Height) - (& $chrome)) / 1864.0)
+    $f.ClientSize = New-Object Drawing.Size([int](860 * $start), ([int](1864 * $start) + (& $chrome)))
+    $f.Location = New-Object Drawing.Point(($area.Left + [int](($area.Width - $f.Width) / 2)), ($area.Top + [int](($area.Height - $f.Height) / 2)))
+
+    # 0x4014: no z-order change, no activation, and do not wait for the other process.
+    $place = {
+        if ($st.phone -ne [IntPtr]::Zero -and $f.WindowState -ne 'Minimized') {
+            $r = $view.RectangleToScreen($view.ClientRectangle)
+            [void][VPhone.Win]::SetWindowPos($st.phone, [IntPtr]::Zero, $r.X, $r.Y, $r.Width, $r.Height, 0x4014)
         }
-    }
-    if ($Wait) {
-        # Shown from the start so it can be found; the buttons come alive when iOS answers.
-        foreach ($c in $f.Controls) { if ($c -is [Windows.Forms.Button]) { $c.Enabled = $false } }
-        $status.Text = 'iOS is starting'
-    }
-    # Setting the clock can take iOS half a minute to answer, so it runs in its own process
-    # instead of holding up this window.
+        if ($view.ClientSize.Height -gt 0) { $zoom.Text = '{0:P0}' -f ($view.ClientSize.Height / [double]$st.native[1]) }
+    }.GetNewClosure()
+    $view.Add_Resize($place)
+    $f.Add_Move($place)
+    # After a drag, bring the width back to the picture's shape so there are no black bars.
+    $f.Add_ResizeEnd({
+        if ($f.WindowState -ne 'Normal' -or $view.ClientSize.Height -le 0) { return }
+        $w = [int][math]::Round($view.ClientSize.Height * $st.native[0] / [double]$st.native[1])
+        if ([math]::Abs($w - $view.ClientSize.Width) -gt 2) { $f.ClientSize = New-Object Drawing.Size($w, $f.ClientSize.Height) }
+    }.GetNewClosure())
+
+    # Closing the window turns the phone off properly, then the window goes when QEMU has gone.
+    $f.Add_FormClosing({
+        param($sender, $e)
+        $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue } else { $null }
+        if (-not $q -or $st.closing -eq 'now') { return }
+        $e.Cancel = $true
+        if ($st.closing) { return }
+        if ($st.ready) {
+            if ([Windows.Forms.MessageBox]::Show($f, 'Shut iOS down and close?', 'vphone-windows', 'OKCancel', 'Question') -ne 'OK') { return }
+            $st.closing = $true; $state.Text = 'iOS is shutting down'
+            try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) } catch { $state.Text = "Shut down did not work: $_"; $st.closing = $false }
+        } else {
+            if ([Windows.Forms.MessageBox]::Show($f, 'iOS has not finished starting. Stop it now?', 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
+            $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue; $f.Close()
+        }
+    }.GetNewClosure())
+
+    # Setting the clock runs in its own process, so a slow answer cannot hold up this window.
     $clockArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Port', "$Port", '-Clock')
     $clock = { Start-Process powershell -WindowStyle Hidden -ArgumentList $clockArgs }.GetNewClosure()
-    # Wait for iOS, keep the guest clock right, and close the bar when QEMU goes away.
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
-        if ($QemuPid -and -not (Get-Process -Id $QemuPid -ErrorAction SilentlyContinue)) { $f.Close(); return }
+        if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) { $st.closing = 'now'; $f.Close(); return }
+        if ($st.check -and $st.check.IsCompleted) { & $checkDone }
         if (-not $st.ready) {
             # A short timeout: this runs on the window's thread.
             try { $up = (Invoke-VphonedHttp 'GET' '/v1/health' $null 1200 | ConvertFrom-Json).status -eq 'ok' } catch { $up = $false }
             if (-not $up) { return }
             & $clock
-            $st.ready = $true; $st.unlock = 10
-            foreach ($c in $f.Controls) { $c.Enabled = $true }
-            $status.Text = ''
+            $st.ready = $true; $st.unlock = 10; $state.Text = 'Ready'
         }
         if ($st.unlock -gt 0) {
             $st.unlock--
@@ -181,56 +345,58 @@ function Show-VphoneBar([switch]$Wait) {
     }.GetNewClosure())
     $t.Start()
 
-    # Dock: sit against the phone window's right edge (left edge when there is no room), follow
-    # it as it moves, hide with it, and stay just above it instead of above everything.
-    Add-Type -Namespace VPhone -Name Win -MemberDefinition @'
-[DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
-[DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
-[DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-[DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
-[DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
-[DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int size);
-public struct RECT { public int L, T, R, B; }
-'@
-    $dock = New-Object Windows.Forms.Timer
-    $dock.Interval = 50
-    $dock.Add_Tick({
-        if ($st.phone -eq [IntPtr]::Zero) {
-            $q = if ($QemuPid) { Get-Process -Id $QemuPid -ErrorAction SilentlyContinue }
-                 else { Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue | Select-Object -First 1 }
-            if (-not $q -or $q.MainWindowHandle -eq [IntPtr]::Zero) { return }
-            $st.phone = $q.MainWindowHandle
-            # Owned by the phone window: always directly above it, minimised and restored with it.
-            [void][VPhone.Win]::SetWindowLongPtr($f.Handle, -8, $st.phone)
-            # Give the phone window (and so its taskbar button) our icon instead of QEMU's.
-            if ($st.icons.Count) {
-                [void][VPhone.Win]::SendMessage($st.phone, 0x80, [IntPtr]1, $st.icons[0].Handle)
-                [void][VPhone.Win]::SendMessage($st.phone, 0x80, [IntPtr]0, $st.icons[1].Handle)
-            }
+    # Take QEMU's window in as soon as it exists.
+    $adopt = New-Object Windows.Forms.Timer
+    $adopt.Interval = 100
+    $adopt.Add_Tick({
+        if ($st.phone -ne [IntPtr]::Zero) {
+            if (-not [VPhone.Win]::IsWindow($st.phone)) { $st.phone = [IntPtr]::Zero }
+            return
         }
-        $h = $st.phone
-        if (-not [VPhone.Win]::IsWindowVisible($h)) { $st.phone = [IntPtr]::Zero; return }
-        if ([VPhone.Win]::IsIconic($h)) { return }
+        $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
+             else { Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue | Select-Object -First 1 }
+        if (-not $q -or $q.MainWindowHandle -eq [IntPtr]::Zero) { return }
+        $st.pid = $q.Id
+        $h = $q.MainWindowHandle
         $r = New-Object VPhone.Win+RECT
-        # The visible frame, without the invisible resize border GetWindowRect includes.
-        if ([VPhone.Win]::DwmGetWindowAttribute($h, 9, [ref]$r, 16) -ne 0) { [void][VPhone.Win]::GetWindowRect($h, [ref]$r) }
-        $key = "$($r.L),$($r.T),$($r.R),$($r.B)"
-        if ($key -eq $st.last) { return }
-        $st.last = $key
-        $area = [Windows.Forms.Screen]::FromHandle($h).WorkingArea
-        $x = $r.R + 2
-        if ($x + $f.Width -gt $area.Right) {
-            # No room on the right: the left side, or inside the right edge when the window is that wide.
-            $x = if ($r.L - $f.Width - 2 -ge $area.Left) { $r.L - $f.Width - 2 } else { $r.R - $f.Width - (& $px 8) }
-        }
-        $f.Location = New-Object Drawing.Point($x, ($r.T + (& $px 32)))
+        if ([VPhone.Win]::GetClientRect($h, [ref]$r) -and $r.R -gt 100 -and $r.B -gt 100) { $st.native = @($r.R, $r.B) }
+        # Hidden while it changes, so the taskbar drops its button: off come the caption, frame,
+        # system menu and minimise / maximise boxes (0x00CF0000) and the taskbar style; on goes
+        # WS_POPUP; and this window becomes its owner, which keeps it directly above this one and
+        # minimises it with this one.
+        [void][VPhone.Win]::ShowWindowAsync($h, 0)
+        $style = [VPhone.Win]::GetWindowLongPtr($h, -16).ToInt64()
+        [void][VPhone.Win]::SetWindowLongPtr($h, -16, [IntPtr](($style -band (-bnot 0x00CF0000L)) -bor 0x80000000L))
+        $ex = [VPhone.Win]::GetWindowLongPtr($h, -20).ToInt64()
+        [void][VPhone.Win]::SetWindowLongPtr($h, -20, [IntPtr]($ex -band (-bnot 0x00040000L)))
+        [void][VPhone.Win]::SetWindowLongPtr($h, -8, $f.Handle)
+        $st.phone = $h
+        $r = $view.RectangleToScreen($view.ClientRectangle)
+        # 0x4074: as above, plus "the frame changed" and "show".
+        [void][VPhone.Win]::SetWindowPos($h, [IntPtr]::Zero, $r.X, $r.Y, $r.Width, $r.Height, 0x4074)
+        & $place
     }.GetNewClosure())
-    $dock.Start()
+    $adopt.Start()
+    # A mistake in a menu action shows in the status bar instead of a crash dialog.
+    [Windows.Forms.Application]::add_ThreadException({ param($sender, $e) $state.Text = "Error: $($e.Exception.Message)" }.GetNewClosure())
+    # This process is started hidden, and Windows applies "hidden" to the first show of a normal
+    # window. Let that first show be used up, then show the window for real.
+    $f.Show()
+    [void][VPhone.Win]::ShowWindowAsync($f.Handle, 5)
+    if ($icons.Count) {
+        [void][VPhone.Win]::SendMessage($f.Handle, 0x80, [IntPtr]1, $icons[0].Handle)
+        [void][VPhone.Win]::SendMessage($f.Handle, 0x80, [IntPtr]0, $icons[1].Handle)
+    }
+    $f.Activate()
     [Windows.Forms.Application]::Run($f)
 }
 
-if ($Attend) { Show-VphoneBar -Wait }
-elseif ($Bar) { Show-VphoneBar }
+if ($Attend -or $Bar) {
+    # No console here, so anything that goes wrong is written where it can be found.
+    $log = Join-Path $env:TEMP 'vphone-shell.log'
+    try { Show-VphoneShell -Wait:$Attend }
+    catch { "$(Get-Date -Format s) $_`n$($_.ScriptStackTrace)" | Add-Content -LiteralPath $log; exit 1 }
+}
 elseif ($Button) { Invoke-Vphoned 'input.button' @{ name = $Button } | ConvertTo-Json -Compress }
 elseif ($Unlock) { Invoke-Vphoned 'screen.unlock' | ConvertTo-Json -Compress }
 elseif ($Clock) { Sync-VphoneClock | ConvertTo-Json -Compress }

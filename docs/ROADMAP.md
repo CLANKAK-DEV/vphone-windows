@@ -1,18 +1,20 @@
 # Roadmap
 
-[简体中文](ROADMAP.zh-CN.md)
-
 Versions are ordered by what blocks people first: daily use, then handing it to someone else,
 then speed, then completeness. Dates are not promised.
 
-## 0.2.0 — usable day to day
+## 0.1.0 — usable day to day
 
 Released 2026-12-05.
 
 Done:
 
-- Clean shutdown (`vphone.cmd -Stop`), lock and wake, a button bar (Home, Lock / Wake, Volume,
-  Mute, Screenshot, Shut down).
+- One resizable window with an icon: a menu bar (Phone, View, Help), the iPhone picture scaled to
+  the window, and a status bar showing what iOS is doing, the result of each action and the zoom.
+- Home, Lock / Wake, Volume, Mute, Screenshot and Shut down from the Phone menu, with keyboard
+  shortcuts.
+- Clean shutdown: closing the window asks, then shuts iOS down; also `vphone.cmd -Stop`.
+- A check for a newer version when the window opens and from Help > Check for updates.
 - Battery level from an emulated battery.
 - Weather and home-screen widgets with live data.
 - A control channel to the daemon inside iOS, with PowerShell and Python clients.
@@ -22,18 +24,16 @@ Done:
 - Sound output through a virtio sound device. It is quiet.
 - A self-contained folder (no MSYS2, copy it anywhere and run) and an installer with Start-menu
   shortcuts. Neither contains the phone image.
-- The button bar attaches to the side of the phone window and follows it.
 
-## 0.3.0 — something you can hand to someone else
+## 0.2.0 — something you can hand to someone else
 
 - An easier way to make the phone image. Today it needs WSL2 and a few hours.
 - Sound volume.
-- An icon; closing the window shuts iOS down cleanly.
 - The launcher turns Location Services on and sets a location on first boot, so Weather works
   without manual steps.
 - Testing on other machines and GPUs. Everything so far ran on one machine.
 
-## 0.4.0 — smoother
+## 0.3.0 — smoother
 
 - Faster app launches and everyday responsiveness. Today a cold launch takes 10–15 seconds at
   12–19 frames per second. Leads: time spent translating new code, first-use shader compiles,
@@ -42,7 +42,7 @@ Done:
   not need.
 - Fast start: keep the VM resident and paused instead of cold-booting.
 
-## 0.5.0 — more complete
+## 0.4.0 — more complete
 
 - Camera fed from a picture, a video file or a webcam.
 - Microphone, shared clipboard, drag a file onto the window to install an app, window rotation.
@@ -55,5 +55,5 @@ Done:
 
 ## Order
 
-0.3 comes before 0.4 on purpose. Making the phone image and running on other machines decide
+0.2 comes before 0.3 on purpose. Making the phone image and running on other machines decide
 whether anyone else can use this; speed work is open-ended and should not hold that up.

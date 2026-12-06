@@ -112,9 +112,7 @@ if ($Vsock -gt 0 -and -not $NoBar) {
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
         '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id)
 }
-if ($Gui) {
-    Show-Note "iOS is booting. The iPhone window appears in about a minute, and the button bar a little after that.`n`nTo turn it off, use Shut down on the button bar."
-} else {
+if (-not $Gui) {
     "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
     "Stop it with: vphone.cmd -Stop"
 }

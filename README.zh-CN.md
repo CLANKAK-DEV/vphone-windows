@@ -12,7 +12,7 @@
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari 打开 apple.com">
 </p>
 
-> **状态:0.2.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.1.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -36,8 +36,13 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - 声音:iOS 通过 virtio 声卡出声。音量偏小,还没调。
 - 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
-- 一个小按钮栏:Home、锁屏/唤醒、音量、静音、截图、关机。它贴在手机窗口右侧(右侧放不下就贴左侧),并跟着窗口移动。
-- 正常关机:`app\vphone.cmd -Stop`(约 20 秒)。
+- 一个带图标的窗口:上面是菜单栏,中间是 iPhone 画面,下面是状态栏。
+  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Shut down(关机)。
+  - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
+  - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Check for updates(检查更新)、About。
+  - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)和当前缩放比例。
+- 新版本检查:窗口打开时会向 GitHub 的公开发布列表查询一次有没有新版本,有的话在状态栏里显示一个 "Version X is available" 链接。Help > Check for updates 可以随时再查一次。除了这一次请求,不发送任何别的东西。
+- 正常关机:关窗口时会先询问,然后正常关闭 iOS;Phone > Shut down 和 `app\vphone.cmd -Stop` 也一样(约 20 秒)。
 - **速度:能用,不流畅。** 第一次打开一个应用要 10–15 秒,期间 12–19 帧/秒。一次实际上手操作平均约 16 帧/秒。应用已经打开、手机空闲时滑动可到约 59 帧。显卡每帧只用约 1 毫秒,瓶颈在 CPU 指令翻译。
 
 <p>
@@ -46,7 +51,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
   <img src="docs/images/video.jpg" width="200" alt="Safari 里的视频">
 </p>
 
-测量数据和完整记录见 [reports/实验记录.md](reports/实验记录.md)。
+测量数据和完整记录见 [docs/experiment-log.md](docs/experiment-log.md)(英文)。
 
 ## 已知限制
 
@@ -56,6 +61,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - **新镜像里定位服务是关的。** 天气需要打开定位并设置一个位置(见 `app/vphoned.py location`),再点一次它弹出的授权。
 - **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做镜像仍然需要 WSL2 和几个小时。
 - **安装包只在一台机器上测过。**
+- **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
 - **没测长时间稳定性。**
 - 图形库里的 Windows 代码是新写的,只审过一部分。
 
@@ -63,7 +69,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 镜像里的 iOS 运行着一个控制守护进程(vphoned,来自 vphone-cli)。QEMU 把它暴露在本机的一个 TCP 端口上,有两个小客户端:
 
-- `app\vphone-ctl.ps1`(无依赖):`-Button home`、`-Unlock`、`-Clock`、`-Screenshot f.jpg`、`-Stop`、`-Rpc <方法> -Params '<json>'`。
+- `app\vphone-ctl.ps1`(无依赖):`-Button home`、`-Unlock`、`-Clock`、`-Screenshot f.jpg`、`-Stop`、`-Rpc <方法> -Params '<json>'`。`-Attend` 和 `-Bar` 打开手机的窗口(菜单栏、画面、状态栏),启动器用的就是它们。
 - `app/vphoned.py`(Python):以上功能,另有 `location <纬度> <经度>`、`top`(iOS 里最忙的进程)、`methods`(守护进程支持的全部方法)。
 
 电池通过 QEMU 的控制接口设置,例如 `qom-set /machine/battery charge 80`、`qom-set /machine/battery connected false`。
@@ -72,7 +78,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ### 安装
 
-1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。
+1. **下载。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。里面是模拟器(QEMU 构建、它的 DLL 和启动器),不含 iOS。运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。
 2. **虚拟机镜像。** 按下面[从源码构建](#从源码构建)的第 4 步做一个。这一步仍然需要 WSL2。
 3. **运行。** 从开始菜单启动 "vphone-windows"。第一次会弹出对话框让你选虚拟机目录,选过之后会记住;要换目录用 "Choose VM folder"。也可以在安装目录里运行 `vphone.cmd -VM <目录>`。
 
@@ -88,7 +94,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 4. **虚拟机镜像。** 在 WSL2(Ubuntu 25.04 或更新)里跑 vphone-linux 的 `setup.sh` 和 `create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2`。它会从 Apple 下载固件,整个过程要几个小时。做好后把目录拷到 Windows。
 5. **运行。** `app\vphone.cmd -VM <目录>`。
 
-要打包的话:`app\package.ps1` 生成一个独立的便携目录,`installer\build.ps1 -Version <版本>` 再用它构建安装包(NSIS 脚本是 `installer/vphone-windows.nsi`)。
+要打包的话:`app\package.ps1` 生成一个独立的便携目录,`installer\build.ps1` 再用它构建安装包(NSIS 脚本是 `installer/vphone-windows.nsi`)。版本号默认取自文件 `app/VERSION`,也可以用 `-Version <版本>` 指定。
 
 要求:显卡和驱动支持 Vulkan 和 `VK_EXT_external_memory_host` 扩展(只在 NVIDIA 上测过),内存 16 GB 以上,磁盘约 40 GB。
 
@@ -103,18 +109,18 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 | `experiments/F-native-build` | QEMU 补丁和构建脚本 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
 | `experiments/H-native-boot` | 启动脚本和 QMP 辅助脚本(点按、滑动、截图、帧率) |
-| `reports/` | 方案、调研和实验记录 |
-| `docs/` | 许可证说明、图片 |
+| `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
+| `docs/research-*.md` | 调研笔记和早期方案(英文) |
+| `docs/` | 路线图、许可证说明、图片、项目网站;索引见 [docs/README.md](docs/README.md) |
 
 ## 路线图
 
-按版本的规划见 [docs/ROADMAP.zh-CN.md](docs/ROADMAP.zh-CN.md)。概要:
+按版本的规划见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。概要:
 
 近期:
 
 - 更省事的做手机镜像的办法(现在要 WSL2 和几个小时)。
 - 声音音量。
-- 图标;关窗口时正常关机。
 - 相机:用文件或摄像头给它送画面。
 
 性能:

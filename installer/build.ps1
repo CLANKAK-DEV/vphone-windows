@@ -4,7 +4,7 @@
 #   dist\<name>-<version>-source.tar.gz            source of QEMU and the two graphics libraries
 # Example: powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1 -Version 0.2.0
 param(
-    [Parameter(Mandatory)][string]$Version,
+    [string]$Version,   # default: the contents of app/VERSION
     [string]$Makensis = 'C:\Program Files (x86)\NSIS\makensis.exe',
     [string]$Fork, [string]$Graphics
 )
@@ -13,6 +13,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $repo = Split-Path $here -Parent
 if (-not $Fork) { $Fork = Join-Path $repo '_work/qemu-vphone' }
 if (-not $Graphics) { $Graphics = Join-Path $repo '_work/vp' }
+if (-not $Version) { $Version = (Get-Content -LiteralPath (Join-Path $repo 'app/VERSION') -Raw).Trim() }
 $dist = Join-Path $repo 'dist'
 $pkg = Join-Path $dist "vphone-windows-$Version"
 $setup = Join-Path $dist "vphone-windows-$Version-setup.exe"
@@ -21,6 +22,8 @@ if (Test-Path -LiteralPath $pkg) { throw "Already exists: $pkg. Remove it or pic
 
 & (Join-Path $repo 'app\package.ps1') -Out $pkg
 if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\qemu-system-aarch64.exe'))) { throw 'Packaging failed.' }
+# The packaged copy carries the version it was built as: the app's new-version check reads it.
+Set-Content -LiteralPath (Join-Path $pkg 'VERSION') -Value $Version -Encoding ASCII
 
 # The source the packaged executable was built from: the QEMU fork's working tree and the two
 # graphics libraries linked into it, without build output: tracked files as they are on disk.

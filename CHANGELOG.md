@@ -1,75 +1,14 @@
 # Changelog
 
-## 0.2.1 — 2026-12-05
-
-### Added
-
-- An icon (`app/vphone.ico`, drawn by `installer/make-icon.ps1`) for the installer, the Start-menu
-  shortcuts and the phone window with its taskbar button.
-
-### Changed
-
-- The button bar appears as soon as the phone window does, with its buttons disabled and
-  "iOS is starting" shown until iOS answers. Before, it appeared only after boot.
-- When the phone window leaves no room on either side, the bar sits inside its right edge
-  instead of off screen.
-
-### Fixed
-
-- Every button on the bar froze it for about 30 seconds. The PowerShell client waited for the
-  connection to close instead of stopping at the end of the reply. Calls now return in under a
-  second.
-
-## 0.2.0 — 2026-12-05
-
-### Added
-
-- A virtio sound device on the machine; iOS plays sound through it. Machine options `sound=off`
-  and `audiodev=<id>`.
-- `app/package.ps1`: makes a self-contained portable folder (the QEMU build, its DLLs and the
-  launcher) that runs without MSYS2.
-- A Windows installer, `vphone-windows-<version>-setup.exe`, built by `installer/build.ps1` from
-  the NSIS script `installer/vphone-windows.nsi`. It installs per user without administrator
-  rights to `%LOCALAPPDATA%\Programs\vphone-windows` and adds Start-menu shortcuts. It contains
-  the emulator, not iOS; the VM image is still made in WSL2.
-- Launcher switches `-Gui` and `-ChooseVM`. The chosen VM folder is remembered in
-  `%APPDATA%\vphone-windows\vm-folder.txt`.
-- The button bar attaches to the side of the phone window (right, or left if there is no room)
-  and follows it, instead of floating above all windows. It is DPI-aware.
-- The project site, <https://atomsprout.com/vphone-windows/>.
-
-- QEMU device `virtio-vsock-user-pci`: relays a local TCP port to guest vsock ports, so the
-  control daemon inside iOS (vphoned) is reachable on Windows.
-- QEMU device for the Apple virtual-platform power source (PCI 106b:1a07). iOS now shows a
-  battery level; charge and connection can be changed at run time (`/machine/battery`).
-- `app/vphone-ctl.ps1` and `app/vphoned.py`: buttons, unlock, clock sync, screenshot, location,
-  process list, shutdown.
-- The launcher waits for iOS, sets the clock, unlocks, and shows a button bar (Home, Lock / Wake,
-  Volume, Mute, Screenshot, Shut down). `vphone.cmd -Stop` shuts iOS down cleanly.
-- Benchmark and profiling helpers under `experiments/H-native-boot` (`bench.sh`, `abtest.sh`,
-  `sampler.py`, `stacks2.py`).
-
-### Verified
-
-- Clean shutdown in about 20 seconds; lock and wake; volume buttons.
-- Weather app and widget with live data (after turning Location Services on and setting a
-  location); Calendar widget; video playback in Safari; Camera opens (no picture).
-- Sound heard by a person. It is quiet; the volume is not tuned yet.
-- Mouse input on the phone window, verified by a person.
-- Scrolling Settings averages about 59 frames per second once the phone is idle after boot,
-  measured with the graphics library's own frame counter. The earlier "about 20" figure was the
-  ceiling of the screenshot-based method, not the real rate.
-
-### Fixed
-
-- A per-exception `getenv` call in the CPU emulation is now looked up once.
-
 ## 0.1.0 — 2026-12-05
 
-First version that runs. iOS 27.0.1 boots to the home screen on native x86-64 Windows with GPU
-rendering. Source and patches only; no binaries.
+First release. iOS 27.0.1 boots to the home screen on native x86-64 Windows with GPU rendering,
+in one window with a menu bar and a status bar. There is an installer for the emulator; the phone
+image is still made by the user.
 
 ### Added
+
+Emulator and graphics:
 
 - Native Windows build of the `qemu-vphone` fork (patch against `be35519`):
   - Linux-only code paths made portable.
@@ -79,21 +18,68 @@ rendering. Source and patches only; no binaries.
 - Windows host support for the reims-vgpu and metal2vulkan forks (patches): memory views over the
   guest RAM section, Win32 Vulkan surface, threads, clocks. Builds for
   `x86_64-pc-windows-gnullvm`.
-- Launcher `app/vphone.cmd` / `app/vphone.ps1`.
+- QEMU device `virtio-vsock-user-pci`: relays a local TCP port to guest vsock ports, so the
+  control daemon inside iOS (vphoned) is reachable on Windows.
+- QEMU device for the Apple virtual-platform power source (PCI 106b:1a07). iOS shows a battery
+  level; charge and connection can be changed at run time (`/machine/battery`).
+- A virtio sound device on the machine; iOS plays sound through it. Machine options `sound=off`
+  and `audiodev=<id>`.
+
+The phone window:
+
+- One window: a menu bar on top, the iPhone picture, and a status bar at the bottom. It appears
+  as soon as the phone starts.
+- Phone menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down (Ctrl+Down),
+  Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Shut down.
+- View menu: Actual size, 75%, 50%, Fit to screen. The window can be resized and the picture
+  scales with it. It opens at a size that leaves part of the screen free.
+- Help menu: Website, Discord, Telegram, Report a problem, Check for updates, About.
+- The status bar shows what iOS is doing ("iOS is starting", "Ready"), the result of an action
+  (the volume level, the path of a saved screenshot) and the current zoom.
+- Closing the window asks, then shuts iOS down cleanly.
+- New-version check: when the window opens it asks GitHub's public release list once whether a
+  newer version exists and, if so, shows "Version X is available" as a link in the status bar.
+  Help > Check for updates does the same on demand. Nothing is sent except that request.
+- An icon (`app/vphone.ico`, drawn by `installer/make-icon.ps1`) for the window, the taskbar, the
+  shortcuts and the installer.
+
+Launcher, tools and packaging:
+
+- Launcher `app/vphone.cmd` / `app/vphone.ps1`. It waits for iOS, sets the clock and unlocks.
+  `vphone.cmd -Stop` shuts iOS down cleanly. Switches `-Gui` and `-ChooseVM`; the chosen VM
+  folder is remembered in `%APPDATA%\vphone-windows\vm-folder.txt`.
+- `app/vphone-ctl.ps1` and `app/vphoned.py`: buttons, unlock, clock sync, screenshot, location,
+  process list, shutdown. `vphone-ctl.ps1 -Attend` / `-Bar` opens the phone window.
+- `app/package.ps1`: makes a self-contained portable folder (the QEMU build, its DLLs and the
+  launcher) that runs without MSYS2.
+- A Windows installer, `vphone-windows-<version>-setup.exe`, built by `installer/build.ps1` from
+  the NSIS script `installer/vphone-windows.nsi`. The version comes from `app/VERSION`. It
+  installs per user without administrator rights to `%LOCALAPPDATA%\Programs\vphone-windows` and
+  adds Start-menu shortcuts. It contains the emulator, not iOS.
 - Boot script and QMP helpers under `experiments/H-native-boot` (tap, swipe, screenshot,
-  frame-rate sampling).
+  frame-rate sampling), and benchmark and profiling helpers (`bench.sh`, `abtest.sh`,
+  `sampler.py`, `stacks2.py`).
 - Experiments: TCG benchmark on Windows, Vulkan host-pointer import probe.
 - English and Simplified Chinese READMEs; experiment log.
+- The project site, <https://atomsprout.com/vphone-windows/>.
 
 ### Verified on one machine (RTX 4080 SUPER, Windows 11)
 
-- Boot to lock screen in about 2.5 minutes; unlock; Settings; Safari loading apple.com.
-- Touch and keyboard input through QEMU's control socket.
-- About 20 frames per second while scrolling.
+- Boot to the lock screen in about a minute; unlock; Settings; Safari loading real pages.
+- Mouse input on the phone window, verified by a person; keyboard input.
+- Clean shutdown in about 20 seconds; lock and wake; volume buttons.
+- Weather app and widget with live data (after turning Location Services on and setting a
+  location); Calendar widget; video playback in Safari; Camera opens (no picture).
+- Sound heard by a person.
+- Scrolling Settings averages about 59 frames per second once the phone is idle after boot,
+  measured with the graphics library's own frame counter. Cold app launches take 10–15 seconds
+  at 12–19 frames per second.
 
 ### Known limits
 
-- Mouse input in the real window is unverified.
-- No clean shutdown; screen wake only from the keyboard; no side-button bar.
-- Not packaged; launcher paths are those of the development machine.
-- VM images are still made in WSL2.
+- Sound is quiet; the volume is not tuned yet.
+- Camera shows no picture.
+- The installer has no phone image. VM images are still made in WSL2.
+- The window is drawn by a helper process. If that helper is closed forcibly, the picture goes
+  away while iOS keeps running; `vphone.cmd -Stop` still shuts it down cleanly.
+- Tested on one machine only; no long-run stability testing.

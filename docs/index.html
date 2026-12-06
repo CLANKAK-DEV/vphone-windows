@@ -7,7 +7,8 @@
 <meta name="description" content="Run full iOS 27 as a windowed app on x86-64 Windows: an emulated virtual iPhone on QEMU, rendered by the host GPU through Vulkan. Open source, early and slow.">
 <meta property="og:title" content="vphone-windows">
 <meta property="og:description" content="Full iOS 27 in a window on x86-64 Windows. Open source. Early, and not fast yet.">
-<meta property="og:image" content="https://atomsprout.com/vphone-windows/images/home-weather.jpg">
+<meta property="og:image" content="https://atomsprout.com/vphone-windows/images/window-home.png">
+<link rel="icon" type="image/png" href="images/icon.png">
 <meta name="twitter:card" content="summary_large_image">
 <style>
   :root {
@@ -46,8 +47,8 @@
   }
   .bar { display: flex; align-items: center; height: 34px; padding-left: 12px; font-size: 12px; color: var(--text); }
   .bar::before {
-    content: ""; width: 14px; height: 14px; margin-right: 10px; border-radius: 3px; flex: none;
-    background: linear-gradient(135deg, #4cc2ff, #0067c0);
+    content: ""; width: 16px; height: 16px; margin-right: 8px; flex: none;
+    background: url(images/icon.png) center / contain no-repeat;
   }
   .bar .name { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .bar i {
@@ -69,7 +70,7 @@
   li { margin-bottom: 4px; }
   code { font: 12.5px/1.4 "Cascadia Mono", Consolas, monospace; background: var(--stroke); padding: 1px 5px; border-radius: 4px; }
   .hero { display: grid; grid-template-columns: 1fr 230px; gap: 28px; align-items: center; padding-top: 16px; }
-  .hero img { width: 100%; display: block; border-radius: 18px; border: 1px solid var(--stroke2); box-shadow: 0 10px 28px rgba(0,0,0,.22); }
+  .hero img { width: 100%; display: block; border-radius: 8px; border: 1px solid var(--stroke2); box-shadow: 0 10px 28px rgba(0,0,0,.22); }
   .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
   .btn {
     display: inline-block; padding: 6px 16px; text-align: center; color: var(--text); background: var(--ctl);
@@ -90,7 +91,7 @@
   }
   .shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 16px; }
   .shots figure { margin: 0; }
-  .shots img { width: 100%; display: block; background: #000; border-radius: 12px; border: 1px solid var(--stroke2); }
+  .shots img { width: 100%; display: block; background: #000; border-radius: 8px; border: 1px solid var(--stroke2); }
   .shots figcaption { text-align: center; margin-top: 6px; font-size: 12px; color: var(--text2); }
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
   table { border-collapse: collapse; width: 100%; }
@@ -141,10 +142,11 @@
         <div class="btns">
           <a class="btn default" href="https://github.com/atomsprout/vphone-windows/releases/latest">Download for Windows</a>
           <a class="btn" href="https://github.com/atomsprout/vphone-windows">Source on GitHub</a>
+          <a class="btn" href="https://x.com/everettjf">Follow on X</a>
           <a class="btn" href="#about">About</a>
         </div>
       </div>
-      <img src="images/home-weather.jpg" alt="The iOS 27 home screen running in a window on Windows, with a Weather widget and a full battery">
+      <img src="images/window-home.png" alt="The vphone-windows window on Windows 11: a menu bar, the iOS 27 home screen with a Weather widget, and a status bar">
     </div>
   </section>
 
@@ -167,11 +169,11 @@
     <div class="bar"><span class="name">Screenshots — iOS 27.0.1 on Windows 11</span><i aria-hidden="true">&#x2715;</i></div>
     <div class="body">
       <div class="shots">
+        <figure><img loading="lazy" src="images/window-home.png" alt="Home screen in the vphone-windows window"><figcaption>Home screen</figcaption></figure>
+        <figure><img loading="lazy" src="images/window-settings.png" alt="Settings"><figcaption>Settings</figcaption></figure>
+        <figure><img loading="lazy" src="images/window-safari.png" alt="Safari showing a web page"><figcaption>Safari</figcaption></figure>
+        <figure><img loading="lazy" src="images/window-weather.png" alt="Weather with live data"><figcaption>Weather</figcaption></figure>
         <figure><img loading="lazy" src="images/ios27-lockscreen-native-windows.png" alt="Lock screen"><figcaption>Lock screen</figcaption></figure>
-        <figure><img loading="lazy" src="images/home-weather.jpg" alt="Home screen with widgets"><figcaption>Home screen</figcaption></figure>
-        <figure><img loading="lazy" src="images/ios27-settings-native-windows.png" alt="Settings"><figcaption>Settings</figcaption></figure>
-        <figure><img loading="lazy" src="images/weather.jpg" alt="Weather with live data"><figcaption>Weather</figcaption></figure>
-        <figure><img loading="lazy" src="images/ios27-safari-apple-com.png" alt="Safari showing a web page"><figcaption>Safari</figcaption></figure>
         <figure><img loading="lazy" src="images/video.jpg" alt="A video playing in Safari"><figcaption>Video</figcaption></figure>
       </div>
     </div>
@@ -188,7 +190,8 @@
           <li>Settings, Weather, widgets, video</li>
           <li>Sound (quiet for now)</li>
           <li>Battery level, clock sync, auto-unlock</li>
-          <li>Home, Lock, Volume and Screenshot buttons</li>
+          <li>Menu bar (Home, Lock, Volume, Screenshot, zoom) and a status bar</li>
+          <li>Tells you when a new version is out</li>
           <li>Clean shutdown</li>
           <li>Scripting: tap, type, screenshot, install apps</li>
         </ul>
@@ -234,6 +237,7 @@
           <tr><td>Website</td><td><a href="https://atomsprout.com/vphone-windows/">atomsprout.com/vphone-windows</a></td></tr>
           <tr><td>Email</td><td><a href="mailto:atomsprout@gmail.com">atomsprout@gmail.com</a></td></tr>
           <tr><td>Discord</td><td><a href="https://discord.gg/eGzEaP6TzR">Join the community</a> — questions, feedback, other users</td></tr>
+          <tr><td>X (Twitter)</td><td><a href="https://x.com/everettjf">Follow @everettjf</a> — progress, demos and new versions</td></tr>
           <tr><td>Telegram</td><td><a href="https://t.me/atomsprout">@atomsprout</a> — updates and chat</td></tr>
         </table>
       </div>
@@ -253,6 +257,7 @@
   <a class="btn" href="https://github.com/atomsprout/vphone-windows">GitHub</a>
   <a class="btn hide-s" href="https://discord.gg/eGzEaP6TzR">Discord</a>
   <a class="btn hide-s" href="https://t.me/atomsprout">Telegram</a>
+  <a class="btn hide-s" href="https://x.com/everettjf">X</a>
   <span class="clock" id="clock">--:--</span>
 </nav>
 <script>

@@ -1,7 +1,7 @@
-# 实验 F:原生 Windows 构建 qemu-vphone
+# Experiment F: building qemu-vphone on native Windows
 
-`qemu-vphone-windows-build.patch` 是对 `YahiaAngelo/qemu-vphone` 分支 `vphone-kvm`(提交 `be35519`)的改动,让它在 MSYS2 CLANG64 下编译通过(不带显卡设备)。
+`qemu-vphone-windows-build.patch` is a set of changes to `YahiaAngelo/qemu-vphone`, branch `vphone-kvm` (commit `be35519`), that makes it compile under MSYS2 CLANG64 (without the graphics device).
 
-这个补丁修改的是 QEMU 分叉里的文件,沿用那些文件各自的许可证(GPL-2.0-or-later 或 AGPL-3.0-or-later),不属于本仓库的 MIT 许可范围。它只是实验记录,正式的改动以后放在 QEMU 分叉的仓库里。
+The patch modifies files in the QEMU fork and keeps each of those files' own licence (GPL-2.0-or-later or AGPL-3.0-or-later); it is outside the scope of this repository's MIT licence. It is only an experiment record; the proper changes will later live in the QEMU fork's repository.
 
-做法和结果见 [实验记录](../../reports/实验记录.md)。
+Method and results are in the [experiment log](../../docs/experiment-log.md).

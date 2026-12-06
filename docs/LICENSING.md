@@ -1,17 +1,17 @@
-# 许可证说明
+# Licensing notes
 
-vphone-windows 由几个许可证不同的部分组成。本页是概述,不是法律意见,各项目自己的许可证文件为准。
+vphone-windows is made of several parts under different licences. This page is an overview, not legal advice; each project's own licence files take precedence.
 
-| 部分 | 位置 | 许可证 |
+| Part | Where | Licence |
 |---|---|---|
-| 启动器、窗口外壳、脚本、文档 | 本仓库 | MIT(见 [LICENSE](../LICENSE)) |
-| QEMU 分叉 | 基于 [qemu-vphone](https://github.com/YahiaAngelo/qemu-vphone),它是 [ChefKissInc/QEMUAppleSilicon](https://github.com/ChefKissInc/QEMUAppleSilicon) 的分叉 | 整体 GPL-3.0;ChefKiss 自己写的部分是 AGPL-3.0;QEMU 原有代码保持各自的许可证,多数是 GPL-2.0-or-later |
-| reims-vgpu 分叉 | 基于 [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu) | GPL-2.0-or-later 或 LGPL-3.0-or-later,二选一 |
-| metal2vulkan 分叉 | 基于 [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan) | GPL-2.0-or-later 或 LGPL-3.0-or-later,二选一 |
+| Launcher, window shell, scripts, documentation | This repository | MIT (see [LICENSE](../LICENSE)) |
+| QEMU fork | Based on [qemu-vphone](https://github.com/YahiaAngelo/qemu-vphone), which is a fork of [ChefKissInc/QEMUAppleSilicon](https://github.com/ChefKissInc/QEMUAppleSilicon) | GPL-3.0 as a whole; the parts ChefKiss wrote are AGPL-3.0; original QEMU code keeps its own licences, mostly GPL-2.0-or-later |
+| reims-vgpu fork | Based on [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu) | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
+| metal2vulkan fork | Based on [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan) | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
 
-## 约定
+## Conventions
 
-- **对分叉的修改沿用分叉的许可证。** 这些修改放在各自的分叉仓库里。`experiments/` 下的补丁文件是实验记录,同样沿用被修改文件的许可证,不属于 MIT 的范围。
-- **外壳和 QEMU 是两个独立进程。** 两者通过命令行和套接字通信,外壳不链接 QEMU 的代码,所以外壳可以保持 MIT。
-- **QEMU 可执行文件是三者的组合。** QEMU 静态链接 reims-vgpu(其中包含 metal2vulkan)。分发这个可执行文件的人要承担 GPL-3.0 和 AGPL-3.0 的源码提供义务。
-- **不包含任何 Apple 的代码、固件或二进制文件。**
+- **Changes to a fork keep the fork's licence.** These changes live in the respective fork repositories. The patch files under `experiments/` are experiment records; they likewise keep the licence of the files they modify and are outside the scope of MIT.
+- **The shell and QEMU are two separate processes.** They communicate through the command line and sockets. The shell does not link QEMU's code, so the shell can stay MIT.
+- **The QEMU executable is a combination of all three.** QEMU statically links reims-vgpu (which includes metal2vulkan). Whoever distributes this executable takes on the source-provision obligations of GPL-3.0 and AGPL-3.0.
+- **No Apple code, firmware or binaries are included.**

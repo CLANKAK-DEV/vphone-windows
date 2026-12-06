@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/ios27-safari-apple-com.png" width="260" alt="Safari showing apple.com">
 </p>
 
-> **Status: 0.2.1, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.1.0, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -44,9 +44,19 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 - Sound: iOS plays through a virtio sound device. It is quiet; the volume is not tuned yet.
 - Touch (tap, swipe, long press) with the mouse on the window, and keyboard input.
 - Battery level in the status bar, from an emulated battery that can be changed while running.
-- A small button bar: Home, Lock / Wake, Volume, Mute, Screenshot, Shut down. It attaches to the
-  right side of the phone window (the left if there is no room) and follows it.
-- Clean shutdown: `app\vphone.cmd -Stop` (about 20 seconds).
+- One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
+  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down
+    (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Shut down.
+  - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
+    dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
+  - **Help** menu: Website, Discord, Telegram, Report a problem, Check for updates, About.
+  - The status bar shows what iOS is doing ("iOS is starting", "Ready"), the result of an action
+    (the volume level, where a screenshot was saved) and the current zoom.
+- New-version check: when the window opens it asks GitHub's public release list once whether a
+  newer version exists and, if so, shows "Version X is available" as a link in the status bar.
+  Help > Check for updates does the same on demand. Nothing is sent except that request.
+- Clean shutdown: closing the window asks, then shuts iOS down; so do Phone > Shut down and
+  `app\vphone.cmd -Stop` (about 20 seconds).
 - **Speed: usable, not smooth.** Opening an app for the first time takes 10–15 seconds at 12–19
   frames per second. Everyday use averaged about 16 frames per second in a hands-on session.
   Scrolling an app that is already open, on an otherwise idle phone, reaches about 59. The GPU
@@ -58,7 +68,7 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
   <img src="docs/images/video.jpg" width="200" alt="Video in Safari">
 </p>
 
-Measurements and the full log are in [reports/实验记录.md](reports/实验记录.md) (Chinese).
+Measurements and the full log are in [docs/experiment-log.md](docs/experiment-log.md).
 
 ## Known limits
 
@@ -72,6 +82,8 @@ Measurements and the full log are in [reports/实验记录.md](reports/实验记
 - **The installer has no phone image.** It contains the emulator, not iOS. Making the image still
   needs WSL2 and a few hours.
 - **The installer was tested on one machine only.**
+- **The window is drawn by a helper process.** If that helper is closed forcibly, the picture
+  goes away while iOS keeps running. `vphone.cmd -Stop` still shuts it down cleanly.
 - **No long-run stability testing.**
 - The Windows code in the graphics libraries is new and only partly reviewed.
 
@@ -81,7 +93,8 @@ iOS in this image runs a control daemon (vphoned, from vphone-cli). QEMU exposes
 TCP port, and two small clients talk to it:
 
 - `app\vphone-ctl.ps1` (no dependencies): `-Button home`, `-Unlock`, `-Clock`, `-Screenshot f.jpg`,
-  `-Stop`, `-Rpc <method> -Params '<json>'`.
+  `-Stop`, `-Rpc <method> -Params '<json>'`. `-Attend` and `-Bar` open the phone's window (menu
+  bar, picture, status bar); the launcher uses them.
 - `app/vphoned.py` (Python): the same plus `location <lat> <lon>`, `top` (busiest processes inside
   iOS) and `methods` (everything the daemon offers).
 
@@ -97,7 +110,8 @@ The battery is set through QEMU's control socket, for example
    installs for the current user, without administrator rights, to
    `%LOCALAPPDATA%\Programs\vphone-windows`, and adds Start-menu shortcuts ("vphone-windows",
    "Choose VM folder", README, Uninstall). It contains the emulator (the QEMU build, its DLLs and
-   the launcher). It does not contain iOS.
+   the launcher). It does not contain iOS. Once running, the app contacts GitHub once per start
+   to check for a newer version (see [What works](#what-works)).
 2. **VM image.** Make one as described in step 4 of [Build from source](#build-from-source)
    below. This part still needs WSL2.
 3. **Run.** Start "vphone-windows" from the Start menu. The first time, a dialog asks for the VM
@@ -126,8 +140,8 @@ You build three things and make one VM image. The steps below are a summary; eac
 5. **Run.** `app\vphone.cmd -VM <folder>`.
 
 To package the result, `app\package.ps1` makes a self-contained portable folder, and
-`installer\build.ps1 -Version <v>` builds the installer from it (NSIS script
-`installer/vphone-windows.nsi`).
+`installer\build.ps1` builds the installer from it (NSIS script `installer/vphone-windows.nsi`).
+The version comes from the file `app/VERSION` unless `-Version <v>` is given.
 
 Requirements: a Vulkan GPU and driver with `VK_EXT_external_memory_host` (tested on NVIDIA
 only), 16 GB RAM or more, about 40 GB of disk.
@@ -143,8 +157,9 @@ only), 16 GB RAM or more, about 40 GB of disk.
 | `experiments/F-native-build` | QEMU patch and build scripts |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |
 | `experiments/H-native-boot` | Boot script and QMP helpers (tap, swipe, screenshot, frame-rate) |
-| `reports/` | Plan, research and the experiment log (Chinese) |
-| `docs/` | Licensing notes, images |
+| `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
+| `docs/research-*.md` | Research notes and the early plan |
+| `docs/` | Roadmap, licensing notes, images, the project site; index in [docs/README.md](docs/README.md) |
 
 ## Roadmap
 
@@ -154,7 +169,6 @@ Near term:
 
 - An easier way to make the phone image (today: WSL2 and a few hours).
 - Sound volume.
-- An icon; closing the window shuts iOS down cleanly.
 - Camera fed from a file or a webcam.
 
 Performance:

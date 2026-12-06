@@ -1,76 +1,44 @@
-# Draws app\vphone.ico: a white phone on a blue rounded tile. Run again to change the design.
-#   powershell -NoProfile -ExecutionPolicy Bypass -File installer\make-icon.ps1 [-Preview out.png]
-param([string]$Out, [string]$Preview)
+# Builds app\vphone.ico from app\icon.png (a square picture with a transparent background).
+#   powershell -NoProfile -ExecutionPolicy Bypass -File installer\make-icon.ps1
+# To make app\icon.png from artwork that has a plain background around a rounded tile, give the
+# artwork and the tile's square in it; everything outside the rounded square becomes transparent:
+#   installer\make-icon.ps1 -Artwork art.png -Left 185 -Top 183 -Size 876 -Radius 0.2
+param([string]$Artwork, [int]$Left, [int]$Top, [int]$Size, [double]$Radius = 0.2, [string]$Preview)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-if (-not $Out) { $Out = Join-Path (Split-Path $here -Parent) 'app\vphone.ico' }
+$app = Join-Path (Split-Path $here -Parent) 'app'
+$png = Join-Path $app 'icon.png'
+$ico = Join-Path $app 'vphone.ico'
 
-function New-RoundRect([single]$x, [single]$y, [single]$w, [single]$h, [single]$r) {
-    $p = New-Object Drawing.Drawing2D.GraphicsPath
-    $d = [single]($r * 2)
-    $p.AddArc($x, $y, $d, $d, 180, 90)
-    $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-    $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-    $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-    $p.CloseFigure()
-    return , $p
+if ($Artwork) {
+    $art = New-Object Drawing.Bitmap $Artwork
+    $n = 1024
+    $out = New-Object Drawing.Bitmap $n, $n, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [Drawing.Graphics]::FromImage($out)
+    $g.SmoothingMode = 'AntiAlias'; $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'
+    $g.Clear([Drawing.Color]::Transparent)
+    # A rounded square a little inside the tile's edge, so none of the background shows.
+    $m = [single]($n * 0.012); $w = [single]($n - 2 * $m); $d = [single]($w * $Radius * 2)
+    $path = New-Object Drawing.Drawing2D.GraphicsPath
+    $path.AddArc($m, $m, $d, $d, 180, 90); $path.AddArc($m + $w - $d, $m, $d, $d, 270, 90)
+    $path.AddArc($m + $w - $d, $m + $w - $d, $d, $d, 0, 90); $path.AddArc($m, $m + $w - $d, $d, $d, 90, 90)
+    $path.CloseFigure()
+    $brush = New-Object Drawing.TextureBrush $art, (New-Object Drawing.Rectangle $Left, $Top, $Size, $Size)
+    $brush.ScaleTransform(($n / [single]$Size), ($n / [single]$Size))
+    $g.FillPath($brush, $path)
+    $g.Dispose(); $art.Dispose()
+    $out.Save($png, [Drawing.Imaging.ImageFormat]::Png); $out.Dispose()
+    "$png written"
 }
 
-# Draw at 4x and scale down, which gives cleaner edges than drawing small directly.
-function New-IconBitmap([int]$size) {
-    $s = $size * 4
-    $big = New-Object Drawing.Bitmap $s, $s, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [Drawing.Graphics]::FromImage($big)
-    $g.SmoothingMode = 'AntiAlias'; $g.PixelOffsetMode = 'HighQuality'
-    $g.Clear([Drawing.Color]::Transparent)
-
-    # Tile
-    $m = $s * 0.04
-    $tile = New-RoundRect $m $m ($s - 2 * $m) ($s - 2 * $m) ($s * 0.22)
-    $rect = New-Object Drawing.RectangleF 0, 0, $s, $s
-    $grad = New-Object Drawing.Drawing2D.LinearGradientBrush $rect, ([Drawing.Color]::FromArgb(255, 76, 194, 255)), ([Drawing.Color]::FromArgb(255, 0, 84, 166)), 55
-    $g.FillPath($grad, $tile)
-
-    # Phone body
-    $pw = $s * 0.40; $ph = $s * 0.70; $px = ($s - $pw) / 2; $py = ($s - $ph) / 2
-    $body = New-RoundRect $px $py $pw $ph ($s * 0.085)
-    $white = New-Object Drawing.SolidBrush ([Drawing.Color]::White)
-    $g.FillPath($white, $body)
-
-    # Screen
-    $b = if ($size -le 24) { $s * 0.05 } else { $s * 0.035 }
-    $screen = New-RoundRect ($px + $b) ($py + $b) ($pw - 2 * $b) ($ph - 2 * $b) ($s * 0.055)
-    $srect = New-Object Drawing.RectangleF $px, $py, $pw, $ph
-    $sgrad = New-Object Drawing.Drawing2D.LinearGradientBrush $srect, ([Drawing.Color]::FromArgb(255, 20, 110, 200)), ([Drawing.Color]::FromArgb(255, 8, 52, 120)), 70
-    $g.FillPath($sgrad, $screen)
-
-    if ($size -ge 32) {
-        # The pill at the top and the bar at the bottom of the screen
-        $iw = $pw * 0.34; $ih = $s * 0.032
-        $g.FillPath($white, (New-RoundRect (($s - $iw) / 2) ($py + $b + $s * 0.03) $iw $ih ($ih / 2)))
-        $hw = $pw * 0.40; $hh = $s * 0.018
-        $soft = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(210, 255, 255, 255))
-        $g.FillPath($soft, (New-RoundRect (($s - $hw) / 2) ($py + $ph - $b - $s * 0.045) $hw $hh ($hh / 2)))
-    }
-    if ($size -ge 48) {
-        # Two columns of app tiles
-        $cell = $pw * 0.27; $gap = $pw * 0.11
-        $x0 = ($s - (2 * $cell + $gap)) / 2; $y0 = $py + $ph * 0.26
-        $dots = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(235, 255, 255, 255))
-        for ($row = 0; $row -lt 3; $row++) {
-            for ($col = 0; $col -lt 2; $col++) {
-                $g.FillPath($dots, (New-RoundRect ($x0 + $col * ($cell + $gap)) ($y0 + $row * ($cell + $gap)) $cell $cell ($cell * 0.28)))
-            }
-        }
-    }
-    $g.Dispose()
-
+$master = New-Object Drawing.Bitmap $png
+function New-Sized([int]$size) {
     $bmp = New-Object Drawing.Bitmap $size, $size, ([Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g2 = [Drawing.Graphics]::FromImage($bmp)
-    $g2.InterpolationMode = 'HighQualityBicubic'; $g2.PixelOffsetMode = 'HighQuality'; $g2.CompositingQuality = 'HighQuality'
-    $g2.DrawImage($big, (New-Object Drawing.Rectangle 0, 0, $size, $size))
-    $g2.Dispose(); $big.Dispose()
+    $g = [Drawing.Graphics]::FromImage($bmp)
+    $g.InterpolationMode = 'HighQualityBicubic'; $g.PixelOffsetMode = 'HighQuality'; $g.CompositingQuality = 'HighQuality'
+    $g.DrawImage($master, (New-Object Drawing.Rectangle 0, 0, $size, $size))
+    $g.Dispose()
     return , $bmp
 }
 
@@ -98,9 +66,9 @@ function Get-IconEntry([Drawing.Bitmap]$bmp) {
     return , $ms.ToArray()
 }
 
-$sizes = 16, 20, 24, 32, 40, 48, 64, 256
-$entries = foreach ($n in $sizes) { $b = New-IconBitmap $n; , (Get-IconEntry $b); $b.Dispose() }
-$fs = [IO.File]::Create($Out)
+$sizes = 16, 20, 24, 32, 40, 48, 64, 72, 96, 128, 256
+$entries = foreach ($n in $sizes) { $b = New-Sized $n; , (Get-IconEntry $b); $b.Dispose() }
+$fs = [IO.File]::Create($ico)
 $w = New-Object IO.BinaryWriter $fs
 $w.Write([int16]0); $w.Write([int16]1); $w.Write([int16]$sizes.Count)
 $offset = 6 + 16 * $sizes.Count
@@ -112,19 +80,18 @@ for ($i = 0; $i -lt $sizes.Count; $i++) {
 }
 foreach ($e in $entries) { $w.Write($e) }
 $w.Close()
-"$Out  $((Get-Item $Out).Length) bytes"
+"$ico  $((Get-Item $ico).Length) bytes"
 
 if ($Preview) {
-    # The sizes side by side on a light and a dark strip, to judge the design.
+    # The sizes side by side on a light and a dark strip.
     $sheet = New-Object Drawing.Bitmap 760, 560
     $g = [Drawing.Graphics]::FromImage($sheet)
     $g.Clear([Drawing.Color]::FromArgb(243, 243, 243))
     $g.FillRectangle((New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(32, 32, 32))), 0, 280, 760, 280)
     foreach ($top in 12, 292) {
         $x = 12
-        foreach ($n in 256, 64, 48, 32, 24, 16) {
-            $b = New-IconBitmap $n; $g.DrawImageUnscaled($b, $x, $top); $b.Dispose(); $x += $n + 18
-        }
+        foreach ($n in 256, 64, 48, 32, 24, 16) { $b = New-Sized $n; $g.DrawImageUnscaled($b, $x, $top); $b.Dispose(); $x += $n + 18 }
     }
     $g.Dispose(); $sheet.Save($Preview); $sheet.Dispose()
 }
+$master.Dispose()
