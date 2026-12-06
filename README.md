@@ -35,26 +35,52 @@ goal is the same.
 Tested on one machine: Windows 11, Intel hybrid CPU (16 P-threads used), 32 GB RAM, RTX 4080 SUPER,
 iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 
-- Boots to the lock screen in about 2.5 minutes from a cold start.
-- Unlock, home screen, Settings, Safari. Safari loads real web pages (networking works).
+- Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
+- Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
+  video playback in Safari (picture only).
 - Touch (tap, swipe, long press) and keyboard input.
-- Scrolling runs at roughly 20 frames per second. The GPU is idle; the limit is CPU translation.
+- Battery level in the status bar, from an emulated battery that can be changed while running.
+- A small button bar: Home, Lock / Wake, Volume, Mute, Screenshot, Shut down.
+- Clean shutdown: `app\vphone.cmd -Stop` (about 20 seconds).
+- Scrolling Settings runs at about 59 frames per second on average once the phone has settled
+  after boot (median 60, dips to about 35). The GPU needs about 1 ms per frame; the limit is CPU
+  translation.
+
+<p>
+  <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">
+  <img src="docs/images/weather.jpg" width="200" alt="Weather">
+  <img src="docs/images/video.jpg" width="200" alt="Video in Safari">
+</p>
 
 Measurements and the full log are in [reports/实验记录.md](reports/实验记录.md) (Chinese).
 
 ## Known limits
 
 - **Mouse input in the real window is unverified.** All testing so far drove input through QEMU's
-  control socket, which uses the same input path inside QEMU.
-- **No clean shutdown.** Stopping the VM kills the process.
-- **A sleeping screen wakes only from the keyboard.** The image is set to Auto-Lock: Never.
-- **No side-button bar** (Home, volume, rotate) on Windows yet.
+  control socket or the daemon inside iOS, not a physical mouse on the window.
+- **No sound.** The machine model has no audio device yet.
+- **Camera opens but shows no picture.** Nothing feeds it frames yet.
+- **Slow for a few minutes after boot.** iOS background services keep several cores busy; frame
+  rates are roughly a third lower until they finish.
+- **Location Services are off in a fresh image.** Weather needs them on and a location set (see
+  `app/vphoned.py location`), then its permission prompts answered once.
 - **Not packaged.** The launcher has paths for the development machine built in and needs MSYS2's
   DLLs.
-- **No audio testing, no long-run stability testing.**
-- **Built-in apps are only spot-checked.** Battery level, Weather widgets and others are not yet
-  verified.
+- **No long-run stability testing.**
 - The Windows code in the graphics libraries is new and only partly reviewed.
+
+## Controlling the phone from scripts
+
+iOS in this image runs a control daemon (vphoned, from vphone-cli). QEMU exposes it on a local
+TCP port, and two small clients talk to it:
+
+- `app\vphone-ctl.ps1` (no dependencies): `-Button home`, `-Unlock`, `-Clock`, `-Screenshot f.jpg`,
+  `-Stop`, `-Rpc <method> -Params '<json>'`.
+- `app/vphoned.py` (Python): the same plus `location <lat> <lon>`, `top` (busiest processes inside
+  iOS) and `methods` (everything the daemon offers).
+
+The battery is set through QEMU's control socket, for example
+`qom-set /machine/battery charge 80` and `qom-set /machine/battery connected false`.
 
 ## Getting it running
 
@@ -81,7 +107,7 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 | Path | Contents |
 |---|---|
-| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`) |
+| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`) |
 | `experiments/A-tcg-baseline` | CPU translation benchmark on native Windows |
 | `experiments/E-graphics-port` | Windows patches for reims-vgpu and metal2vulkan |
 | `experiments/F-native-build` | QEMU patch and build scripts |
@@ -94,15 +120,16 @@ only), 16 GB RAM or more, about 40 GB of disk.
 
 Near term:
 
-- Verify and fix mouse input in the window; clean shutdown; wake from sleep; side-button bar.
+- Verify and fix mouse input in the window.
 - A self-contained package: one folder, no MSYS2, an icon and a shortcut.
-- Compatibility of built-in apps and system features (battery level, Weather, widgets, camera,
-  media playback).
+- Sound (a virtio sound device plus the guest-side audio plug-in vphone-cli ships).
+- Camera fed from a file or a webcam.
 
 Performance:
 
-- Find where frames are lost (profiling the translator and the graphics path) and raise the
-  frame rate. Whether 60 fps is reachable under pure CPU translation is an open question.
+- Scrolling already averages about 60 frames per second when the phone is idle otherwise. What
+  remains is the dips and the slow minutes after boot. A profile shows the four active guest CPUs
+  waiting for QEMU's global lock 30–50% of the time; reducing that is the main lead.
 - Faster start: keep the VM resident and paused instead of cold-booting.
 
 Later:

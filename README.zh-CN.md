@@ -29,23 +29,41 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。
 
-- 冷启动到锁屏约 2 分半。
-- 解锁、主屏幕、设置、Safari。Safari 能打开真实网页(网络可用)。
+- 约 1 分钟到锁屏;启动器随后自动对时并解锁。
+- 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频(只有画面)。
 - 触摸(点按、滑动、长按)和键盘输入。
-- 滑动时约 20 帧/秒。显卡基本空闲,瓶颈在 CPU 指令翻译。
+- 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
+- 一个小按钮栏:Home、锁屏/唤醒、音量、静音、截图、关机。
+- 正常关机:`app\vphone.cmd -Stop`(约 20 秒)。
+- 开机后台任务结束后,在设置里滑动平均约 59 帧/秒(中位数 60,最低约 35)。显卡每帧只用约 1 毫秒,瓶颈在 CPU 指令翻译。
+
+<p>
+  <img src="docs/images/home-weather.jpg" width="200" alt="主屏幕:电池和天气小组件">
+  <img src="docs/images/weather.jpg" width="200" alt="天气">
+  <img src="docs/images/video.jpg" width="200" alt="Safari 里的视频">
+</p>
 
 测量数据和完整记录见 [reports/实验记录.md](reports/实验记录.md)。
 
 ## 已知限制
 
-- **窗口里的真实鼠标输入还没验证。** 目前的测试都是通过 QEMU 的控制接口发输入,它在 QEMU 内部走的是同一条输入通道。
-- **没有正常关机。** 停止虚拟机是直接结束进程。
-- **息屏后只能用键盘唤醒。** 镜像里已把自动锁定设为"永不"。
-- **Windows 上还没有侧边按钮栏**(Home、音量、旋转)。
+- **窗口里的真实鼠标输入还没验证。** 目前的测试都是通过 QEMU 的控制接口或 iOS 里的守护进程发输入,没有用真实鼠标点过窗口。
+- **没有声音。** 机器模型里还没有音频设备。
+- **相机能打开,但没有画面。** 还没有给它送图像。
+- **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
+- **新镜像里定位服务是关的。** 天气需要打开定位并设置一个位置(见 `app/vphoned.py location`),再点一次它弹出的授权。
 - **没有打包。** 启动器里写死了开发机的路径,并且依赖 MSYS2 的 DLL。
-- **没测声音,没测长时间稳定性。**
-- **内置应用只抽查过。** 电池电量、天气小组件等还没验证。
+- **没测长时间稳定性。**
 - 图形库里的 Windows 代码是新写的,只审过一部分。
+
+## 用脚本控制手机
+
+镜像里的 iOS 运行着一个控制守护进程(vphoned,来自 vphone-cli)。QEMU 把它暴露在本机的一个 TCP 端口上,有两个小客户端:
+
+- `app\vphone-ctl.ps1`(无依赖):`-Button home`、`-Unlock`、`-Clock`、`-Screenshot f.jpg`、`-Stop`、`-Rpc <方法> -Params '<json>'`。
+- `app/vphoned.py`(Python):以上功能,另有 `location <纬度> <经度>`、`top`(iOS 里最忙的进程)、`methods`(守护进程支持的全部方法)。
+
+电池通过 QEMU 的控制接口设置,例如 `qom-set /machine/battery charge 80`、`qom-set /machine/battery connected false`。
 
 ## 怎么跑起来
 
@@ -63,7 +81,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 | 路径 | 内容 |
 |---|---|
-| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`) |
+| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`) |
 | `experiments/A-tcg-baseline` | 原生 Windows 上的 CPU 翻译基准 |
 | `experiments/E-graphics-port` | reims-vgpu 和 metal2vulkan 的 Windows 补丁 |
 | `experiments/F-native-build` | QEMU 补丁和构建脚本 |
@@ -76,13 +94,14 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 近期:
 
-- 验证并修好窗口里的鼠标输入;正常关机;息屏唤醒;侧边按钮栏。
+- 验证并修好窗口里的鼠标输入。
 - 做成一个独立的目录:不依赖 MSYS2,带图标和快捷方式。
-- 内置应用和系统功能的兼容性(电池电量、天气、小组件、相机、媒体播放)。
+- 声音(virtio 声卡,加上 vphone-cli 附带的 iOS 侧音频插件)。
+- 相机:用文件或摄像头给它送画面。
 
 性能:
 
-- 找出帧丢在哪里(分析翻译器和图形路径),提高帧率。纯 CPU 翻译下能不能到 60 帧,目前没有结论。
+- 手机空闲时滑动已经平均约 60 帧。剩下的是掉帧和开机后偏慢的那几分钟。剖析显示,4 个活跃的虚拟 CPU 有 30–50% 的时间在等 QEMU 的全局锁,这是主要线索。
 - 更快启动:让虚拟机常驻并暂停,不每次冷启动。
 
 以后:

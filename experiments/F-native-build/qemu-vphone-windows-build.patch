@@ -1661,7 +1661,7 @@ index ba3a587..0a67ac4 100644
      } else {
          qemu_anon_ram_free(block->host, block->max_length);
 diff --git a/target/arm/helper.c b/target/arm/helper.c
-index 9ccaf89..46866ef 100644
+index 9ccaf89..4410fb1 100644
 --- a/target/arm/helper.c
 +++ b/target/arm/helper.c
 @@ -2725,8 +2725,10 @@ static void vphone_asid_trace(CPUARMState *env, uint64_t value)
@@ -1700,6 +1700,38 @@ index 9ccaf89..46866ef 100644
  
  static void vphone_mark_read(uint64_t v[3])
  {
+@@ -9111,7 +9124,12 @@ static void arm_cpu_do_interrupt_aarch64(CPUState *cs)
+     case EXCP_GENTER:
+         addr = env->gxf.gxf_enter_el[new_el];
+         genter = true;
+-        if (getenv("VR_GXF_CALLS") && cs->cpu_index == 0) {
++        /* Looked up once: getenv takes a process-wide lock on Windows. */
++        static int gxf_calls = -1;
++        if (unlikely(gxf_calls < 0)) {
++            gxf_calls = getenv("VR_GXF_CALLS") != NULL;
++        }
++        if (gxf_calls && cs->cpu_index == 0) {
+             static unsigned n;
+             if (n++ < 40) {
+                 fprintf(stderr, "GXF-CALL enter pc=0x%" PRIx64 " x16=0x%"
+diff --git a/target/arm/tcg/helper-a64.c b/target/arm/tcg/helper-a64.c
+index 32bf5f5..cbcf3f7 100644
+--- a/target/arm/tcg/helper-a64.c
++++ b/target/arm/tcg/helper-a64.c
+@@ -809,7 +809,12 @@ illegal_return:
+ void HELPER(gexit)(CPUARMState *env)
+ {
+     /* Debug: VR_GXF_CALLS=1 logs what each GEXIT returns (x0, x1) */
+-    if (getenv("VR_GXF_CALLS") && env_cpu(env)->cpu_index == 0) {
++    /* Looked up once: getenv takes a process-wide lock on Windows. */
++    static int gxf_calls = -1;
++    if (unlikely(gxf_calls < 0)) {
++        gxf_calls = getenv("VR_GXF_CALLS") != NULL;
++    }
++    if (gxf_calls && env_cpu(env)->cpu_index == 0) {
+         static unsigned n;
+         if (n++ < 40) {
+             fprintf(stderr, "GXF-CALL exit x0=0x%" PRIx64 " x1=0x%" PRIx64
 diff --git a/util/oslib-win32.c b/util/oslib-win32.c
 index 94f4b4c..b670170 100644
 --- a/util/oslib-win32.c

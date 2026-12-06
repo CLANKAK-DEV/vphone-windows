@@ -1,5 +1,33 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- QEMU device `virtio-vsock-user-pci`: relays a local TCP port to guest vsock ports, so the
+  control daemon inside iOS (vphoned) is reachable on Windows.
+- QEMU device for the Apple virtual-platform power source (PCI 106b:1a07). iOS now shows a
+  battery level; charge and connection can be changed at run time (`/machine/battery`).
+- `app/vphone-ctl.ps1` and `app/vphoned.py`: buttons, unlock, clock sync, screenshot, location,
+  process list, shutdown.
+- The launcher waits for iOS, sets the clock, unlocks, and shows a button bar (Home, Lock / Wake,
+  Volume, Mute, Screenshot, Shut down). `vphone.cmd -Stop` shuts iOS down cleanly.
+- Benchmark and profiling helpers under `experiments/H-native-boot` (`bench.sh`, `abtest.sh`,
+  `sampler.py`, `stacks2.py`).
+
+### Verified
+
+- Clean shutdown in about 20 seconds; lock and wake; volume buttons.
+- Weather app and widget with live data (after turning Location Services on and setting a
+  location); Calendar widget; video playback in Safari (no sound); Camera opens (no picture).
+- Scrolling Settings averages about 59 frames per second once the phone is idle after boot,
+  measured with the graphics library's own frame counter. The earlier "about 20" figure was the
+  ceiling of the screenshot-based method, not the real rate.
+
+### Fixed
+
+- A per-exception `getenv` call in the CPU emulation is now looked up once.
+
 ## 0.1.0 — 2026-12-05
 
 First version that runs. iOS 27.0.1 boots to the home screen on native x86-64 Windows with GPU
