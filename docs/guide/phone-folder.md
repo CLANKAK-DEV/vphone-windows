@@ -58,7 +58,8 @@ compiling:
 | Copy to Windows (28 GB) and check | 2 min 53 s |
 
 The first start on Windows then took about 13 minutes. The download time depends on your
-connection. The tools archive was given as a local file in this run. The environment used 45 GB.
+connection. The tools archive was given as a local file in this run; in a separate test
+downloading it took 1 min 46 s. The environment used 45 GB.
 
 What was verified for 0.4.0 is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
 Second-PC use, AMD/Intel GPUs, other CPUs and Windows 10 remain unverified.

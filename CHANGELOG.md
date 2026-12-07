@@ -47,6 +47,9 @@
   started to the home screen on the same machine. This used the command-line script.
 - **Phone > Auto-lock**: 2 minutes, 5 minutes and Never, chosen in the menu; the phone
   reported each new value within about 20 seconds.
+- The installed maker downloaded the tools from this release, checked them and prepared a new
+  environment: 1 min 46 s for the download, 45 seconds for the packages. That run was cancelled
+  when the firmware download began.
 - `-RemoveDistro` removed `vphone-make` after the copy and left the other distributions alone.
 - The two fixes above, with another new phone made in an existing distribution: the maker waited
   for the memory, the phone started at once, finished its first start in about 13 minutes and
