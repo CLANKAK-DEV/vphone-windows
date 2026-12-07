@@ -221,6 +221,11 @@ def collect(pid, pattern, seconds, hz, threshold, symbols, stop):
         elapsed = time.perf_counter() - start
         stop.set()
         resolver.resolve([rip for _, rip, _, _ in samples] + [c for _, _, _, c in samples if c])
+        # A thread that woke up briefly passes the cycle test but may still be asleep when sampled:
+        # the system call it sits in says so.
+        asleep = re.compile(r"ntdll.*!(Zw|Nt)(Wait|Delay|Remove|SignalAndWait)", re.I)
+        samples = [(tid, rip, busy and not asleep.search(resolver.names[rip]), caller)
+                   for tid, rip, busy, caller in samples]
         busy_functions, waiting, groups, per_thread = Counter(), Counter(), Counter(), {}
         for tid, name, _ in threads:
             selected = [s for s in samples if s[0] == tid]
