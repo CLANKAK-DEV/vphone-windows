@@ -437,11 +437,14 @@ public struct RECT { public int L, T, R, B; }
         param([int]$seconds)
         [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
             value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
+        # iOS keeps the old value until profiled starts again, so restart it.
+        try { [void](Invoke-Vphoned 'services.kickstart' @{ label = 'com.apple.managedconfiguration.profiled'; kill = $true; force = $true } 20000) }
+        catch { throw 'Auto-lock was saved and takes effect from the next start' }
     }
     $mAutoLock = New-Object Windows.Forms.ToolStripMenuItem('&Auto-lock')
-    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never, from the next start')
-    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes, from the next start')
-    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes, from the next start')
+    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never')
+    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes')
+    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes')
     [void]$mPhone.DropDownItems.Add($mAutoLock)
     # vphoned's service profile: "trimmed" turns off about 137 background daemons a virtual phone
     # has no use for. Weather stays, and so does the one daemon whose absence makes iOS 27 spin.
