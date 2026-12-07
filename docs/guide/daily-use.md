@@ -24,8 +24,11 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Mute | Ctrl+M | Switch mute |
 | Screenshot | Ctrl+S | Save a JPEG screenshot |
 | Open screenshot folder | | Open the screenshot directory in Explorer |
+| Pause | Ctrl+P | Stop the whole phone, or let it go on; see below |
 | Export phone... | | Shut down, then export to a new ZIP file |
 | Shut down | | Close through the shutdown confirmation |
+
+**Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. Shutting down or restarting Windows ends a paused phone like a power cut, so shut iOS down first.
 
 Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound works but is quiet and has not been tuned.
 

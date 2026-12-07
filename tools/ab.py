@@ -35,7 +35,7 @@ def arm(text):
     row = {"env": {}}
     for field in text.split(","):
         key, sep, value = field.partition("=")
-        if not sep or not value:
+        if not sep or (not value and not key.startswith("env:")):
             raise argparse.ArgumentTypeError("arm fields must be key=value")
         if key.startswith("env:"):
             key = key[4:].upper()
@@ -89,6 +89,9 @@ def run(a, item, row, folder):
             raise RuntimeError("QEMU already running; refusing to start")
         env = os.environ.copy()
         env.update(item["env"])
+        # env:NAME= (nothing after the sign) takes the variable away.
+        for key in [k for k, v in item["env"].items() if not v]:
+            env.pop(key, None)
         env["REIMS_VGPU_STATS"] = "1"
         env["VPHONE_VSOCK_PORT"] = "4456"
         since = int((time.time() + 11644473600) * 1e7)
@@ -126,8 +129,10 @@ def run(a, item, row, folder):
         else:
             raise RuntimeError("health timeout")
         row["boot_s"] = time.monotonic() - t0
-        bench.vphoned.rpc("screen.unlock", {})
+        # iOS answers before its lock screen can be dismissed, and may lock itself while settling.
+        unlock(180)
         time.sleep(a.settle)
+        unlock(180)
         label = "ab-" + folder.parent.name + "-" + folder.name
         with (folder / "bench.log").open("w", encoding="utf-8") as log:
             subprocess.run([sys.executable, str(ROOT / "tools/bench.py"), "--vm", a.vm,
@@ -155,6 +160,18 @@ def run(a, item, row, folder):
         finally:
             signal.signal(signal.SIGINT, old_signal)
             row["finished"] = time.time()
+
+
+def unlock(seconds):
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            bench.vphoned.rpc("screen.unlock", {})
+            return
+        except (OSError, RuntimeError, ValueError):
+            if time.monotonic() > deadline:
+                raise
+            time.sleep(3)
 
 
 def cleanup(item, row, launcher, owned, handle, since):

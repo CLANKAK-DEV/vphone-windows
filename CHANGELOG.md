@@ -2,11 +2,52 @@
 
 ## Unreleased
 
+## 0.5.0 — 2026-12-07
+
+### Fixed
+
+- The window no longer freezes. It asked iOS questions on its own thread and waited for the
+  answers, so the menu was dead while the phone was busy, most of all just after a start. All
+  requests, including the menu actions, now run in the background. Measured by sending the
+  window a message every 10 ms during a start: 0.4.1 was frozen for 48.8 of 75 seconds, up to
+  5 seconds at a time; this version for 0.03 of 80 seconds.
+
 ### Added
 
-- Developer tools for repeated round-robin launch benchmarks, comparisons across
-  emulator boots, and normal-user Windows CPU sampling. Phone workflows remain
-  unverified; the tools support synthetic checks without a phone.
+- **Phone > Pause** (Ctrl+P) stops the whole phone and continues it later from the same picture.
+  Paused, the emulator used 0.02 processor cores and kept its memory. Longer pauses than three
+  minutes have not been tested.
+- Developer tools: repeated launches in `tools/bench.py`, `tools/ab.py` to compare builds over
+  several starts, and `tools/profile-cpu.py`, a sampling profiler that needs no administrator.
+
+### Changed
+
+- QEMU is built with a profile of its own use (PGO). Functions that run often are laid out and
+  inlined accordingly. The difference in opening apps was within the noise between starts; see
+  [benchmarks](docs/benchmarks.md#opening-apps-with-041-and-with-the-profiled-build).
+- Graphics pipelines used before are prepared at the next start. This existed but never ran for a
+  phone started from the Start menu. No difference in speed was measured.
+
+### Measured
+
+- Where the time goes while an app is opened again and again: 58% in translated iOS code, 11% in
+  address translation, 6% in locks and waking threads. Details in
+  [benchmarks](docs/benchmarks.md#where-the-guest-cpus-time-goes-while-opening-an-app).
+
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
+
+- The installer replaced 0.4.1 and started an existing phone. During the 70 seconds from 12 seconds
+  after the start, the window always answered within 30 ms.
+- Chosen in the menu: volume, screenshot, lock and Home, pause and continue, shut down. The Apps
+  list, opening an app from it, and shutting down a paused phone were checked with the same
+  window code before packaging. Settings, Calendar and Safari opened and drew.
+- Not repeated for this release: making a phone, export and import, installing an `.ipa`.
+
+Known: **Phone > Mute** reports an error on the test phone; the same request sent without the
+window fails in the same way.
+
+Known: Maps stayed black the first time it was opened after a start, and drew normally after it was
+ended and opened again. The emulator of 0.4.1 did the same with the same phone.
 
 ## 0.4.1 — 2026-12-07
 

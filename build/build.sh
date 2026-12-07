@@ -5,18 +5,16 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 out="$repo/_work/out"
 mode=release
-profdata=
+pgo=1
 usage() {
-    echo 'Usage: build/build.sh [--debug | --pgo-generate | --pgo-use FILE.profdata] [--lto] [--out DIR]'
+    echo 'Usage: build/build.sh [--debug | --no-pgo | --pgo-generate] [--out DIR]'
 }
-lto=
 while (($#)); do
     case "$1" in
         --debug) mode=debug; shift ;;
         # Instrumented QEMU: running it writes *.profraw files below <out>/pgo-raw when it exits.
         --pgo-generate) mode=pgo-gen; shift ;;
-        --pgo-use) [[ $# -ge 2 && -f $2 ]] || { usage >&2; exit 2; }; profdata=$(realpath "$2"); mode=pgo; shift 2 ;;
-        --lto) lto=1; shift ;;
+        --no-pgo) pgo=; shift ;;
         --out) [[ $# -ge 2 && -n $2 ]] || { usage >&2; exit 2; }; out=$2; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -26,7 +24,7 @@ done
 export PATH="/clang64/bin:/usr/bin:$HOME/.cargo/bin:$PATH"
 # rustup installs under the Windows profile, which is not MSYS2's home.
 [[ -n ${USERPROFILE:-} ]] && PATH="$PATH:$(cygpath -u "$USERPROFILE")/.cargo/bin"
-for tool in git cargo cmake ninja meson pkg-config clang clang++ python cygpath; do
+for tool in git cargo cmake ninja meson pkg-config clang clang++ python cygpath xz cmp; do
     command -v "$tool" >/dev/null || { echo "Required tool missing: $tool" >&2; exit 1; }
 done
 out=$(cygpath -au "$out")
@@ -88,14 +86,17 @@ case $mode in
         mkdir -p "$out/pgo-raw"
         cflags+=" -fprofile-generate=$(cygpath -am "$out/pgo-raw")"
         pgo_ld=-fprofile-generate ;;
-    pgo)
-        cflags+=" -fprofile-use=$(cygpath -am "$profdata") -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
-        pgo_ld= ;;
+    release)
+        pgo_ld=
+        if [[ -n $pgo ]]; then
+            xz -dc "$repo/build/qemu.profdata.xz" > "$out/qemu.profdata.new"
+            cmp -s "$out/qemu.profdata.new" "$out/qemu.profdata" || cp "$out/qemu.profdata.new" "$out/qemu.profdata"
+            rm "$out/qemu.profdata.new"
+            # Functions changed since the profile was taken are built without it.
+            cflags+=" -fprofile-use=$(cygpath -am "$out/qemu.profdata") -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+        fi ;;
     *) pgo_ld= ;;
 esac
-if [[ -n $lto ]]; then
-    qemu_args+=(-Db_lto=true -Db_lto_mode=thin)
-fi
 (
     cd "$repo/external/reims-vgpu"
     cargo build --locked "${cargo_args[@]}" -p reims-vgpu-c --features vulkan \
@@ -129,7 +130,7 @@ if ! git -C "$qemu_src" cat-file -e "$qemu_rev^{commit}" 2>/dev/null; then
 fi
 git -C "$qemu_src" checkout --detach "$qemu_rev"
 git -C "$qemu_src" submodule update --init --depth 1 -- util/mlib
-qemu_build="$out/qemu-$mode${lto:+-lto}"
+qemu_build="$out/qemu-$mode"
 mkdir -p "$qemu_build"
 cd "$qemu_build"
 "$qemu_src/configure" --target-list=aarch64-softmmu \

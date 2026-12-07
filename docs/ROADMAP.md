@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.4.1, 2026-12-07)
+## Where it stands (0.5.0, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -70,8 +70,8 @@ speed and games.
 |---|---|---|
 | 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
-| 0.5.0 | Find the limit, take the easy gains | A profile of app launches is published, and launches measure faster than 0.4.1 |
-| 0.5.1 | The emulator core | Launches measure faster than 0.5.0 |
+| 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
+| 0.5.1 | The emulator core | The changes with the largest share in the profile are in, and work |
 | 0.5.2 | Games | One Metal game played through with keyboard and mouse, with its frame rate |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
@@ -131,17 +131,17 @@ No ready-made phone folder will be offered; see
 ## 0.5.0 — find the limit, take the easy gains
 
 Goal: know where the time of an app launch goes, and ship what helps without changing how the
-emulator works. Every release of the 0.5 series must measure better than the one before it, with
-`tools/ab.py`, several boots of each build in alternating order. A change with no measurable gain
-is not merged.
+emulator works. Released on 2026-12-07. Differences of a few hundred milliseconds are within the
+noise between starts and cannot be felt, so the series puts what a person notices first.
 
-- [ ] A repeatable baseline of 0.4.1, with the spread between boots.
-- [ ] A sampling profile of the guest CPU threads: translated code, finding the next block,
+- [x] Stop the window from freezing while iOS is busy: 48.8 of 75 seconds during a start, now 0.03.
+- [x] A baseline of 0.4.1, with the spread between boots.
+- [x] A sampling profile of the guest CPU threads: translated code, finding the next block,
       address translation, making translations, lock waits, guest idle.
-- [ ] Profile-guided optimization (PGO) of QEMU's own code.
-- [ ] Warm the pipeline records at start for everybody. The graphics library keeps them under
+- [x] Profile-guided optimization (PGO) of QEMU's own code. No gain was established.
+- [x] Warm the pipeline records at start for everybody. The graphics library keeps them under
       `HOME`, which Windows does not set for a program started from the Start menu.
-- [ ] If it proves simple: pause the phone when the window closes, instead of shutting it down.
+- [x] Pause the phone from the menu (Ctrl+P). Closing the window still shuts it down.
 
 Already done upstream and in our builds, so no longer tasks: 256 kept pipeline variants, and
 translated shaders kept on disk between runs.

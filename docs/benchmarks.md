@@ -129,11 +129,49 @@ threefold speedup. It remains slow compared with a real phone and slower in the
 first minutes after boot. Idle on the home screen uses about 0.4–0.6 host cores
 with trimmed services, compared with 0.58–0.69 before.
 
+## Opening apps with 0.4.1 and with the profiled build
+
+2026-12-07, i9-14900F, RTX 4080 SUPER, one phone, eight guest CPUs, `tools/ab.py`. Each row is one
+pair of starts: five apps (Settings, Safari, Notes, Calendar, Maps), each ended and opened again
+five or six times, mean seconds from the launch call until the picture appeared.
+
+| Pair | 0.4.1 | Profiled build | Conditions |
+|---|---|---|---|
+| 1 | 5.03 | 3.51 | Phone still busy with its own background work: 3.2 cores used while idle in the 0.4.1 start, 1.5 in the other. Not a fair pair |
+| 2 | 3.63 | 3.48 | 180 s after the start, profiled build first |
+| 3 | 4.06 | 3.57 | 120 s after the start, 0.4.1 first |
+| 4 | 3.74 | 3.93 | 120 s after the start, profiled build first |
+
+Pairs 2 to 4 average 3.81 and 3.66 seconds, but one of the three goes the other way, so a gain is
+not established. The profiled starts also had the pipeline records on (`HOME` set). The first
+opening of an app after a start took 4.4 to 4.7 seconds with 0.4.1 in pairs 2 to 4 and 4.2 to 5.3
+with the profiled build. How busy iOS itself is in the background matters more than the build.
+
+## Where the guest CPUs' time goes while opening an app
+
+2026-12-07, 0.4.1's emulator, same machine, Calendar ended and opened repeatedly for 60 seconds,
+`tools/profile-cpu.py` at 1,487 samples a second over the nine CPU threads. Threads that were
+asleep (55% of the samples) are left out; the rest is 100%.
+
+| Part | Share |
+|---|---|
+| Translated iOS code | 57.6% |
+| Address translation (page walks, TLB) | 11.0% |
+| Locks, sleeping and waking | 6.0% |
+| Finding the next block of translated code | 3.9% |
+| Other helpers | 2.9% |
+| Translating code | 2.6% |
+| Atomic operations | 1.4% |
+| Pointer authentication | 0.3% |
+| Not grouped | 14.1% |
+
+More than half is the translated code itself, which work on QEMU's C code, PGO included, cannot
+make faster.
+
 ## Comparing builds and profiling
 
 These Windows developer tools use Python 3's standard library and ctypes and run
-as a normal user. The profiler needs 64-bit Python. Their phone workflows have
-not been verified with a phone; synthetic checks do not establish phone results.
+as a normal user. The profiler needs 64-bit Python. The results above were made with them.
 
 `tools/bench.py` accepts `--launches N` and `--parts idle,launch,scroll` (any subset).
 The defaults retain the previous measurements and JSON keys. With more than one
@@ -153,7 +191,7 @@ python tools/bench.py --vm PHONE_FOLDER --label repeat --launches 6 --parts laun
 `tools/ab.py` boots every arm once per round and reverses their order in alternate
 rounds. It uses the same phone folder throughout, so persistent guest caches and
 app state carry over. Arms accept `name`, `qemu` and `env:VARIABLE=value` fields;
-commas separate fields. Variables that the launcher overwrites are rejected.
+commas separate fields. `env:NAME=` with nothing after the sign removes a variable. Variables that the launcher overwrites are rejected.
 The tool enables frame statistics, waits for health, unlocks, waits `--settle`
 seconds, runs the benchmark and requests guest shutdown. It refuses an existing
 QEMU and identifies its own child by parent PID, executable path and creation
@@ -194,7 +232,7 @@ The report separates translated guest code, an ordered set of host function
 groups, the top functions, waiting leaves and each thread's busy sample share.
 The group regular expressions are in `GROUPS`. Cycle deltas above
 `--cycle-threshold` distinguish busy intervals from waits; this is a heuristic
-affected by suspension overhead, not scheduler tracing or exact CPU accounting.
+affected by suspension overhead; a thread sampled inside a waiting system call always counts as waiting. It is not scheduler tracing or exact CPU accounting.
 The waiting report includes the first executable QEMU address among the top
 stack words as a possible caller for ntdll leaves. This is not stack unwinding.
 `--launch BUNDLE --repeat N` repeatedly terminates and launches an app during

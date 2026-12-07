@@ -12,7 +12,7 @@
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
-> **状态:0.4.1,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -37,7 +37,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
 - 一个带图标的窗口:上面是菜单栏,中间是 iPhone 画面,下面是状态栏。
-  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Shut down(关机)。
+  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Pause(暂停/继续,Ctrl+P)、Shut down(关机)。
     **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟。
   - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
   - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Check for updates(检查更新)、About。
@@ -255,7 +255,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。该版本发布时，按钮只实际走过第 1–4 步。
 - **0.4.1,已完成:** 自动锁定保持 iOS 原生行为；锁屏时状态栏提示如何解锁。
 - **0.4.0,已完成:** 独立的 `vphone-make` WSL 环境、预编译工具及内核模块、导出/导入，以及[仅阅读源码的不依赖 WSL 调研](docs/research-no-wsl.md)。第二台电脑和其他硬件测试、签名、向上游提交修复仍待完成。Apple 固件仍在你自己的机器上下载和恢复。
-- **0.5.0,摸清瓶颈:** 剖析应用启动过程,对 QEMU 做 PGO 编译,启动时预热图形管线。
+- **0.5.0,已完成:** iOS 忙碌时窗口不再卡住,新增暂停(Ctrl+P),公布打开应用时的剖析结果,QEMU 使用 PGO 编译(未确认有提升),启动时预热图形管线。
 - **0.5.1,模拟器核心:** 按剖析结果做收益最大的一两项。
 - **0.5.2,游戏:** 先实测帧率,再做横屏、键盘映射、多点触控和手柄。OpenGL ES 游戏暂不排期。
 
