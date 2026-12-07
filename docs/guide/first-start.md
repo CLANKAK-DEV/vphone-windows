@@ -17,7 +17,19 @@ The app remembers the choice in `%APPDATA%\vphone-windows\vm-folder.txt`. Use **
 
 ## Wait for iOS
 
-The window has a menu bar above the phone picture and a status bar below it. During startup it says **iOS is starting (about a minute)**. The tested phone reaches the lock screen in about a minute. The launcher waits for the control daemon, sets the clock and unlocks; the status becomes **Ready**.
+A newly made phone has not started in WSL. Its first start happens on Windows.
+The window waits for iOS to prepare its data and shows
+**First start: iOS is preparing its data (20 minutes or more)**. Let it finish.
+It then skips the setup assistant, unlocks, and sets Auto-lock to Never from the next start. The status is
+**First start finished**, or **First start finished; Auto-lock could not be changed** if
+that setting failed. In the latter case, use **Phone > Auto-lock > Never** and restart.
+On the test machine (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
+an earlier test phone took about 45 minutes. App icons can stay grey squares for the first minutes.
+
+On later starts, the window has a menu bar above the phone picture and a status bar below it.
+It says **iOS is starting (about a minute)**. The previously tested phone reaches the lock
+screen in about a minute; this is not a timing for a new phone's data preparation.
+The launcher waits for the control daemon, sets the clock and unlocks; the status becomes **Ready**.
 
 If the phone is locked later, **Phone > Home** unlocks it. **Phone > Lock / Wake** locks or wakes it. The first minutes after boot are slower while iOS background work settles.
 

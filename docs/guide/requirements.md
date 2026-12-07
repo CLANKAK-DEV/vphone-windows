@@ -29,12 +29,19 @@ These are project requirements and one-machine results, not evidence that every 
 
 The repository does not give a separate installed-emulator disk-space requirement. The WSL and Windows allowances above are for different stages; you need room for both when making and copying a phone.
 
-Allow a few hours to make a phone, mostly waiting for downloads. The fork's `setup.sh` alone took 21 minutes on 2026-12-06 in WSL2 with Ubuntu 26.04 and kernel 6.18.58.1, with system packages and Swift already installed. That is not a timing for a clean Ubuntu setup or the complete phone build.
+Allow a few hours to make a phone. See [Make a phone folder](phone-folder.md) for the 2026-12-07 timings and conditions.
 
 ## WSL2 for phone creation
 
 Use Windows Subsystem for Linux 2 (WSL2) with Ubuntu 25.04 or later; Ubuntu 24.04 is too old for these instructions. The app's phone-folder button uses the default distro. Keep builds in the Linux home directory, rather than `/mnt/c`, because building on a Windows drive from WSL is many times slower.
 
-The fork's tools-only setup completed end to end, including building and loading the APFS filesystem module and obtaining both boot ROMs. A first run on clean Ubuntu remains unverified. The test phone was made with the original vphone-linux; `create-vm.sh` is unchanged in the fork but has not been rerun from it. The phone-folder button was exercised only through steps 1–4, without its multi-hour build and copy.
+On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
+NVIDIA, WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used).
+It was stopped and resumed several times while problems were found and fixed; this was not
+one uninterrupted run. Installing packages and building tools took about 20 minutes.
+The final resumed run took 2 min 24 s for the setup check, 1 h 43 min 52 s for restore and
+firmware install, and 4 min 21 s for copying and checking.
+One uninterrupted run, the copied folder on a second PC, AMD/Intel GPUs and other CPUs
+remain unverified.
 
 WSL2 is used for creation, not normal phone runtime. Continue with [Install](install.md), then [Make a phone folder](phone-folder.md). For a source build, see [Build from source](../build.md).

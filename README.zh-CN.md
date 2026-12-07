@@ -12,7 +12,7 @@
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
-> **状态:0.3.2,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.3.3,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -104,7 +104,7 @@ WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB�
 固件下载约 13.5 GB，另外还要下载工具和源码。窗口会显示实时日志，**Cancel** 可以停止制作；
 再次选择相同目录并开始，会接着已完成的步骤继续。成功后程序自动选择并记住手机目录，
 无需再手动复制。程序在本次运行期间临时授予 Linux 用户免密码 sudo 权限,结束后移除。
-测试机上只实际走过按钮的第 1–4 步;耗时数小时的构建和复制没有通过按钮跑过。
+日志会显示每个步骤的耗时。在源码仓库中可用 `app\vphone-make.ps1 -Distro NAME` 选择 WSL 发行版；否则使用默认发行版。
 
 也可以使用以下手动步骤：
 
@@ -117,14 +117,29 @@ wsl --install -d Ubuntu
 在 Ubuntu 终端里:
 
 ```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd vphone-linux
-./setup/setup.sh
-./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git
 ```
 
-`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,并在 WSL2 里启动一次。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme)。
+```bash
+cd vphone-linux
+```
 
-2026-12-06，已在 WSL2（内核 6.18.58.1、Ubuntu 26.04）中，从 atomsprout/vphone-linux 的 `vphone-windows` 分支全新克隆完整跑通修复后的 `setup.sh`，耗时 21 分钟；系统软件包和 Swift 工具链已预先安装。`apfs.ko` 已用 Microsoft 的内核源码构建并加载到运行中的内核，`OpenAVB.bin` 和 `OpenSEP.bin` 均已就绪。全新 Ubuntu 上的首次运行（安装软件包及耗时）仍未验证。测试手机由原版 vphone-linux 制作；分叉未修改 `create-vm.sh`，但尚未在分叉中重新运行它。详见[手机目录指南](docs/guide/phone-folder.md)（英文）。
+```bash
+./setup/setup.sh
+```
+
+```bash
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot
+```
+
+`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,通过 `--no-first-boot` 将首次启动留给 Windows。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme)。
+
+2026-12-07，制作工具在一台机器（i9-14900F、NVIDIA、WSL2 内核 6.18.58.1）上，
+使用从未使用过的全新 Ubuntu 26.04，从零制作了手机。排查和修复问题期间曾多次停止并恢复，
+并非一次不间断运行。安装软件包和构建工具约用 20 分钟。最后一次恢复运行：设置检查
+2 分 24 秒，恢复及固件安装 1 小时 43 分 52 秒，复制及检查 4 分 21 秒。
+从头到尾不间断运行、在第二台电脑打开复制的目录、AMD/Intel 显卡及其他 CPU 仍未验证。
+详见[手机目录指南](docs/guide/phone-folder.md)（英文）。
 
 固件直接来自 Apple 的服务器。`create-vm.sh` 会自己下载下面两个文件(合计约 13.5 GB),放在 `~/.cache/vphone` 里;把地址列在这里,是为了让你清楚下载的到底是什么:
 
@@ -135,18 +150,23 @@ git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git && cd
 
 没有现成的手机目录可以下载:里面是 Apple 的 iOS,本项目无权再分发。
 
-**3. 把手机目录拷到 Windows。** 先把 `create-vm.sh` 留在 WSL2 里运行的那台手机停掉(方法见 vphone-linux 的 README),再把目录拷到 Windows 盘上,例如:
+**3. 把手机目录拷到 Windows。** 使用 `--no-first-boot` 时，制作结束后手机处于停止状态。如果手动在 WSL2 中启动过，请先停止，再把目录拷到 Windows 盘上，例如:
 
 ```bash
 mkdir -p /mnt/c/vphone
+```
+
+```bash
 cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 ```
 
-目录里有 `Disk.img`(手机的存储,最大 64 GB)、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM。这些文件要放在一起。
+目录里有 `Disk.img`（逻辑大小为 64 GB）、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM。这些文件要放在一起。
 
-**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。大约一分钟后窗口里出现 iOS 主屏;开机后头几分钟比较慢,等 iOS 的后台服务安定下来就好。
+制作工具将 Disk.img 复制为稀疏文件：逻辑大小为 64 GB，只有已使用的部分占空间。小文件完整比较，磁盘检查大小并抽样比较 256 处、每处 1 MB，不比较整个磁盘。
 
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效；Auto-lock 菜单尚未手动点击验证。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理，将 Auto-lock 设为 Never 并解锁。2026-12-07 在测试机上约用 13 分钟。已测试手机的后续启动约需一分钟。
+
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效；Auto-lock 菜单尚未手动点击验证。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口上。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
 状态栏会显示安装进度和直白的失败原因。把文件拖到手机画面上和 Apps 对话框仍未手动测试。
@@ -158,8 +178,9 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 | 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行 "Choose VM folder",选包含这些文件的那一层目录。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
-| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。已有上游检出仍原样使用，不会自动更新。 |
+| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。制作工具会更新本项目的分叉，并保留原版检出不动。 |
 | `create-vm.sh` 在 `prepare` 步骤因 GPU 驱动报错（"cannot be extracted with a temporary VM yet" 或 "is incomplete or invalid"） | vphone-linux 的检出太旧，或提取出的驱动文件夹缺文件。改用本项目的分叉并更新到最新，见[排错页](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting)（英文）。 |
+| 找不到 usbip，或恢复卡住并提示 "Unable to send data to ASR" | 更新分叉和程序。设置脚本现在会沿 linux-tools 符号链接找到 Ubuntu 的 usbip。制作工具会停止所有运行中的 WSL 发行版内残留的 USB 辅助进程；它们共享网络和内核。见[排错页](docs/guide/troubleshooting.md)（英文）。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
@@ -179,7 +200,13 @@ Windows 源码由 `external/` 下的子模块固定版本，无需应用补丁�
 
 ```bash
 export PATH="$(cygpath -u "$USERPROFILE")/.cargo/bin:$PATH"
+```
+
+```bash
 rustup toolchain install nightly-2026-11-03 --profile minimal
+```
+
+```bash
 rustup target add --toolchain nightly-2026-11-03 x86_64-pc-windows-gnullvm
 ```
 
@@ -191,7 +218,13 @@ rustup target add --toolchain nightly-2026-11-03 x86_64-pc-windows-gnullvm
 
 ```bash
 git clone https://github.com/atomsprout/vphone-windows.git
+```
+
+```bash
 cd vphone-windows
+```
+
+```bash
 git submodule update --init --depth 1
 ```
 
@@ -248,11 +281,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 各版本的规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。目标是:性能、安装应用(0.2 已完成)、游戏。
 
+- **0.3.3,已完成:** 修复全新 Ubuntu 的 usbip 和跨发行版 USB 冲突，重试下载和恢复，首次启动留给 Windows，稀疏复制检查及后台服务菜单。在一台机器上通过多次停止和恢复，从零制作了手机。
 - **0.3.2,已完成:** 修复在新版 WSL 上制作手机时的几处失败;在 WSL 里没完成的首次启动改由 Windows 完成;文档网站。
 - **0.3.1,已完成:** 固定版本分叉、统一 Windows 构建，以及相应的打包和启动器路径更新。
-- **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。按钮只实际走过第 1–4 步,耗时数小时的构建和复制没有通过按钮跑过。
-- **0.3.3,把设置流程验证到底。** 用“制作手机目录”按钮从零完整跑通,并在全新的 WSL 上再跑一次;解决 WSL 里首次启动失败的问题;把分叉里的修复提交给上游。
-- **0.4,把设置流程变短。** 提供预编译的 WSL 工具,用户不再需要编译;提供现成的 WSL 环境;支持把手机目录搬到另一台电脑;安装包签名;调研不依赖 WSL 的制作方式。苹果固件仍然在你自己的机器上下载和恢复。
+- **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。该版本发布时，按钮只实际走过第 1–4 步。
+- **0.4,把设置流程变短。** 提供预编译的 WSL 工具,用户不再需要编译;提供现成的 WSL 环境;验证不间断制作;测试把手机目录搬到另一台电脑和其他硬件;向上游提交修复;安装包签名;调研不依赖 WSL 的制作方式。苹果固件仍然在你自己的机器上下载和恢复。
 - **0.5,性能:单线程。** 剖析并优化应用启动路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。测量 osu! 一首歌和 RetroArch 一个核心在实际游玩时的帧率;菜单不是瓶颈。
 - **0.6,游戏:把够得着的做到能玩。** Metal 游戏有实现可玩性的可能;OpenGL ES 游戏要等 OpenGL ES 问题解决。先调查系统 OpenGL ES 能否在半虚拟化 GPU 上工作,或将其记录为无法跨越的限制:对第三方二进制应用,无法注入 ANGLE 的 Metal 后端或把它编进应用。然后修复 RetroArch 触摸,再做多点触控、按键映射、手柄、横屏、动作输入和声音。
 
