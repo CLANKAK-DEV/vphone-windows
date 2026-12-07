@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.4.1 — 2026-12-07
+
+### Fixed
+
+- A new phone made with 0.4.0 (and possibly 0.3.3) kept locking itself after a minute, also on
+  later starts: iOS discarded the Auto-lock setting that the window wrote at the end of the first
+  start. The window now sets Auto-lock to Never on the next normal start, about a minute after
+  **Ready**, and checks that it stayed. Phones that are already affected are corrected the same way.
+- This happens only when Auto-lock was never chosen on that phone. A value chosen in
+  **Phone > Auto-lock** or in iOS Settings is left alone.
+
+The WSL tools archive is unchanged; the maker downloads it from the 0.4.0 release.
+
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
+
+@@V041@@
+
+### Not verified
+
+- Choosing Auto-lock in iOS Settings by hand. The other limits listed for 0.4.0 still apply.
+
 ## 0.4.0 — 2026-12-07
 
 ### Added

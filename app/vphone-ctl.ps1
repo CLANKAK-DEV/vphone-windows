@@ -648,14 +648,11 @@ public struct RECT { public int L, T, R, B; }
             if ($st.setupTick % 10 -eq 1) {
                 try {
                     $su = Invoke-Vphoned 'setup.status' @{} 5000
-                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0; $st.lockCheck = 20; $st.lockTries = 3 }
+                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0 }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                         $st.setup = 0; $st.unlock = 20
-                        # A new phone locks after a minute and then ignores touches. iOS throws away an
-                        # Auto-lock setting written now, so the next start does that (below); until
-                        # then the window unlocks the phone again.
-                        $st.keepAwake = $true; $state.Text = 'First start finished'
+                        $state.Text = 'First start finished'
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
             }
@@ -664,20 +661,17 @@ public struct RECT { public int L, T, R, B; }
             $st.unlock--
             try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
         }
-        # A phone on which Auto-lock was never chosen: set it to Never once iOS has settled, and look
-        # again a minute later whether it stayed. A value the user chose is left alone.
-        if ($st.lockCheck -gt 0) {
-            $st.lockCheck--
-            if ($st.lockCheck -eq 0) {
-                try {
-                    $us = (Invoke-Vphoned 'files.plist' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist' } 5000).plist
-                    if ($us.restrictedValue.maxInactivity) { $st.keepAwake = $false }
-                    elseif ($st.lockTries -gt 0) { $st.lockTries--; $st.lockCheck = 20; $st.keepAwake = $true; & $autoLock 2147483647 }
-                } catch {}
-            }
-        }
         $script:ticks++
-        if ($st.keepAwake -and $st.unlock -le 0 -and $script:ticks % 5 -eq 0) { $st.unlock = 1 }
+        # iOS locks itself after a minute unless Auto-lock says otherwise, and a dark screen ignores
+        # touches. Say how to get it back, so it is not taken for a crash.
+        if ($st.ready -and $st.setup -ne 1 -and $st.unlock -le 0 -and $script:ticks % 2 -eq 0) {
+            $hint = 'Locked: press Ctrl+H to unlock'
+            try {
+                $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 1500).state
+                if ($locked) { if (-not $st.locked) { $st.locked = $true; $state.Text = $hint } }
+                else { $st.locked = $false; if ($state.Text -eq $hint) { $state.Text = 'Ready' } }
+            } catch {}
+        }
         if ($script:ticks % 200 -eq 0) { & $clock }
     }.GetNewClosure())
     $t.Start()
