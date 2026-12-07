@@ -1,8 +1,13 @@
 param(
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'),
-    [string]$Log = (Join-Path $env:LOCALAPPDATA 'vphone-windows\make.log')
+    [string]$Log = (Join-Path $env:LOCALAPPDATA 'vphone-windows\make.log'),
+    # The WSL distribution to work in; the default one when empty (names: wsl.exe -l -v).
+    [string]$Distro = ''
 )
 $ErrorActionPreference = 'Stop'
+# wsl.exe does not understand a quoted distribution name.
+if ($Distro -and $Distro -notmatch '^[A-Za-z0-9._-]+$') { throw "Unexpected WSL distribution name: $Distro" }
+$wslDistro = @(); if ($Distro) { $wslDistro = @('-d', $Distro) }
 function Write-ProgressLine([string]$Text) {
     Add-Content -LiteralPath $Log -Value ($Text -replace '[\r\n]+', ' ') -Encoding UTF8
 }
@@ -49,7 +54,7 @@ exit "$result"
     }
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command.Replace("`r", '')))
     $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = 'wsl.exe'; $info.Arguments = '-- bash -lc "echo ' + $encoded + ' | base64 -d | bash"'
+    $info.FileName = 'wsl.exe'; $info.Arguments = $(if ($Distro) { '-d ' + $Distro + ' ' } else { '' }) + '-- bash -lc "echo ' + $encoded + ' | base64 -d | bash"'
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true; $info.RedirectStandardInput = $true
     $child = New-Object Diagnostics.Process; $child.StartInfo = $info
@@ -71,8 +76,10 @@ exit "$result"
 }
 function Invoke-MakeStep([int]$Number, [string]$Name, [string]$Command) {
     Write-ProgressLine "STEP $Number/6 $Name"
+    $watch = [Diagnostics.Stopwatch]::StartNew()
     if (Test-Path -LiteralPath ($Log + '.cancel')) { throw 'Cancelled. Run again to resume.' }
     [void](Invoke-Linux $Command -Live)
+    Write-ProgressLine ("PROGRESS Step $Number finished in {0:h\:mm\:ss}." -f $watch.Elapsed)
 }
 try {
     $Log = [IO.Path]::GetFullPath($Log)
@@ -104,13 +111,13 @@ echo 'Default WSL2 distro is ready.'
     # (wsl -u root), so lend the Linux user password-free sudo for the length of this run only.
     $linuxUser = Invoke-Linux 'id -un'
     if ($linuxUser -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Unexpected Linux user name: $linuxUser" }
-    & wsl.exe -u root -- sh -c "sudo -n -u $linuxUser sudo -n true 2>/dev/null || { echo '$linuxUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vphone-windows-make && chmod 440 /etc/sudoers.d/vphone-windows-make; }" | Out-Null
+    & wsl.exe @wslDistro -u root -- sh -c "sudo -n -u $linuxUser sudo -n true 2>/dev/null || { echo '$linuxUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vphone-windows-make && chmod 440 /etc/sudoers.d/vphone-windows-make; }" | Out-Null
     Write-ProgressLine 'PROGRESS sudo will not ask for a password during this run; that is undone at the end.'
     Invoke-MakeStep 2 'Check space and sudo' @'
 VPL="$HOME/vphone-linux"
 case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
 free=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
-if [ -f "$VPL/.windows-setup-done" ] && grep -qxs booted "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
+if [ -f "$VPL/.windows-setup-done" ] && grep -qxs cfw "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS WSL tools and phone are complete; no build space needed.'
 else
     [ "$free" -ge 104857600 ] || { echo 'WSL needs at least 100 GiB free under your Linux home for sources, firmware and restore files.'; exit 1; }
@@ -154,19 +161,24 @@ else ./setup/setup.sh -y && touch .windows-setup-done; fi
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + @'
 
 cd "$VPL"
-if grep -qxs booted "$VSETUP_DEVICES/ios27/.create-state" 2>/dev/null; then
+if grep -qxs cfw "$VSETUP_DEVICES/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS Phone already made; skipping creation.'
 else
-    if ! ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 -y; then
-        # Everything up to the firmware install is done once "cfw" is recorded. The step after it
-        # only starts the phone once inside WSL, where the software Vulkan driver can stop it;
-        # Windows finishes that first start itself.
-        grep -qxs cfw "$VSETUP_DEVICES/ios27/.create-state" || exit 1
-        echo 'PROGRESS The phone is built. Its first start did not finish in WSL; it will finish on Windows (20 minutes or more, once).'
-    fi
+    # The phone's first start is left to Windows: WSL has only a software Vulkan driver, which
+    # stopped it every time, and the Windows graphics driver is faster anyway.
+    ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot -y
 fi
 ./setup/start-vm.sh --stop ios27
 '@)
+    # A copy that was interrupted starts over; a finished or foreign one is left to the step below.
+    $disk = Join-Path $Destination 'Disk.img'
+    if (-not (Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-done')) -and
+        ((Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started')) -or -not (Get-ChildItem -LiteralPath $Destination -Force | Select-Object -First 1))) {
+        [IO.File]::Create((Join-Path $Destination '.vphone-copy-started')).Close()
+        [IO.File]::Create($disk).Close()
+        & fsutil.exe sparse setflag $disk | Out-Null
+        if ($LASTEXITCODE -ne 0) { Write-ProgressLine 'PROGRESS This drive has no sparse files: the phone will take its full 64 GB.' }
+    }
     Invoke-MakeStep 6 'Copy phone to Windows and verify' ($prefix + "`n" + 'dest=' + (Quote-Bash $linuxDestination) + @'
 
 src="$VSETUP_DEVICES/ios27"
@@ -182,10 +194,27 @@ fi
 touch "$dest/.vphone-copy-started"
 free=$(df -Pk "$dest" | awk 'NR==2 {print $4}')
 used=$(du -sk "$dest" | awk '{print $1}')
-needed=$(du -sk --apparent-size "$src" | awk '{print $1}')
+needed=$(du -sk "$src" | awk '{print $1}')
 [ "$((free + used))" -ge "$needed" ] || { echo 'Not enough free space at the Windows destination to finish the phone copy.'; exit 1; }
-cp -r --sparse=always "$src/." "$dest/"
-for f in Disk.img nvram.bin ecid config.plist; do cmp -s "$src/$f" "$dest/$f" || { echo "Copy verification failed: $f"; exit 1; }; done
+echo "PROGRESS Copying $((needed / 1048576)) GB to Windows."
+# Disk.img was created by Windows as an empty sparse file; writing only its used blocks keeps it
+# as small as it is in WSL. Everything else is copied normally.
+size=$(stat -c %s "$src/Disk.img")
+[ "$(stat -c %s "$dest/Disk.img" 2>/dev/null || echo 0)" = 0 ] || { echo 'The Windows disk file is not new.'; exit 1; }
+truncate -s "$size" "$dest/Disk.img"
+dd if="$src/Disk.img" of="$dest/Disk.img" bs=4M conv=sparse,notrunc status=none
+(cd "$src" && find . -mindepth 1 -maxdepth 1 ! -name Disk.img -exec cp -r {} "$dest/" ';')
+# A full comparison reads 64 GB back through WSL and takes over an hour. Compare every size, the
+# contents of the small files, and 256 places spread over the disk.
+echo 'PROGRESS Checking the copy.'
+[ "$(stat -c %s "$dest/Disk.img")" = "$size" ] || { echo 'Copy verification failed: Disk.img size'; exit 1; }
+for f in nvram.bin ecid config.plist; do cmp -s "$src/$f" "$dest/$f" || { echo "Copy verification failed: $f"; exit 1; }; done
+i=0
+while [ "$i" -lt 256 ]; do
+    at=$((i * (size / 256)))
+    cmp -s -n 1048576 -i "$at" "$src/Disk.img" "$dest/Disk.img" || { echo "Copy verification failed: Disk.img at $at"; exit 1; }
+    i=$((i + 1))
+done
 touch "$dest/.vphone-copy-done"
 '@)
     foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
@@ -197,5 +226,5 @@ touch "$dest/.vphone-copy-done"
     try { Write-ProgressLine "FAILED $reason" } catch {}
     exit 1
 } finally {
-    try { & wsl.exe -u root -- rm -f /etc/sudoers.d/vphone-windows-make 2>$null | Out-Null } catch {}
+    try { & wsl.exe @wslDistro -u root -- rm -f /etc/sudoers.d/vphone-windows-make 2>$null | Out-Null } catch {}
 }

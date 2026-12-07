@@ -442,6 +442,17 @@ public struct RECT { public int L, T, R, B; }
     [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes, from the next start')
     [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes, from the next start')
     [void]$mPhone.DropDownItems.Add($mAutoLock)
+    # vphoned's service profile: "trimmed" turns off about 137 background daemons a virtual phone
+    # has no use for. Weather stays, and so does the one daemon whose absence makes iOS 27 spin.
+    $services = {
+        param([string]$profile)
+        $r = Invoke-Vphoned 'services.profile.apply' @{ profile = $profile; allow = @('com.apple.generativeexperiencesd', 'com.apple.weatherd'); force = $true } 180000
+        if (@($r.failed | Where-Object { $_ }).Count) { throw "$(@($r.failed).Count) services could not be changed" }
+    }
+    $mServices = New-Object Windows.Forms.ToolStripMenuItem('&Background services')
+    [void](& $item $mServices '&Fewer (no Siri, Wallet, Find My, App Store...)' $null { & $services 'trimmed' }.GetNewClosure() 'Background services: fewer, from the next start')
+    [void](& $item $mServices '&All' $null { & $services 'none' }.GetNewClosure() 'Background services: all, from the next start')
+    [void]$mPhone.DropDownItems.Add($mServices)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) { & $vol 'volume-up' }.GetNewClosure() 'Volume up')
@@ -601,7 +612,7 @@ public struct RECT { public int L, T, R, B; }
             } catch {}
             $st.setup = 1; $st.setupTick = 0
         }
-        # A phone folder whose first start was not finished in WSL still shows iOS's setup
+        # A new phone folder has never been started (that is left to Windows), so it shows iOS's setup
         # assistant: wait for iOS to finish preparing its data, then skip the assistant once.
         if ($st.ready -and $st.setup -eq 1) {
             $st.setupTick++
@@ -611,7 +622,10 @@ public struct RECT { public int L, T, R, B; }
                     if ($su.setup_done -or -not $su.pending) { $st.setup = 0 }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
-                        $st.setup = 0; $st.unlock = 20; $state.Text = 'First start finished'
+                        $st.setup = 0; $st.unlock = 20
+                        # A new phone locks after a minute and then ignores touches; stop that too.
+                        try { & $autoLock 2147483647; $state.Text = 'First start finished' }
+                        catch { $state.Text = 'First start finished; Auto-lock could not be changed' }
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
             }
