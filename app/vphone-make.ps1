@@ -1,24 +1,28 @@
 param(
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'),
     [string]$Log = (Join-Path $env:LOCALAPPDATA 'vphone-windows\make.log'),
-    # The WSL distribution to work in; the default one when empty (names: wsl.exe -l -v).
-    [string]$Distro = ''
+    # Empty uses an isolated environment, never the user's default distro.
+    [string]$Distro = '',
+    [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro
 )
 $ErrorActionPreference = 'Stop'
 # wsl.exe does not understand a quoted distribution name.
 if ($Distro -and $Distro -notmatch '^[A-Za-z0-9._-]+$') { throw "Unexpected WSL distribution name: $Distro" }
-$wslDistro = @(); if ($Distro) { $wslDistro = @('-d', $Distro) }
+$ownDistro = -not $Distro
+if ($ownDistro) { $Distro = 'vphone-make' }
+$wslDistro = @('-d', $Distro)
+$env:WSL_UTF8 = '1'
 function Write-ProgressLine([string]$Text) {
     Add-Content -LiteralPath $Log -Value ($Text -replace '[\r\n]+', ' ') -Encoding UTF8
 }
 function Quote-Bash([string]$Text) {
     return "'" + $Text.Replace("'", ("'" + [char]34 + "'" + [char]34 + "'")) + "'"
 }
-function Invoke-Linux([string]$Command, [switch]$Live) {
+function Invoke-Linux([string]$Command, [switch]$Live, [switch]$Root) {
     if ($Live) {
         $cleanup = ':'
         if ($Command.Contains('./setup/create-vm.sh --device')) {
-            $cleanup = 'for d in "$HOME/vphone-linux-atomsprout" "$HOME/vphone-linux"; do [ -x "$d/tools/dfu-stop.sh" ] && break; done; if [ -x "$d/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/ios27/Disk.img" ]; then "$d/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/ios27"; fi'
+            $cleanup = $script:toolPath + '; if [ -x "$VPL/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/ios27/Disk.img" ]; then "$VPL/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/ios27"; fi'
         }
         $body = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("set -e`n$Command").Replace("`r", '')))
         $Command = @'
@@ -54,9 +58,11 @@ exit "$result"
     }
     $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($Command.Replace("`r", '')))
     $info = New-Object Diagnostics.ProcessStartInfo
-    $info.FileName = 'wsl.exe'; $info.Arguments = $(if ($Distro) { '-d ' + $Distro + ' ' } else { '' }) + '-- bash -lc "echo ' + $encoded + ' | base64 -d | bash"'
+    $info.FileName = (Get-Command wsl.exe -ErrorAction Stop).Source
+    $info.Arguments = '-d ' + $Distro + $(if ($Root) { ' -u root ' } else { ' ' }) + '-- bash -lc "echo ' + $encoded + ' | base64 -d | bash"'
     $info.UseShellExecute = $false; $info.CreateNoWindow = $true
     $info.RedirectStandardOutput = $true; $info.RedirectStandardError = $true; $info.RedirectStandardInput = $true
+    $info.StandardOutputEncoding = [Text.Encoding]::UTF8; $info.StandardErrorEncoding = [Text.Encoding]::UTF8
     $child = New-Object Diagnostics.Process; $child.StartInfo = $info
     try {
         [void]$child.Start(); $child.StandardInput.Close()
@@ -87,35 +93,82 @@ try {
     Set-Content -LiteralPath $Log -Value 'PROGRESS Making a phone takes a few hours. Firmware downloads total about 13.5 GB; tools and sources need additional downloads.' -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
-    if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. In administrator PowerShell run: wsl --install -d Ubuntu, then restart and finish Ubuntu first-run setup.' }
+    if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
     Write-ProgressLine 'STEP 1/6 Check prerequisites'
+    if (-not $WslFolder) { $WslFolder = Join-Path (Split-Path $Destination -Parent) 'vphone-make-wsl' }
+    $WslFolder = [IO.Path]::GetFullPath($WslFolder).TrimEnd('\')
+    if ($ownDistro -and $WslFolder -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local WSL folder below a drive root.' }
+    $exists = $false
+    if ($ownDistro) {
+        try { $names = @(& wsl.exe -l -q 2>$null) } catch { $names = @() }
+        $exists = @($names | ForEach-Object { ($_ -replace "`0", '').Trim() }) -contains $Distro
+    }
+    $needs = @{}
+    if (-not (Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started'))) { $needs[[IO.Path]::GetPathRoot($Destination)] = 70GB }
+    if ($ownDistro -and -not $exists) { $root = [IO.Path]::GetPathRoot($WslFolder); $needs[$root] += 80GB }
+    foreach ($root in $needs.Keys) {
+        $drive = New-Object IO.DriveInfo($root)
+        if ($drive.AvailableFreeSpace -lt $needs[$root]) { throw ("Drive {0} needs {1} GiB free for the phone and build environment." -f $root, ($needs[$root] / 1GB)) }
+    }
+    if ($ownDistro) {
+        if (-not $exists) {
+            Write-ProgressLine 'PROGRESS Installing the isolated Ubuntu build environment.'
+            # Native invocation passes --location as one argument even when the path has spaces.
+            try {
+                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --no-launch | Out-Null
+                if ($LASTEXITCODE -ne 0) { throw 'WSL installation failed.' }
+            } catch { throw 'Could not create vphone-make. Run wsl --update (WSL must support --name); if WSL is not installed, run wsl --install --no-distribution in an administrator PowerShell and restart.' }
+        }
+        [void](Invoke-Linux @'
+set -e
+missing=
+for tool in git sudo awk setsid flock; do command -v "$tool" >/dev/null || missing=1; done
+if [ -n "$missing" ]; then apt-get update; DEBIAN_FRONTEND=noninteractive apt-get install -y git sudo gawk util-linux; fi
+id vphone >/dev/null 2>&1 || useradd -m -s /bin/bash vphone
+usermod -s /bin/bash vphone
+awk 'BEGIN {user=0; found=0} /^\[/ {user=($0 ~ /^\[user\]/); if(user) {found=1; print; print "default=vphone"; next}} user && /^[[:space:]]*default[[:space:]]*=/ {next} {print} END {if(!found) print "\n[user]\ndefault=vphone"}' /etc/wsl.conf 2>/dev/null > /etc/wsl.conf.vphone || printf '[user]\ndefault=vphone\n' > /etc/wsl.conf.vphone
+mv /etc/wsl.conf.vphone /etc/wsl.conf
+mkdir -p /etc/sudoers.d
+printf 'vphone ALL=(ALL) NOPASSWD:ALL\n' > /etc/sudoers.d/vphone
+chmod 440 /etc/sudoers.d/vphone
+'@ -Root)
+        & wsl.exe --terminate vphone-make | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Could not restart vphone-make.' }
+    }
     try { $probe = Invoke-Linux @'
 set -e
-grep -qi 'microsoft.*WSL2' /proc/sys/kernel/osrelease || { echo 'The default distro must use WSL2. Check wsl.exe -l -v and convert it with wsl --set-version DISTRO 2.' >&2; exit 1; }
+grep -qi 'microsoft.*WSL2' /proc/sys/kernel/osrelease || { echo 'The selected distro must use WSL2. Check wsl.exe -l -v and convert it with wsl --set-version DISTRO 2.' >&2; exit 1; }
 . /etc/os-release
-[ "$ID" = ubuntu ] && [ "$(printf '%s\n' 25.04 "$VERSION_ID" | sort -V | head -1)" = 25.04 ] || { echo 'The default WSL distro must be Ubuntu 25.04 or later, as in the guide. Set it with wsl --set-default DISTRO.' >&2; exit 1; }
+[ "$ID" = ubuntu ] && [ "$(printf '%s\n' 25.04 "$VERSION_ID" | sort -V | head -1)" = 25.04 ] || { echo 'The selected WSL distro must be Ubuntu 25.04 or later.' >&2; exit 1; }
 [ "$(id -u)" != 0 ] || { echo 'Set a non-root default WSL user; setup.sh must run as your Linux user.' >&2; exit 1; }
 missing=
 for tool in git bash sudo df awk cp base64 setsid flock wslpath; do command -v "$tool" >/dev/null || missing="$missing $tool"; done
 [ -z "$missing" ] || { echo "Missing WSL tools:$missing. Install them in Ubuntu first (git, sudo, coreutils, util-linux and gawk). setup.sh installs and builds the remaining tools." >&2; exit 1; }
-echo 'Default WSL2 distro is ready.'
-'@ } catch { throw "No usable default WSL2 distro. Run wsl.exe -l -v, finish Ubuntu first-run setup and set Ubuntu 25.04+ as default with wsl --set-default DISTRO. $($_.Exception.Message)" }
+echo 'Selected WSL2 distro is ready.'
+'@ } catch { throw "No usable WSL2 distro ($Distro). $($_.Exception.Message)" }
     Write-ProgressLine "PROGRESS $probe"
     $script:linuxLog = Invoke-Linux ('wslpath -u ' + (Quote-Bash $Log))
     $script:linuxCancel = $script:linuxLog + '.cancel'
     $linuxDestination = Invoke-Linux ('wslpath -u ' + (Quote-Bash $Destination))
     [void](New-Item -ItemType Directory -Force -Path $Destination)
-    $drive = New-Object IO.DriveInfo([IO.Path]::GetPathRoot($Destination))
-    if ($drive.AvailableFreeSpace -lt 70GB -and -not (Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started'))) { throw 'The Windows destination needs at least 70 GiB free for the phone copy. Free space or choose another drive.' }
     # The upstream scripts call sudo many times over hours. WSL already gives root without a password
     # (wsl -u root), so lend the Linux user password-free sudo for the length of this run only.
-    $linuxUser = Invoke-Linux 'id -un'
-    if ($linuxUser -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Unexpected Linux user name: $linuxUser" }
-    & wsl.exe @wslDistro -u root -- sh -c "sudo -n -u $linuxUser sudo -n true 2>/dev/null || { echo '$linuxUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vphone-windows-make && chmod 440 /etc/sudoers.d/vphone-windows-make; }" | Out-Null
-    Write-ProgressLine 'PROGRESS sudo will not ask for a password during this run; that is undone at the end.'
-    Invoke-MakeStep 2 'Check space and sudo' @'
+    if (-not $ownDistro) {
+        $linuxUser = Invoke-Linux 'id -un'
+        if ($linuxUser -notmatch '^[a-z_][a-z0-9_-]*$') { throw "Unexpected Linux user name: $linuxUser" }
+        & wsl.exe @wslDistro -u root -- sh -c "sudo -n -u $linuxUser sudo -n true 2>/dev/null || { echo '$linuxUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vphone-windows-make && chmod 440 /etc/sudoers.d/vphone-windows-make; }" | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'Could not configure temporary sudo permission.' }
+        Write-ProgressLine 'PROGRESS sudo will not ask for a password during this run; that is undone at the end.'
+    }
+    $prebuilt = -not $Build -and (Invoke-Linux '. /etc/os-release; echo "$VERSION_ID-$(uname -m)"') -eq '26.04-x86_64'
+    $script:toolPath = if ($prebuilt) { 'VPL="$HOME/vphone-wsl-tools"' } else {
+        Invoke-Linux @'
 VPL="$HOME/vphone-linux"
 case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
+printf 'VPL=%q' "$VPL"
+'@
+    }
+    $spaceCheck = if ($ownDistro) { 'sudo -n true' } else { $script:toolPath + "`n" + @'
 free=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
 if [ -f "$VPL/.windows-setup-done" ] && grep -qxs cfw "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS WSL tools and phone are complete; no build space needed.'
@@ -123,16 +176,52 @@ else
     [ "$free" -ge 104857600 ] || { echo 'WSL needs at least 100 GiB free under your Linux home for sources, firmware and restore files.'; exit 1; }
 fi
 sudo -n true || { echo 'sudo still asks for a password in WSL. Run the three commands of the guide by hand instead.'; exit 1; }
-'@
-    $prefix = @'
-VPL="$HOME/vphone-linux"
-case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
+'@ }
+    Invoke-MakeStep 2 'Check space and sudo' $spaceCheck
+    $prefix = $script:toolPath + "`n" + @'
 export VSETUP_SRC="$VPL" VSETUP_DEVICES="$HOME/vphone-setup-work/devices" VSETUP_CACHE="$HOME/.cache/vphone"
 export VSETUP_ASSUME_YES=1 SUDO_ASKPASS=/bin/false
 sudo() { command sudo -n "$@"; }
 export -f sudo
 '@
-    Invoke-MakeStep 3 'Get vphone-linux' ($prefix + @'
+    if ($prebuilt) {
+        $metadata = ConvertFrom-StringData (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'wsl-tools.txt') -Raw)
+        if (-not $Tools -and ($metadata.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or $metadata.commit -eq 'PLACEHOLDER')) { throw 'Prebuilt tools are not published yet. Supply -Tools with a local archive or use -Build.' }
+        $localTools = if ($Tools) { Invoke-Linux ('wslpath -u ' + (Quote-Bash (Resolve-Path -LiteralPath $Tools).Path)) } else { '' }
+        $getTools = 'url=' + (Quote-Bash $metadata.url) + "`nexpected=" + (Quote-Bash $metadata.sha256) + "`ncommit=" + (Quote-Bash $metadata.commit) + "`nlocal_tools=" + (Quote-Bash $localTools)
+        Invoke-MakeStep 3 'Get the tools' ($prefix + "`n" + $getTools + @'
+
+if [ -z "$local_tools" ] && [ -f "$VPL/PREBUILT" ] && grep -qFx -- "commit=$commit" "$VPL/PREBUILT"; then
+    echo 'PROGRESS Reusing prebuilt tools.'; exit 0
+fi
+sudo apt-get update
+sudo apt-get install -y zstd curl ca-certificates
+mkdir -p "$VSETUP_CACHE"
+archive="$local_tools"
+if [ -z "$archive" ]; then
+    archive="$VSETUP_CACHE/wsl-tools-$commit.tar.zst"
+    # A whole file from an earlier run is not asked for again (the server would refuse to resume it).
+    echo "$expected  $archive" | sha256sum -c --status 2>/dev/null ||
+        curl --fail -L -C - --retry 8 --retry-all-errors --connect-timeout 20 -o "$archive" "$url"
+    actual=$(sha256sum "$archive" | cut -d ' ' -f1)
+    if [ "$actual" != "$expected" ]; then rm -f "$archive"; echo 'Tools archive SHA256 mismatch; deleted it. Try again.'; exit 1; fi
+else
+    echo "PROGRESS Local tools SHA256: $(sha256sum "$archive" | cut -d ' ' -f1)"
+fi
+stage=$(mktemp -d "$HOME/.vphone-tools.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+tar --zstd -xf "$archive" -C "$stage"
+new="$stage"
+if [ ! -f "$new/setup/setup.sh" ] && [ -f "$stage/vphone-wsl-tools/setup/setup.sh" ]; then new="$stage/vphone-wsl-tools"; fi
+[ -f "$new/PREBUILT" ] && [ -f "$new/setup/setup.sh" ] && [ -f "$new/setup/create-vm.sh" ] || { echo 'Invalid tools archive.'; exit 1; }
+if [ -z "$local_tools" ]; then grep -qFx -- "commit=$commit" "$new/PREBUILT" || { echo 'Tools commit mismatch.'; exit 1; }; fi
+rm -f "$new/.windows-setup-done"
+old="$VPL.old-$$"
+if [ -e "$VPL" ]; then mv "$VPL" "$old"; fi
+if mv "$new" "$VPL"; then rm -rf -- "$old"; else [ ! -e "$old" ] || mv "$old" "$VPL"; exit 1; fi
+'@)
+    } else {
+    Invoke-MakeStep 3 'Get the tools' ($prefix + @'
 
 # A checkout of the original vphone-linux in ~/vphone-linux is left alone: this project's fork
 # (it has fixes the phone build needs on WSL) is used from ~/vphone-linux-atomsprout instead.
@@ -152,11 +241,12 @@ else
     git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git "$VPL"
 fi
 '@)
-    Invoke-MakeStep 4 'Install packages and build tools' ($prefix + @'
+    }
+    Invoke-MakeStep 4 'Install packages and prepare tools' ($prefix + @'
 
 cd "$VPL"
-if [ -f .windows-setup-done ]; then echo 'PROGRESS Tools already built; skipping setup.'
-else ./setup/setup.sh -y && touch .windows-setup-done; fi
+if [ -f .windows-setup-done ] && [ "$(cat .windows-setup-done)" = "$(uname -r)" ]; then echo 'PROGRESS Tools already prepared for this kernel; skipping setup.'
+else ./setup/setup.sh -y && uname -r > .windows-setup-done; fi
 '@)
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + @'
 
@@ -220,11 +310,21 @@ touch "$dest/.vphone-copy-done"
     foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
         if (-not (Test-Path -LiteralPath (Join-Path $Destination $name) -PathType Leaf)) { throw "Windows copy has no $name." }
     }
+    if ($ownDistro) {
+        if ($RemoveDistro) {
+            Write-ProgressLine 'PROGRESS Removing the build environment.'
+            & wsl.exe --unregister vphone-make | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'The phone is complete, but removing vphone-make failed.' }
+        } else {
+            $used = Invoke-Linux 'df -h / | awk ''NR==2 {print $3}'''
+            Write-ProgressLine "PROGRESS Build environment usage: $used. Remove it with: wsl --unregister vphone-make"
+        }
+    }
     Write-ProgressLine "DONE $Destination"
 } catch {
     $reason = $_.Exception.Message
     try { Write-ProgressLine "FAILED $reason" } catch {}
     exit 1
 } finally {
-    try { & wsl.exe @wslDistro -u root -- rm -f /etc/sudoers.d/vphone-windows-make 2>$null | Out-Null } catch {}
+    if (-not $ownDistro) { try { & wsl.exe @wslDistro -u root -- rm -f /etc/sudoers.d/vphone-windows-make 2>$null | Out-Null } catch {} }
 }

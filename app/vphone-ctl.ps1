@@ -17,9 +17,10 @@ param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
     [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
 
 function Format-VphonedError([string]$Message) {
     if ($Message -match 'force_required') {
@@ -476,6 +477,22 @@ public struct RECT { public int L, T, R, B; }
     $quit = New-Object Windows.Forms.ToolStripMenuItem; $quit.Text = 'Shut &down'
     $quit.Add_Click({ $f.Close() }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($quit)
+    $exportPhone = New-Object Windows.Forms.ToolStripMenuItem; $exportPhone.Text = 'Export phone...'
+    $exportPhone.Enabled = [bool]$VM
+    $exportPhone.Add_Click({
+        if ($st.closing) { return }
+        if (-not $st.ready) { $state.Text = 'Wait until iOS has started before exporting.'; return }
+        if ([Windows.Forms.MessageBox]::Show($f, 'The phone will be shut down first, then exported to a ZIP file.', 'Export phone', 'OKCancel', 'Information') -ne 'OK') { return }
+        $save = New-Object Windows.Forms.SaveFileDialog; $save.Filter = 'Exported phone (*.zip)|*.zip'; $save.OverwritePrompt = $false
+        try {
+            if ($save.ShowDialog($f) -ne 'OK') { return }
+            if (Test-Path -LiteralPath $save.FileName) { throw 'Choose a new ZIP file; an existing archive will not be overwritten.' }
+            $st.export = $save.FileName; $st.closing = $true; $state.Text = 'Shutting down before export...'
+            try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) }
+            catch { $st.export = $null; $st.closing = $false; throw }
+        } catch { $state.Text = $_.Exception.Message } finally { $save.Dispose() }
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($exportPhone)
 
     # Size: the window's client area is the picture plus the two bars, at the picture's shape.
     $chrome = { $menu.Height + $bar.Height }.GetNewClosure()
@@ -569,7 +586,15 @@ public struct RECT { public int L, T, R, B; }
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
-        if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) { $st.closing = 'now'; $f.Close(); return }
+        if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) {
+            $st.closing = 'now'
+            if ($st.export) {
+                $file = $st.export; $st.export = $null
+                $t.Stop()
+                [void](Show-PhoneTransfer $f 'Export' $VM $file)
+            }
+            $f.Close(); return
+        }
         if ($st.install -and -not $st.install.process.HasExited) {
             try {
                 $tail = Get-Content -LiteralPath $st.install.error -Tail 20
