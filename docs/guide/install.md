@@ -27,7 +27,7 @@ The Start menu has a **vphone-windows** folder:
 Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make a phone folder...**, **Choose phone folder...** and
 **Open an exported phone...**. The maker creates its own `vphone-make` Ubuntu
 environment and uses prebuilt tools; your own distributions need no setup.
-See [Daily use](daily-use.md#move-a-phone-to-another-pc) for moving your own phone.
+See [Move to another PC](move-to-another-pc.md) for moving your own phone.
 
 Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. Follow [First start](first-start.md) for checks and boot behavior.
 

@@ -50,4 +50,4 @@ removes this environment after a successful copy. See [Make a phone folder](phon
 Use **Phone > Export phone...**, then **Open an exported phone...** on the other
 PC. Stop the phone before command-line `-Export`. Exports contain Apple software
 and personal data and must not be shared or published. Second-PC use remains
-unverified. See [Daily use](daily-use.md#move-a-phone-to-another-pc).
+unverified. See [Move to another PC](move-to-another-pc.md).

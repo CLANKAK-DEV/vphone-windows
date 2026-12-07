@@ -134,7 +134,7 @@ wsl --install --no-distribution
 在另一台电脑安装模拟器，首次启动页面选择 **Open an exported phone...**，再选择空目录。
 使用 `vphone.cmd -VM FOLDER -Export FILE.zip` 前须先停止手机。
 导出文件包含 Apple 软件和个人数据，不得分享或发布。在第二台电脑打开仍未验证。
-详见[日常使用](docs/guide/daily-use.md)（英文）。
+详见[迁移到另一台电脑](docs/guide/move-to-another-pc.md)（英文）。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口上。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
 状态栏会显示安装进度和直白的失败原因。把文件拖到手机画面上和 Apps 对话框仍未手动测试。

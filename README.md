@@ -199,7 +199,7 @@ the app shuts down before export. On another PC, install the emulator and choose
 **Open an exported phone...** on the first-start page, then an empty folder.
 For `vphone.cmd -VM FOLDER -Export FILE.zip`, stop the phone first.
 Exports contain Apple software and personal data and must not be shared or
-published. Opening on a second PC remains unverified. See [Daily use](docs/guide/daily-use.md).
+published. Opening on a second PC remains unverified. See [Move to another PC](docs/guide/move-to-another-pc.md).
 
 **Install an app.** Choose **Phone > Install app...**, or drag an `.ipa` onto the
 window. From a terminal in the install folder, run

@@ -16,7 +16,7 @@ Keep the whole folder together, including `SEPStorage` and the boot ROMs. The fo
 The app remembers the choice in `%APPDATA%\vphone-windows\vm-folder.txt`. Use **Choose VM folder** from the Start menu to change it later.
 
 To move your own phone from another PC, choose **Open an exported phone...**,
-then select its ZIP and an empty folder. See [Daily use](daily-use.md#move-a-phone-to-another-pc).
+then select its ZIP and an empty folder. See [Move to another PC](move-to-another-pc.md).
 The archive contains Apple software and personal data; do not share or publish it.
 
 ## Wait for iOS

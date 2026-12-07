@@ -74,22 +74,8 @@ Use **Choose VM folder** in the Start menu to select another phone, or run this 
 
 ## Move a phone to another PC
 
-Use **Phone > Export phone...** and choose a new ZIP file. The app shuts down
-the phone first and exports after QEMU exits. Wait for export to finish.
-For command-line export, stop the phone first, then use `vphone.cmd -VM FOLDER -Export FILE.zip`.
-An existing archive is not overwritten.
-Allow room for the ZIP as well as the source phone; archive size depends on
-the phone's contents.
-
-Install the emulator on the other PC. Use **Choose VM folder** to open the
-first-start page, then **Open an exported phone...**. Select the ZIP and a new
-empty destination folder. Import checks file lengths and ZIP checksums and
-creates a sparse `Disk.img`. Allow space for the uncompressed phone; the import
-space check uses its full logical size. Normal runtime needs no WSL.
-
-An exported phone contains Apple software and personal data. Move it only
-between your own PCs; it must not be shared or published. Keep archives private.
-Opening one on a second PC remains unverified.
+**Phone > Export phone...** writes the phone to one ZIP file, and **Open an exported phone...** opens
+it on the other PC. The steps are in [Move to another PC](move-to-another-pc.md).
 
 ## Performance options
 

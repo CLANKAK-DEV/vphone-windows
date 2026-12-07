@@ -31,7 +31,7 @@ during creation, including the Windows copy. Firmware downloads total about
 **Phone > Export phone...** lets you move your own phone to another PC, where
 **Open an exported phone...** imports it. Exports contain Apple software and
 personal data: they must not be shared or published. Second-PC use remains
-unverified. See [Daily use](daily-use.md#move-a-phone-to-another-pc).
+unverified. See [Move to another PC](move-to-another-pc.md).
 
 Keep the resulting phone folder private. Please do not share built phone folders or ask other people for them in issues or Discord. Point people to [Make a phone folder](phone-folder.md) so they can build their own from Apple's downloads.
 
