@@ -1,0 +1,17 @@
+# Example only: adjust every coordinate for your game's on-screen controls.
+# Percent of the shown picture, after rotation; x right, y down.
+# Hold WASD for a virtual stick; each tap stays down until its key is released.
+# Only three mapped fingers can be held at once (plus the mouse).
+stick w a s d 18 75 10
+tap space 85 80
+tap j 72 80
+tap k 80 65
+tap l 92 65
+# SDL standard button positions: a is south, b east, x west, y north.
+stick pad:left 18 75 10
+tap pad:a 85 80
+tap pad:b 72 80
+tap pad:x 80 65
+tap pad:y 92 65
+# Uncomment for a camera drag; neutral lifts, edge travel recentres.
+# drag pad:right 60 50 25

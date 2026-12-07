@@ -17,7 +17,7 @@ param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
     [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM, [int]$Qmp = 4455
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM, [int]$Qmp = 4455, [int]$Control = 0
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
@@ -298,6 +298,7 @@ function Show-VphoneShell([switch]$Wait) {
 public struct RECT { public int L, T, R, B; }
 '@
     [void][VPhone.Win]::SetProcessDPIAware()
+    Add-Type -Path (Join-Path $PSScriptRoot 'vphone-window-control.cs')
     # Its own taskbar button and icon, not PowerShell's.
     [void][VPhone.Win]::SetCurrentProcessExplicitAppUserModelID('AtomSprout.vphone-windows')
     [Windows.Forms.Application]::EnableVisualStyles()
@@ -428,6 +429,22 @@ public struct RECT { public int L, T, R, B; }
             elseif ($r -is [string]) { $label.Text = $r } elseif ($done) { $label.Text = $done }
         }.GetNewClosure()
     }.GetNewClosure()
+    # Replies are ordered by the server. Keep request metadata on this thread only.
+    $st.control = if ($Control -gt 0) { New-Object VPhone.WindowControl($Control) } else { $null }
+    $st.requests = New-Object 'Collections.Generic.Queue[object]'
+    $st.rotation = 0; $st.profile = $null; $st.editProfile = $null; $st.profiles = @(); $st.scanning = $false
+    $sendControl = {
+        param([string]$line, $request)
+        if ($st.phone -eq [IntPtr]::Zero) { $state.Text = 'Phone picture is still starting'; return $false }
+        if ($st.windowConnected -and $st.control -and $st.control.Send($line, [int]$st.connection)) { $st.requests.Enqueue($request); return $true }
+        $state.Text = 'Window controls are not connected'; return $false
+    }.GetNewClosure()
+    $sendMap = {
+        param([string]$path)
+        $name = if ($path) { [IO.Path]::GetFileNameWithoutExtension($path) } else { 'Off' }
+        $command = if ($path) { 'keymap ' + $path } else { 'keymap off' }
+        [void](& $sendControl $command @{ kind = 'keymap'; path = $path; name = $name })
+    }.GetNewClosure()
     $st.install = $null
     $installScript = $PSCommandPath; $installPort = $Port
     $startInstall = {
@@ -502,6 +519,78 @@ public struct RECT { public int L, T, R, B; }
     }.GetNewClosure()
     $K = [Windows.Forms.Keys]
     $mPhone = New-Object Windows.Forms.ToolStripMenuItem; $mPhone.Text = '&Phone'
+    $game = New-Object Windows.Forms.ToolStripMenuItem('Game controls')
+    $game.Enabled = ($Control -gt 0)
+    $off = New-Object Windows.Forms.ToolStripMenuItem('Off'); $off.Checked = $true
+    $off.Add_Click({ & $sendMap $null }.GetNewClosure())
+    [void]$game.DropDownItems.Add($off)
+    [void]$game.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    $edit = New-Object Windows.Forms.ToolStripMenuItem('Edit...'); $edit.Enabled = [bool]$VM
+    $appControls = Join-Path $PSScriptRoot 'controls'
+    $edit.Add_Click({
+        $s = $st; $label = $state
+        & $later {
+            param($folder, $path, $examples)
+            $dir = Join-Path $folder 'controls'; [void][IO.Directory]::CreateDirectory($dir)
+            # Copy shipped examples to the phone before editing; never modify installed examples.
+            if ($path -and [IO.Path]::GetDirectoryName($path) -eq $examples) {
+                $target = Join-Path $dir ([IO.Path]::GetFileName($path))
+                if (-not [IO.File]::Exists($target)) { [IO.File]::Copy($path, $target, $false) }
+                $path = $target
+            }
+            if (-not $path) { $path = Join-Path $dir 'My controls.txt' }
+            if (-not [IO.File]::Exists($path)) {
+                [IO.File]::WriteAllText($path, "# Percent of the shown picture; x right, y down. Save, then Reload (Ctrl+G).`r`n# tap space 85 80`r`n# stick w a s d 18 75 10`r`n# stick pad:left 18 75 10`r`n# drag pad:right 60 50 25`r`n", (New-Object Text.UTF8Encoding($false)))
+            }
+            Start-Process notepad.exe -ArgumentList ('"' + $path + '"')
+            return $path
+        } @($VM, [string]$(if ($st.profile) { $st.profile } else { $st.editProfile }), $appControls) {
+            param($r, $failed)
+            if ($failed) { $label.Text = "Edit controls: $failed" } else { $s.editProfile = [string]$r }
+        }.GetNewClosure()
+    }.GetNewClosure())
+    [void]$game.DropDownItems.Add($edit)
+    $reload = New-Object Windows.Forms.ToolStripMenuItem('Reload'); $reload.ShortcutKeys = $K::Control -bor $K::G
+    $reload.Add_Click({ & $sendMap $(if ($st.editProfile) { $st.editProfile } else { $st.profile }) }.GetNewClosure())
+    [void]$game.DropDownItems.Add($reload)
+    $position = New-Object Windows.Forms.ToolStripMenuItem('Show mouse position'); $position.CheckOnClick = $true
+    [void]$game.DropDownItems.Add($position)
+    $refreshChecks = {
+        $off.Checked = -not $st.profile
+        foreach ($entry in $st.profiles) { $entry.Checked = ($entry.Tag -eq $st.profile) }
+    }.GetNewClosure()
+    $game.Add_DropDownOpening({
+        & $refreshChecks
+        if ($st.scanning) { return }
+        $st.scanning = $true
+        $s = $st; $parent = $game; $fontForItems = $font; $go = $sendMap; $checks = $refreshChecks; $label = $state
+        & $later {
+            param($folder, $examples)
+            $dirs = @($examples); if ($folder) { $dirs = @((Join-Path $folder 'controls')) + $dirs }
+            foreach ($dir in $dirs) {
+                if ([IO.Directory]::Exists($dir)) {
+                    foreach ($path in [IO.Directory]::GetFiles($dir, '*.txt')) { $path }
+                }
+            }
+        } @([string]$VM, $appControls) {
+            param($r, $failed)
+            $s.scanning = $false
+            if ($failed) { $label.Text = "Read controls: $failed"; return }
+            foreach ($entry in $s.profiles) { $parent.DropDownItems.Remove($entry); $entry.Dispose() }
+            $s.profiles = @(); $index = 1
+            foreach ($path in @($r)) {
+                if (-not $path) { continue }
+                $entry = New-Object Windows.Forms.ToolStripMenuItem([IO.Path]::GetFileNameWithoutExtension($path))
+                $entry.Tag = [string]$path; $entry.Font = $fontForItems; $entry.ToolTipText = [string]$path
+                # The completion callback has its own closure scope; explicitly carry the action in.
+                $choose = $go
+                $entry.Add_Click({ & $choose ([string]$this.Tag) }.GetNewClosure())
+                $parent.DropDownItems.Insert($index, $entry); $index++; $s.profiles += $entry
+            }
+            & $checks
+        }.GetNewClosure()
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($game)
     $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = '&Install app...'; $i.ShortcutKeys = $K::Control -bor $K::I
     $i.Add_Click({ & $chooseInstall }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($i)
@@ -631,13 +720,15 @@ public struct RECT { public int L, T, R, B; }
     $setScale = {
         param([double]$s)
         $area = [Windows.Forms.Screen]::FromControl($f).WorkingArea
-        $frame = $f.Height - $f.ClientSize.Height
-        $most = ($area.Height - $frame - (& $chrome)) / [double]$st.native[1]
-        if ($s -le 0 -or $s -gt $most) { $s = $most }
         $f.WindowState = 'Normal'
+        $frame = $f.Height - $f.ClientSize.Height
+        $most = [math]::Min(($area.Height - $frame - (& $chrome)) / [double]$st.native[1],
+            ($area.Width - ($f.Width - $f.ClientSize.Width)) / [double]$st.native[0])
+        if ($s -le 0 -or $s -gt $most) { $s = $most }
         $f.ClientSize = New-Object Drawing.Size([int][math]::Round($st.native[0] * $s), ([int][math]::Round($st.native[1] * $s) + (& $chrome)))
         if ($f.Bottom -gt $area.Bottom) { $f.Top = [math]::Max($area.Top, $area.Bottom - $f.Height) }
         if ($f.Right -gt $area.Right) { $f.Left = [math]::Max($area.Left, $area.Right - $f.Width) }
+        $f.Left = [math]::Max($area.Left, $f.Left); $f.Top = [math]::Max($area.Top, $f.Top)
     }.GetNewClosure()
     $mView = New-Object Windows.Forms.ToolStripMenuItem; $mView.Text = '&View'
     foreach ($z in @(@('&Actual size', 1.0, ($K::Control -bor $K::D1)), @('&75%', 0.75, ($K::Control -bor $K::D2)),
@@ -648,6 +739,15 @@ public struct RECT { public int L, T, R, B; }
         [void]$mView.DropDownItems.Add($i)
     }
 
+    foreach ($turn in @(@('Rotate left', -90, $K::Left), @('Rotate right', 90, $K::Right))) {
+        $i = New-Object Windows.Forms.ToolStripMenuItem($turn[0]); $i.Tag = $turn[1]
+        $i.ShortcutKeys = $K::Control -bor $turn[2]; $i.Enabled = ($Control -gt 0)
+        $i.Add_Click({
+            $angle = ($st.rotation + [int]$this.Tag + 360) % 360
+            if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle }) { $st.rotation = $angle }
+        }.GetNewClosure())
+        [void]$mView.DropDownItems.Add($i)
+    }
     $mHelp = New-Object Windows.Forms.ToolStripMenuItem; $mHelp.Text = '&Help'
     foreach ($h in @(@('&Website', 'https://atomsprout.com/vphone-windows/'), @('&Discord', 'https://discord.gg/eGzEaP6TzR'),
                      @('&Telegram', 'https://t.me/atomsprout'), @('Follow on &X', 'https://x.com/everettjf'), @('&Report a problem', 'https://github.com/atomsprout/vphone-windows/issues'))) {
@@ -686,13 +786,69 @@ public struct RECT { public int L, T, R, B; }
         }
         if ($view.ClientSize.Height -gt 0) { $zoom.Text = '{0:P0}' -f ($view.ClientSize.Height / [double]$st.native[1]) }
     }.GetNewClosure()
+    $controlTimer = New-Object Windows.Forms.Timer; $controlTimer.Interval = 30
+    $controlTimer.Add_Tick({
+        if (-not $st.control) { return }
+        $line = $null
+        for ($n = 0; $n -lt 64 -and $st.control.Replies.TryDequeue([ref]$line); $n++) {
+            if ($line -eq 'disconnected') { $st.requests.Clear(); $st.windowConnected = $false; $st.syncControl = $false; continue }
+            if ($line -match '^connected (\d+)$') {
+                $st.connection = [int]$Matches[1]; $st.windowConnected = $true; $st.syncControl = $true
+                continue
+            }
+            if ($line -notmatch '^(shown |keymap |error )') { continue }
+            $request = if ($st.requests.Count) { $st.requests.Dequeue() } else { $null }
+            if ($line.StartsWith('error ')) { $state.Text = $line; continue }
+            if ($line -match '^shown (\d+) (\d+)$') {
+                $w = [int]$Matches[1]; $h = [int]$Matches[2]
+                if ($w -gt 0 -and $h -gt 0) {
+                    $scale = [math]::Min($view.ClientSize.Width / [double]$st.native[0], $view.ClientSize.Height / [double]$st.native[1])
+                    $st.native = @($w, $h); $st.shown = $true
+                    & $setScale $scale; & $place
+                }
+            } elseif ($request -and $request.kind -eq 'keymap') {
+                if ($line -eq 'keymap off') { $st.profile = $null; $st.editProfile = $null; $state.Text = 'Controls: Off' }
+                elseif ($line -match '^keymap on (\d+)$') {
+                    $st.profile = $request.path; $st.editProfile = $request.path
+                    $state.Text = "Controls: $($request.name) ($($Matches[1]) bindings)"
+                }
+                & $refreshChecks
+            }
+        }
+        if ($st.syncControl -and $st.phone -ne [IntPtr]::Zero) {
+            $st.syncControl = $false
+            [void](& $sendControl "rotate $($st.rotation)" @{ kind = 'rotate'; angle = $st.rotation })
+            if ($st.profile) { & $sendMap $st.profile }
+        }
+    }.GetNewClosure())
+    if ($st.control) { $controlTimer.Start() }
+    $positionTimer = New-Object Windows.Forms.Timer; $positionTimer.Interval = 100
+    $positionTimer.Add_Tick({
+        if ($f.WindowState -eq 'Minimized') { return }
+        $point = $view.PointToClient([Windows.Forms.Cursor]::Position)
+        # The SDL picture fits within the view; exclude any letterbox bars during resizing.
+        $scale = [math]::Min($view.ClientSize.Width / [double]$st.native[0], $view.ClientSize.Height / [double]$st.native[1])
+        $w = $st.native[0] * $scale; $h = $st.native[1] * $scale
+        if ($w -le 0 -or $h -le 0) { return }
+        $x = $point.X - ($view.ClientSize.Width - $w) / 2; $y = $point.Y - ($view.ClientSize.Height - $h) / 2
+        if ($x -ge 0 -and $x -lt $w -and $y -ge 0 -and $y -lt $h) {
+            $state.Text = [string]::Format([Globalization.CultureInfo]::InvariantCulture, 'x {0:F1}  y {1:F1}', (100 * $x / $w), (100 * $y / $h))
+        }
+    }.GetNewClosure())
+    $position.Add_CheckedChanged({
+        if ($position.Checked) { $st.positionText = $state.Text; $positionTimer.Start() }
+        else { $positionTimer.Stop(); if ($state.Text -match '^x \d') { $state.Text = $st.positionText } }
+    }.GetNewClosure())
+    $f.Add_FormClosed({
+        $controlTimer.Stop(); $controlTimer.Dispose(); $positionTimer.Stop(); $positionTimer.Dispose()
+        if ($st.control) { $st.control.Dispose() }
+    }.GetNewClosure())
     $view.Add_Resize($place)
     $f.Add_Move($place)
     # After a drag, bring the width back to the picture's shape so there are no black bars.
     $f.Add_ResizeEnd({
         if ($f.WindowState -ne 'Normal' -or $view.ClientSize.Height -le 0) { return }
-        $w = [int][math]::Round($view.ClientSize.Height * $st.native[0] / [double]$st.native[1])
-        if ([math]::Abs($w - $view.ClientSize.Width) -gt 2) { $f.ClientSize = New-Object Drawing.Size($w, $f.ClientSize.Height) }
+        & $setScale ($view.ClientSize.Height / [double]$st.native[1])
     }.GetNewClosure())
 
     # Closing the window turns the phone off properly, then the window goes when QEMU has gone.
@@ -831,7 +987,7 @@ public struct RECT { public int L, T, R, B; }
         $st.pid = $q.Id
         $h = $q.MainWindowHandle
         $r = New-Object VPhone.Win+RECT
-        if ([VPhone.Win]::GetClientRect($h, [ref]$r) -and $r.R -gt 100 -and $r.B -gt 100) { $st.native = @($r.R, $r.B) }
+        if (-not $st.shown -and [VPhone.Win]::GetClientRect($h, [ref]$r) -and $r.R -gt 100 -and $r.B -gt 100) { $st.native = @($r.R, $r.B) }
         # Hidden while it changes, so the taskbar drops its button: off come the caption, frame,
         # system menu and minimise / maximise boxes (0x00CF0000) and the taskbar style; on goes
         # WS_POPUP; and this window becomes its owner, which keeps it directly above this one and

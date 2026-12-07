@@ -4,6 +4,11 @@
 
 ### Added
 
+- Game-control profile menus, commented keyboard/controller examples, a mouse-position
+  display and picture rotation with landscape window sizing. The shell uses a
+  background loopback client for the graphics window's control protocol.
+  Live phone input, controller hardware, rotation and installer delivery remain unverified.
+
 - Developer tools for repeated round-robin launch benchmarks, comparisons across
   emulator boots, and normal-user Windows CPU sampling. Phone workflows remain
   unverified; the tools support synthetic checks without a phone.

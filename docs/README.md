@@ -13,6 +13,7 @@ User guides are published in English at [atomsprout.com/vphone-windows](https://
 - [Make a phone folder](guide/phone-folder.md)
 - [First start](guide/first-start.md)
 - [Daily use](guide/daily-use.md)
+- [Game controls](guide/game-controls.md)
 - [Install apps](guide/install-apps.md)
 - [Move to another PC](guide/move-to-another-pc.md)
 - [Troubleshooting](guide/troubleshooting.md)
