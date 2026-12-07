@@ -323,6 +323,8 @@ touch "$dest/.vphone-copy-done"
     foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
         if (-not (Test-Path -LiteralPath (Join-Path $Destination $name) -PathType Leaf)) { throw "Windows copy has no $name." }
     }
+    # The copy leaves Windows' memory full of WSL's file cache; the phone cannot start until it is back.
+    try { & wsl.exe @wslDistro -u root -- sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches' 2>$null | Out-Null } catch {}
     if ($ownDistro) {
         if ($RemoveDistro) {
             Write-ProgressLine 'PROGRESS Removing the build environment.'
@@ -331,7 +333,14 @@ touch "$dest/.vphone-copy-done"
         } else {
             $used = Invoke-Linux 'df -h / | awk ''NR==2 {print $3}'''
             Write-ProgressLine "PROGRESS Build environment usage: $used. Remove it with: wsl --unregister vphone-make"
+            & wsl.exe --terminate vphone-make | Out-Null
         }
+    }
+    for ($i = 0; $i -lt 24; $i++) {
+        # FreeVirtualMemory is in KB. The phone needs 12 GB.
+        if ((Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory -gt 14MB) { break }
+        if ($i -eq 0) { Write-ProgressLine 'PROGRESS Waiting for WSL to give back memory (up to 2 minutes).' }
+        Start-Sleep -Seconds 5
     }
     Write-ProgressLine "DONE $Destination"
 } catch {
