@@ -6,8 +6,8 @@ vphone-windows runs a full iOS 27 virtual iPhone in a normal window on x86-64 Wi
 
 You get an installer for the emulator, a window with phone controls, and tools for installing unencrypted apps. iOS is not included. WSL2 is needed to make the phone folder; the phone then runs natively on Windows.
 
-Release 0.5.0 (2026-12-07) is the current version; its window no longer freezes while iOS
-is busy, and it can pause the phone. Release 0.4.1 left Auto-lock as iOS has it. Release 0.4.0 (2026-12-07) added a separate `vphone-make` WSL environment,
+Release 0.5.1 (2026-12-07) is the current version; it uses the host's SHA instructions for SHA-256.
+Release 0.5.0 stopped the window from freezing while iOS is busy and added Pause. Release 0.4.1 left Auto-lock as iOS has it. Release 0.4.0 (2026-12-07) added a separate `vphone-make` WSL environment,
 prebuilt tools and phone export/import. Your own Linux distributions need no
 setup. See [Make a phone folder](phone-folder.md) for requirements and the
 [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md) for verification. Opening an exported phone on

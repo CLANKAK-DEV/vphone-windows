@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.5.0, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.1, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -337,7 +337,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   Apple's firmware is downloaded and restored on your own machine.
 - **0.5.0, done:** the window no longer freezes while iOS is busy, Pause (Ctrl+P), a published
   profile of app launches, a profile-guided build of QEMU (no gain established) and prepared pipelines.
-- **0.5.1, the emulator core:** the one or two changes with the largest gain in that profile.
+- **0.5.1, done:** SHA-256 with the host's SHA instructions. The profile shows no other large item in
+  the emulator's own code, and opening an app is not noticeably faster.
 - **0.5.2, games:** measure frame rates first, then landscape, key mapping, multi-touch and
   controllers. OpenGL ES games are not scheduled.
 

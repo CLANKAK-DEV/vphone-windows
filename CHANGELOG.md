@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.5.1 — 2026-12-07
+
+### Changed
+
+- The emulator computes SHA-256, which iOS uses to check signatures and data, with the host
+  processor's SHA instructions where it has them. One round instruction took 4.8 ns instead of
+  8.7 ns, and the results matched QEMU's C code for one million random inputs. Processors without
+  these instructions use the C code as before.
+- Installing osu! (a 269 MB `.ipa`) over itself took 15.7 and 15.6 seconds, against 20.5 and 17.2
+  with 0.5.0's emulator: two installs after one start each, so an indication only.
+
+### Tried and left out
+
+- Letting an idle guest CPU watch for work for 50 microseconds before it sleeps. Opening apps was
+  not faster and the idle phone used more of the host processor.
+
+Opening an app is not noticeably faster. In the 0.5.0 profile the emulator's own code has no single
+large item left: address translation is 11%, spread over many functions, and the translated iOS code
+itself is 58%. The aim of 2.5 seconds for opening an app again was not reached.
+
+@@VERIFIED@@
+
 ## 0.5.0 — 2026-12-07
 
 ### Fixed
