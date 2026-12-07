@@ -327,7 +327,7 @@ public static class VPhoneCores {
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id, '-VM', ('"' + $VM + '"'), '-DropFile', "`"$dropFile`"")
+        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-Qmp', $Qmp, '-QemuPid', $p.Id, '-VM', ('"' + $VM + '"'), '-DropFile', "`"$dropFile`"")
 }
 if (-not $Gui) {
     "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."

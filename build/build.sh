@@ -5,10 +5,18 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 out="$repo/_work/out"
 mode=release
-usage() { echo 'Usage: build/build.sh [--debug] [--out DIR]'; }
+profdata=
+usage() {
+    echo 'Usage: build/build.sh [--debug | --pgo-generate | --pgo-use FILE.profdata] [--lto] [--out DIR]'
+}
+lto=
 while (($#)); do
     case "$1" in
         --debug) mode=debug; shift ;;
+        # Instrumented QEMU: running it writes *.profraw files below <out>/pgo-raw when it exits.
+        --pgo-generate) mode=pgo-gen; shift ;;
+        --pgo-use) [[ $# -ge 2 && -f $2 ]] || { usage >&2; exit 2; }; profdata=$(realpath "$2"); mode=pgo; shift 2 ;;
+        --lto) lto=1; shift ;;
         --out) [[ $# -ge 2 && -n $2 ]] || { usage >&2; exit 2; }; out=$2; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -74,6 +82,20 @@ if [[ $mode == debug ]]; then
     cflags='-O2'
     qemu_args=()
 fi
+# Only QEMU's C code is profiled: the graphics library uses little CPU.
+case $mode in
+    pgo-gen)
+        mkdir -p "$out/pgo-raw"
+        cflags+=" -fprofile-generate=$(cygpath -am "$out/pgo-raw")"
+        pgo_ld=-fprofile-generate ;;
+    pgo)
+        cflags+=" -fprofile-use=$(cygpath -am "$profdata") -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+        pgo_ld= ;;
+    *) pgo_ld= ;;
+esac
+if [[ -n $lto ]]; then
+    qemu_args+=(-Db_lto=true -Db_lto_mode=thin)
+fi
 (
     cd "$repo/external/reims-vgpu"
     cargo build --locked "${cargo_args[@]}" -p reims-vgpu-c --features vulkan \
@@ -107,12 +129,12 @@ if ! git -C "$qemu_src" cat-file -e "$qemu_rev^{commit}" 2>/dev/null; then
 fi
 git -C "$qemu_src" checkout --detach "$qemu_rev"
 git -C "$qemu_src" submodule update --init --depth 1 -- util/mlib
-qemu_build="$out/qemu-$mode"
+qemu_build="$out/qemu-$mode${lto:+-lto}"
 mkdir -p "$qemu_build"
 cd "$qemu_build"
 "$qemu_src/configure" --target-list=aarch64-softmmu \
     "--extra-cflags=-I$prefix_win/include $cflags" \
-    "--extra-ldflags=-L$prefix_win/lib" \
+    "--extra-ldflags=-L$prefix_win/lib $pgo_ld" \
     --enable-lzfse --enable-slirp --enable-zstd --enable-nettle --enable-gnutls --enable-sdl \
     --disable-gtk --disable-werror "${qemu_args[@]}" -Dpvg=enabled
 ninja qemu-system-aarch64.exe

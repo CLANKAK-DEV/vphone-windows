@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Added
+
+- Developer tools for repeated round-robin launch benchmarks, comparisons across
+  emulator boots, and normal-user Windows CPU sampling. Phone workflows remain
+  unverified; the tools support synthetic checks without a phone.
+
 ## 0.4.1 — 2026-12-07
 
 ### Changed
