@@ -179,7 +179,8 @@ other options, see [Make a phone folder](docs/guide/phone-folder.md) and
 **4. Start.** Open "vphone-windows" from the Start menu. The first time, a dialog asks for the
 phone folder: choose the folder that has
 `Disk.img` directly inside. The choice is remembered. The first start on Windows waits for iOS
-data preparation, then skips the setup assistant, and unlocks. Auto-lock is set to Never on the next start.
+data preparation, then skips the setup assistant, and unlocks. A new phone locks itself after a
+minute; press Ctrl+H to unlock, or choose **Phone > Auto-lock > Never** once.
 In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07), first start took about 13 minutes.
 Later starts of the tested phone take about a minute.
 
@@ -328,7 +329,7 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.3.1, done:** pinned forks, a unified Windows build, and matching packaging and launcher paths.
 - **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
   automatic launch watchdog scale. At that release, only button steps 1–4 had been exercised.
-- **0.4.1, done:** a new phone no longer keeps locking itself after a minute.
+- **0.4.1, done:** Auto-lock stays as iOS has it; the status bar says how to unlock.
 - **0.4.0, done:** separate `vphone-make` WSL environment, prebuilt tools and kernel modules,
   export/import, and [source-only no-WSL research](docs/research-no-wsl.md).
   Second-PC and other-hardware testing, signing and upstream offers remain open.

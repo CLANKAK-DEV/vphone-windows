@@ -126,7 +126,7 @@ wsl --install --no-distribution
 0.4.0 的验证记录见[更新日志](CHANGELOG.md)。第二台电脑、AMD/Intel 显卡、其他 CPU
 和 Windows 10 仍未验证；四个非当前内核模块已构建，但未加载。
 
-**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。下一次启动时自动将 Auto-lock 设为 Never。0.3.3 测试（i9-14900F、NVIDIA、2026-12-07）首次启动约用 13 分钟。已测试手机的后续启动约需一分钟。
+**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。0.3.3 测试（i9-14900F、NVIDIA、2026-12-07）首次启动约用 13 分钟。已测试手机的后续启动约需一分钟。
 
 **日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
@@ -253,7 +253,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.3.2,已完成:** 修复在新版 WSL 上制作手机时的几处失败;在 WSL 里没完成的首次启动改由 Windows 完成;文档网站。
 - **0.3.1,已完成:** 固定版本分叉、统一 Windows 构建，以及相应的打包和启动器路径更新。
 - **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。该版本发布时，按钮只实际走过第 1–4 步。
-- **0.4.1,已完成:** 新手机不再每次一分钟后自动锁屏。
+- **0.4.1,已完成:** 自动锁定保持 iOS 原生行为；锁屏时状态栏提示如何解锁。
 - **0.4.0,已完成:** 独立的 `vphone-make` WSL 环境、预编译工具及内核模块、导出/导入，以及[仅阅读源码的不依赖 WSL 调研](docs/research-no-wsl.md)。第二台电脑和其他硬件测试、签名、向上游提交修复仍待完成。Apple 固件仍在你自己的机器上下载和恢复。
 - **0.5,性能:单线程。** 剖析并优化应用启动路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。测量 osu! 一首歌和 RetroArch 一个核心在实际游玩时的帧率;菜单不是瓶颈。
 - **0.6,游戏:把够得着的做到能玩。** Metal 游戏有实现可玩性的可能;OpenGL ES 游戏要等 OpenGL ES 问题解决。先调查系统 OpenGL ES 能否在半虚拟化 GPU 上工作,或将其记录为无法跨越的限制:对第三方二进制应用,无法注入 ANGLE 的 Metal 后端或把它编进应用。然后修复 RetroArch 触摸,再做多点触控、按键映射、手柄、横屏、动作输入和声音。

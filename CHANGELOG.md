@@ -4,24 +4,29 @@
 
 ## 0.4.1 — 2026-12-07
 
-### Fixed
+### Changed
 
-- A new phone made with 0.4.0 (and possibly 0.3.3) kept locking itself after a minute, also on
-  later starts: iOS discarded the Auto-lock setting that the window wrote at the end of the first
-  start. The window now sets Auto-lock to Never on the next normal start, about a minute after
-  **Ready**, and checks that it stayed. Phones that are already affected are corrected the same way.
-- This happens only when Auto-lock was never chosen on that phone. A value chosen in
-  **Phone > Auto-lock** or in iOS Settings is left alone.
+- Auto-lock is left as iOS has it. A new phone locks itself after a minute, like a real one.
+  0.3.3 and 0.4.0 tried to set it to Never at the end of the first start, but iOS could discard
+  that, and 0.4.0 kept unlocking the phone during the first session. Both are removed.
+- When the phone is locked, the status bar says **Locked: press Ctrl+H to unlock**.
+- To keep the screen on, choose **Phone > Auto-lock > Never** once. It stays after a restart.
 
 The WSL tools archive is unchanged; the maker downloads it from the 0.4.0 release.
 
 ### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
 
-@@V041@@
+- A new phone finished its first start in about 13 minutes, locked itself about two minutes
+  later, and the status bar said so. **Phone > Home** (Ctrl+H) in the menu unlocked it.
+- Settings > Display & Brightness > Auto-Lock > Never, chosen in iOS on that phone: it took effect
+  after going back one page, the phone was not locked two minutes later, and the setting was
+  still there after a restart.
+- **Phone > Auto-lock > After 5 minutes**, chosen in the menu, was still set after a restart
+  (tested with an earlier build of 0.4.1 that has the same menu code).
 
 ### Not verified
 
-- Choosing Auto-lock in iOS Settings by hand. The other limits listed for 0.4.0 still apply.
+- The other limits listed for 0.4.0 still apply.
 
 ## 0.4.0 — 2026-12-07
 
