@@ -24,9 +24,13 @@
   local archive. `-Distro` explicitly selects an existing distribution.
 - Allow 150 GiB free when making the phone and environment on one drive:
   80 GiB for the environment and 70 GiB for the Windows phone destination.
-- **Phone > Auto-lock** and the Never setting after the first start now take effect within
-  about 20 seconds instead of from the next start. In 0.3.3 a new phone went dark a minute
-  after its first start finished.
+- **Phone > Auto-lock** now takes effect within about 20 seconds instead of from the next start.
+- After a new phone's first start, the window unlocks the phone again when it locks itself.
+  Before, it went dark after a minute and stayed dark. Auto-lock Never still counts from the
+  next start, so in that first session the screen goes dark about once a minute for some
+  seconds, and **Lock** does not hold.
+- The maker makes WSL give back its memory before it reports that the phone is ready. Without
+  this, a phone started right after the copy failed once with "Insufficient system resources".
 - **Remove the build environment afterwards (frees about 60 GB)** or
   `-RemoveDistro` removes `vphone-make` after a successful copy. The user's own
   distributions are not removed. See the [guide](docs/guide/phone-folder.md).
@@ -43,7 +47,11 @@
   started to the home screen on the same machine. This used the command-line script.
 - **Phone > Auto-lock**: 2 minutes, 5 minutes and Never, chosen in the menu; the phone
   reported each new value within about 20 seconds.
-@@V2@@
+- `-RemoveDistro` removed `vphone-make` after the copy and left the other distributions alone.
+- The two fixes above, with another new phone made in an existing distribution: the maker waited
+  for the memory, the phone started at once, finished its first start in about 13 minutes and
+  still answered ten minutes later. In 30 screenshots taken over those ten minutes, 5 were
+  dark and 2 could not be taken.
 
 ### Not verified
 
