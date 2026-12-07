@@ -3,17 +3,18 @@ title: Roadmap
 ---
 
 
-Three goals, in this order:
+Three goals, in this order of importance:
 
-1. **Speed.** This is the most important one. Today the phone works and is slow.
-2. **Install other apps** from `.ipa` files.
+1. **Speed.** Today the phone works and is slow.
+2. **Install other apps** from `.ipa` files. Done in 0.2 for files that are not encrypted.
 3. **Run common games.**
 
+One thing comes before all three now: **getting a phone made at all.** The reports after 0.3.1
+were all about the phone-creation step, so the next two versions are about setup. Speed and
+games follow, unchanged in content.
+
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
-tasks. The order follows what is feasible and what each step teaches about the next. Installing
-apps came first (0.2) because it was cheap and the games work could not start without it;
-trying games comes before the next speed work (0.3 before 0.4) because it shows where speed
-matters. Dates are not promised. Tick marks show what is done.
+tasks. Dates are not promised. Tick marks show what is done.
 
 ## Where it stands (0.3.2, 2026-12-06)
 
@@ -59,7 +60,83 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## 0.4 — speed: the single thread
+## The order of work
+
+0.3.2 showed where people actually get stuck: not in using the phone, but in making it. Three
+people sent logs in one day, all from the phone-creation step. So setup now comes before
+speed and games.
+
+| Version | Theme | Done when |
+|---|---|---|
+| 0.3.3 | Setup that is verified | The button makes a phone from nothing on the test machine, and on one clean WSL install |
+| 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
+| 0.5 | Speed: the single thread | Repeat launches measurably faster than 3.3 s, with the method in benchmarks.md |
+| 0.6 | Games: the reachable ones | One Metal game played through, with numbers; OpenGL ES either working or documented as a hard limit |
+
+No dates are promised. Each version ships when its "done when" is true and measured.
+
+## 0.3.3 — setup that is verified
+
+0.3.2 fixed the failures that were reported, but two of its changes were not run end to end.
+This version adds no features. It proves the path a new user takes.
+
+- [ ] Run **Make a phone folder...** from nothing on the test machine: no checkout, no phone,
+      through all six steps to a phone that opens. Record the time of each step.
+- [ ] Run it again on a clean WSL install (a fresh Ubuntu 25.04 or later, nothing installed),
+      to cover package installation, the Swift toolchain and the first kernel build.
+- [ ] Watch the window finish a first start by itself (data preparation, then the setup
+      assistant skipped), instead of doing those steps by hand as in 0.3.2.
+- [ ] The first start inside WSL fails with WSL's software Vulkan driver (llvmpipe): twice in
+      two tries on the test machine. Decide and implement one of: skip that step in WSL by
+      design and always finish on Windows; or start it without graphics. Until then the script
+      relies on the fallback added in 0.3.2.
+- [ ] After the first start on Windows, apply what the WSL step would have applied: Auto-lock
+      never (already a menu item), the trimmed service profile as an option, and the display
+      scale check.
+- [ ] Find out why one user's GPU driver folder was incomplete (waiting for their file
+      listing). If 7-Zip cannot read the whole driver, make the mounted read the default.
+- [ ] Show the time each step usually takes in the button's log, and a clear line when a step
+      is only waiting.
+- [ ] Copy a finished phone folder to a second PC and open it there; document the result
+      (see "Moving a phone to another PC" below).
+- [ ] Offer the two fork fixes to the original vphone-linux (the Makefile check and the GPU
+      driver check), so Linux users get them and the fork stays small.
+- [ ] Byte-comparing a 64 GB disk across WSL took over 90 minutes and was abandoned: replace
+      the copy check with sizes plus a hash of the small files, and say so in the log.
+
+## 0.4 — setup that is short
+
+Today a new user installs WSL, then waits while compilers build QEMU, the graphics library,
+the Swift firmware tool and a Linux kernel. None of that contains Apple software, so it does
+not have to happen on the user's machine. What must stay local is Apple's firmware: the
+download (13.5 GB), the GPU driver extraction, the restore and the patching.
+
+- [ ] **Prebuilt tools.** Publish the WSL tools that `setup.sh` builds as a release asset,
+      built from the pinned forks by a script in this repository, with source archives.
+      The button downloads and unpacks them instead of compiling. Measure the saving; on the
+      test machine `setup.sh` took 21 minutes with packages already installed.
+- [ ] **The kernel module.** `apfs.ko` must match the user's exact WSL kernel. Ship modules
+      for the current WSL kernel releases and fall back to building one when none matches.
+- [ ] **A ready WSL environment** (after the above works): one `wsl --import` of an image with
+      the tools already inside, so the user's own Ubuntu version stops mattering. Contains no
+      Apple software.
+- [ ] **Moving a phone to another PC.** Document and test copying the whole phone folder
+      (`Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage`, boot ROMs) to a machine
+      without WSL. Add "Export phone folder..." that writes a compact copy.
+- [ ] Keep `Disk.img` sparse on Windows: the copy grew from 30 GB to 77 GB on NTFS.
+- [ ] Sign the installer.
+- [ ] Test on other hardware as it becomes available: an AMD and an Intel graphics card, a
+      CPU without efficiency cores, Windows 10.
+- [ ] Research, one or two days, written up whatever the result: can the phone be made on
+      Windows with no WSL at all? The three open questions are building the Swift firmware
+      tool on Windows, the restore over emulated USB, and writing APFS without a Linux kernel
+      module (possibly from inside the temporary phone system instead of the host).
+
+What cannot be shortened: the firmware download, the restore, and the first start. A
+ready-made phone folder will not be offered; see
+[Why there is no ready-made phone](guide/why-no-phone-image.md).
+
+## 0.5 — speed: the single thread
 
 Goal: make apps open faster. 0.2 showed that a launch is a serial chain in the guest (2.4 of 8
 guest CPUs busy) and does not respond to host settings, so what is left is the speed of
@@ -100,7 +177,7 @@ Do less:
 - [ ] Reduce Motion and Reduce Transparency, set on first boot.
 - [ ] Pre-start the apps a person used last.
 
-## 0.5 — games: make the reachable ones playable
+## 0.6 — games: make the reachable ones playable
 
 Goal: make the reachable games playable. Metal games are reachable; OpenGL ES games are not
 until OpenGL ES is solved. Neither an osu! song nor a RetroArch core was run in 0.3.
@@ -136,23 +213,16 @@ environment.
       translation engine and the graphics stack will come from there.
 - [ ] Send the Windows build changes upstream so the forks stay small.
 
-## Alongside: easier setup
+## Smaller things, between versions
 
-Not one of the three goals, but it decides how many people can try the result. Done in small
-steps between the milestones above.
-
-- [ ] Test on other machines: an AMD graphics card and a CPU without efficiency cores.
-      No such hardware was available for 0.3; testing remains limited to one machine.
-- [ ] Try dropping a file on the phone picture and the Apps dialog by hand; still untested
-      by hand in 0.3.
-- [ ] Make the phone image on Windows without WSL2.
+- [ ] Try dropping a file on the phone picture and the Apps dialog by hand.
+- [ ] Click the Auto-lock menu by hand.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
-- [ ] Test on Intel graphics cards.
-- [ ] Test Windows 10 and click the Auto-lock menu by hand.
-- [ ] Sign the installer.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
       let the app find and re-attach to a running phone.
+- [ ] A jailbreak variant was asked for (issue #2). It would have to come from the
+      firmware-preparation step upstream; not planned here.
 
 ## Later
 
@@ -162,6 +232,17 @@ steps between the milestones above.
 - Move part of the CPU work to the GPU (an idea, not started).
 
 ## Done
+
+### 0.3.2 — 2026-12-06
+
+- [x] The phone-folder script always uses and updates this project's vphone-linux fork.
+- [x] Fork: an incomplete GPU driver folder is detected and extracted again.
+- [x] A phone whose first start did not finish in WSL finishes it on Windows.
+- [x] Built a new phone with the fork's `create-vm.sh` through `cfw` (about 1 hour 50 minutes
+      with the firmware cached), copied it to Windows, finished its first start there (about
+      45 minutes) and reached the home screen. The first start inside WSL failed twice.
+- [x] Documentation site, two blog posts, website build guide, `AGENTS.md`.
+- The new first-start handling and the changed script were not run end to end; that is 0.3.3.
 
 ### 0.3.1 — 2026-12-06
 

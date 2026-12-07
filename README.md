@@ -327,20 +327,25 @@ and installer as described in the [full guide](docs/build.md).
 The plan, with what is realistic and the open tasks for each version, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed, installing apps (done in 0.2), and games.
 
+- **0.3.2, done:** fixes for making the phone on recent WSL; a first start that fails in WSL
+  finishes on Windows; documentation site.
 - **0.3.1, done:** pinned forks, a unified Windows build, and matching packaging and launcher paths.
 - **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
   automatic launch watchdog scale. Only button steps 1–4 were exercised; the multi-hour build
   and copy were not run through it.
-- **0.4, speed: the single thread.** Profile and optimize the launch path, keep the VM resident
+- **0.3.3, setup that is verified.** Run the phone-folder button from nothing, also on a clean
+  WSL install; settle the first start that fails inside WSL; offer the fork fixes upstream.
+- **0.4, setup that is short.** Prebuilt WSL tools so nobody compiles; a ready WSL environment;
+  moving a phone folder to another PC; installer signing; research into making the phone
+  without WSL. Apple's firmware is still downloaded and restored on your own machine.
+- **0.5, speed: the single thread.** Profile and optimize the launch path, keep the VM resident
   and compiled shaders between runs. Aim: repeat launches in 2.5 seconds (today 3.3); not
   promised. Measure an osu! song and a RetroArch core in actual play; menus were not the limit.
-- **0.5, games: make the reachable ones playable.** Metal games are reachable; OpenGL ES games
+- **0.6, games: make the reachable ones playable.** Metal games are reachable; OpenGL ES games
   are not until OpenGL ES is solved. First investigate system OpenGL ES on the paravirtual GPU
   or document a hard limit: injecting ANGLE's Metal backend or building it into apps is not
   possible for third-party binaries. Then fix RetroArch touch, followed by multi-touch, key
   mapping, controller, landscape, motion input and sound.
-- **Alongside: easier setup.** Test an AMD graphics card and a CPU without efficiency cores
-  when hardware is available; try dropping a file on the picture and the Apps dialog by hand.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
