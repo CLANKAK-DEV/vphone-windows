@@ -119,6 +119,15 @@ fix what it reports and run the same command again: it resumes at the failed ste
 used for this project's testing was made this way with the original vphone-linux; this step
 was not repeated with the fork, which does not change `create-vm.sh`.
 
+:::note If the first start fails inside WSL
+`create-vm.sh` ends by starting the new phone once inside WSL (`▶ booted`). WSL has no real
+graphics card there, and on the test machine this step stopped with
+`reims-vgpu: fatal: ... the Vulkan runtime refused it` and `ERROR QEMU exited`. If every step
+up to `cfw` is done, the phone is built: copy the folder to Windows as below and open it. From
+0.3.2 the Windows app finishes the first start itself, which takes 20 minutes or more once
+(about 45 minutes on the test machine), and then shows the home screen.
+:::
+
 If either script fails in a way not covered here, its own
 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
 

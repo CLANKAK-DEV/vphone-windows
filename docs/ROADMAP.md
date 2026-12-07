@@ -15,7 +15,7 @@ apps came first (0.2) because it was cheap and the games work could not start wi
 trying games comes before the next speed work (0.3 before 0.4) because it shows where speed
 matters. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.3.1, 2026-12-06)
+## Where it stands (0.3.2, 2026-12-06)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
