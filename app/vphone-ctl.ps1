@@ -599,6 +599,22 @@ public struct RECT { public int L, T, R, B; }
                 $scale = Invoke-Vphoned 'settings.get' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale' }
                 if (-not $scale.exists) { [void](Invoke-Vphoned 'settings.set' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale'; value = 10; type = 'float' }) }
             } catch {}
+            $st.setup = 1; $st.setupTick = 0
+        }
+        # A phone folder whose first start was not finished in WSL still shows iOS's setup
+        # assistant: wait for iOS to finish preparing its data, then skip the assistant once.
+        if ($st.ready -and $st.setup -eq 1) {
+            $st.setupTick++
+            if ($st.setupTick % 10 -eq 1) {
+                try {
+                    $su = Invoke-Vphoned 'setup.status' @{} 5000
+                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0 }
+                    elseif ($su.data_migration_done) {
+                        [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
+                        $st.setup = 0; $st.unlock = 20; $state.Text = 'First start finished'
+                    } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
+                } catch {}
+            }
         }
         if ($st.unlock -gt 0) {
             $st.unlock--

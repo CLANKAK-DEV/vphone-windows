@@ -157,7 +157,13 @@ cd "$VPL"
 if grep -qxs booted "$VSETUP_DEVICES/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS Phone already made; skipping creation.'
 else
-    ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 -y
+    if ! ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 -y; then
+        # Everything up to the firmware install is done once "cfw" is recorded. The step after it
+        # only starts the phone once inside WSL, where the software Vulkan driver can stop it;
+        # Windows finishes that first start itself.
+        grep -qxs cfw "$VSETUP_DEVICES/ios27/.create-state" || exit 1
+        echo 'PROGRESS The phone is built. Its first start did not finish in WSL; it will finish on Windows (20 minutes or more, once).'
+    fi
 fi
 ./setup/start-vm.sh --stop ios27
 '@)

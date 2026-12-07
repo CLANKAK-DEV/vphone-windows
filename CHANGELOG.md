@@ -1,41 +1,42 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 — 2026-12-06
 
-### Verified
+### Fixed
 
-- On 2026-12-06, the fixed `setup.sh` completed end to end in 21 minutes
-  from a fresh clone of atomsprout/vphone-linux branch `vphone-windows` in WSL2
-  (kernel 6.18.58.1, Ubuntu 26.04), with system packages and the Swift toolchain
-  already installed. `apfs.ko` was built against Microsoft's kernel source and
-  loaded into the running kernel; `OpenAVB.bin` and `OpenSEP.bin` were present.
-  A first run on clean Ubuntu, `create-vm.sh` from the fork, and the phone-folder
-  button beyond steps 1–4 remain unverified.
+- **Make a phone folder...** now always uses this project's vphone-linux fork and updates it
+  before each run. An original checkout in `~/vphone-linux` is left alone; the fork then lives
+  in `~/vphone-linux-atomsprout`. Before, an existing old checkout was used as it was and failed.
+- Fork: `create-vm.sh` detects an incomplete GPU driver folder and extracts it again
+  ("The GPU driver ... is incomplete or invalid").
+- A phone whose first start did not finish in WSL now finishes it on Windows: the window waits
+  for iOS to prepare its data, then skips the setup assistant. The phone-folder script
+  continues to the copy when only that WSL first start fails.
+- The first-start page links to the install guide on the new site.
 
-### Phone-folder creation (in progress for 0.3.2)
+### Verified (one machine, WSL2 kernel 6.18.58.1, Ubuntu 26.04)
 
-- The **Make a phone folder...** script now uses this project's vphone-linux fork even when
-  an original checkout exists in `~/vphone-linux` (the fork then lives in
-  `~/vphone-linux-atomsprout`), and updates the fork before each run. Not yet run end to end.
-- Fork: an incomplete GPU driver folder is detected and extracted again.
-- On 2026-12-06 the fork's `create-vm.sh` ran from `sanity` through `cfw` (restore and
-  firmware install) for a new phone in WSL2. Its last step, the first boot inside WSL, failed:
-  the graphics library stopped on an unsupported multisample texture with WSL's Vulkan.
-  Booting that phone folder on Windows instead has not been tried yet.
+- The fork's `setup.sh` ran end to end from a fresh clone in 21 minutes, with system packages
+  and the Swift toolchain already installed; the APFS module loaded.
+- The fork's `create-vm.sh` built a new phone from `sanity` through `cfw` (restore and
+  firmware install) in about 1 hour 50 minutes with the firmware already downloaded. Its last
+  step, the first start inside WSL, stopped in the graphics library with WSL's software Vulkan
+  driver (llvmpipe). The folder was copied to Windows, where the first start completed
+  (about 45 minutes) and the phone reached the home screen after the setup assistant was
+  skipped through the control channel.
+
+### Not verified
+
+- The new first-start handling in the window and the changed phone-folder script were not run
+  end to end; the steps they automate were done by hand as described above.
+- A first run on a clean Ubuntu, and the repair of an incomplete GPU driver on a real case.
 
 ### Documentation and site
 
-- Docusaurus site under `website/`, in English only, with a home-page video.
-  The Chinese document is `README.zh-CN.md`; there is no Chinese site.
-- Added [website build instructions](docs/site.md), expanded the
-  [phone-folder guide](docs/guide/phone-folder.md) and
-  [troubleshooting](docs/guide/troubleshooting.md), and added the blog post
-  [From 0.1 to 0.3.1](website/blog/2026-12-06-from-01-to-031.md).
-- Aligned the READMEs, documentation index, release summaries and verification limits.
-- The released 0.3.1 installer's first-start page still links to the old site
-  anchor. The source now links to
-  <https://atomsprout.com/vphone-windows/docs/guide/install>; this fix will ship
-  with the next installer.
+- Docusaurus site under `website/`, English only: a fuller Getting started (requirements,
+  install, why there is no ready-made phone, make a phone folder, first start, daily use,
+  install apps, troubleshooting, FAQ), how it works with diagrams, a website build guide, two
+  blog posts, and a home page with a video. `AGENTS.md` for contributors and coding agents.
 
 ## 0.3.1 — 2026-12-06
 
