@@ -80,6 +80,17 @@ exit "$result"
         return $output.Trim()
     } finally { $child.Dispose() }
 }
+# The restore attaches the phone over USB/IP with two helpers that keep running afterwards. All WSL
+# distributions share one kernel, so helpers left in another one take the phone's USB device away
+# and the restore fails. Stop this project's helpers (matched by their paths) wherever they run.
+function Stop-UsbHelpers {
+    $env:WSL_UTF8 = '1'
+    foreach ($name in @(& wsl.exe -l -q --running 2>$null)) {
+        $name = ($name -replace "`0", '').Trim()
+        if ($name -notmatch '^[A-Za-z0-9._-]+$') { continue }
+        & wsl.exe -d $name -u root -- sh -c "pkill -f '[u]sbip-autoattach.sh'; pkill -f '[u]sbmuxd-32k/usbmuxd'; true" 2>$null | Out-Null
+    }
+}
 function Invoke-MakeStep([int]$Number, [string]$Name, [string]$Command) {
     Write-ProgressLine "STEP $Number/6 $Name"
     $watch = [Diagnostics.Stopwatch]::StartNew()
@@ -248,6 +259,7 @@ cd "$VPL"
 if [ -f .windows-setup-done ] && [ "$(cat .windows-setup-done)" = "$(uname -r)" ]; then echo 'PROGRESS Tools already prepared for this kernel; skipping setup.'
 else ./setup/setup.sh -y && uname -r > .windows-setup-done; fi
 '@)
+    try { Stop-UsbHelpers } catch {}
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + @'
 
 cd "$VPL"
@@ -260,6 +272,7 @@ else
 fi
 ./setup/start-vm.sh --stop ios27
 '@)
+    try { Stop-UsbHelpers } catch {}
     # A copy that was interrupted starts over; a finished or foreign one is left to the step below.
     $disk = Join-Path $Destination 'Disk.img'
     if (-not (Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-done')) -and

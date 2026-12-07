@@ -8,6 +8,8 @@ title: Troubleshooting
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
 | `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's fork of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
+| usbip is missing or does not work | Update the fork and rerun setup. See [usbip](#usbip-is-missing-or-does-not-work). |
+| Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 ## `setup.sh` stops with "No targets specified and no makefile found"
@@ -44,17 +46,43 @@ cd ~/vphone-linux-atomsprout
 ./setup/setup.sh
 ```
 
-Then run `./setup/create-vm.sh ...` from this folder as in
+Then run `./setup/create-vm.sh ... --no-first-boot` from this folder as in
 [Make a phone folder](phone-folder.md#3-build-the-phone-create-vmsh). The tools are built again
 in the new folder; the firmware in `~/.cache/vphone` is reused if you already downloaded it.
 
-If you already have a clone of the fork from before 2026-12-06, run `git pull` in it and then
-`./setup/setup.sh` again. Verified on 2026-12-06 from a fresh clone of the fork's
-`vphone-windows` branch: `setup.sh` completed end to end in 21 minutes on WSL2
-(kernel 6.18.58.1, Ubuntu 26.04), with system packages and Swift already installed.
-`apfs.ko` built against Microsoft's kernel source and loaded into the running kernel;
-both boot ROMs were present. A first run on clean Ubuntu and `create-vm.sh` from the
-fork remain unverified; the test phone was made with the original vphone-linux.
+Update an older clone of the fork with `git pull`, then run `./setup/setup.sh` again.
+
+On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
+NVIDIA, WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used).
+It was stopped and resumed several times while problems were found and fixed; this was not
+one uninterrupted run. Installing packages and building tools took about 20 minutes.
+The final resumed run took 2 min 24 s for the setup check, 1 h 43 min 52 s for restore and
+firmware install, and 4 min 21 s for copying and checking.
+One uninterrupted run, the copied folder on a second PC, AMD/Intel GPUs and other CPUs
+remain unverified.
+
+## usbip is missing or does not work
+
+On clean Ubuntu, the old setup search did not follow the linux-tools directory symlink,
+so it never found usbip and restore could not work. Update the fork and rerun setup.sh.
+The fixed setup follows the link and checks that usbip works. If it reports no working
+usbip, install the package it names and rerun setup:
+
+```bash
+sudo apt-get install linux-tools-generic
+```
+
+## Restore hangs or says "Unable to send data to ASR"
+
+Leftover usbip-autoattach.sh or usbmuxd-32k helpers in another running WSL distribution
+can take the phone's USB device. All WSL2 distributions share one network and kernel.
+The 0.3.3 maker stops these helpers in every running distribution before creation and
+before copying. Update the app and resume with **Make a phone folder...**. For a manual
+run, stop this project's helpers in every running distribution before retrying.
+
+The fork tries restore up to three times. If the device reports failure, it stops that
+attempt instead of waiting indefinitely. This error does not by itself prove that another
+distribution was the cause.
 
 ## `create-vm.sh` stops at `prepare` with a GPU driver error
 
@@ -74,11 +102,15 @@ after an interrupted extraction. The step was still recorded as done, so re-runn
 repair it. The fork handles this since 2026-12-06: update and run the same command again.
 
 ```bash
-cd ~/vphone-linux-atomsprout && git pull
+cd ~/vphone-linux-atomsprout
 ```
 
 ```bash
-./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+git pull
+```
+
+```bash
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot
 ```
 
 It prints `the GPU driver is missing or incomplete: running the gpu-driver step again`, keeps

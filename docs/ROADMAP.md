@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.3.2, 2026-12-06)
+## Where it stands (0.3.3, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -31,7 +31,7 @@ different method: from a tap, early after boot, default services and no pinning.
 | Scrolling in an app that is already open | about 70 frames per second |
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
-| Making the phone image | WSL2, a few hours; the fork's tools-only setup took 21 minutes with packages and Swift already installed |
+| Making the phone image | Made from nothing on fresh Ubuntu 26.04 through stopped and resumed runs; [conditions and times](guide/phone-folder.md) |
 | Apps | All ten tested unencrypted `.ipa` files installed; results and limits in [compatibility.md](compatibility.md) |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
@@ -68,7 +68,7 @@ speed and games.
 
 | Version | Theme | Done when |
 |---|---|---|
-| 0.3.3 | Setup that is verified | The button makes a phone from nothing on the test machine, and on one clean WSL install |
+| 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes; uninterrupted run still open |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
 | 0.5 | Speed: the single thread | Repeat launches measurably faster than 3.3 s, with the method in benchmarks.md |
 | 0.6 | Games: the reachable ones | One Metal game played through, with numbers; OpenGL ES either working or documented as a hard limit |
@@ -77,32 +77,24 @@ No dates are promised. Each version ships when its "done when" is true and measu
 
 ## 0.3.3 — setup that is verified
 
-0.3.2 fixed the failures that were reported, but two of its changes were not run end to end.
-This version adds no features. It proves the path a new user takes.
+On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
+NVIDIA, WSL2 kernel 6.18.58.1) with newly installed Ubuntu 26.04 that had never been used.
+The run was stopped and resumed several times while problems were found and fixed.
+It was not one uninterrupted run. See [Make a phone folder](guide/phone-folder.md) for timings.
 
-- [ ] Run **Make a phone folder...** from nothing on the test machine: no checkout, no phone,
-      through all six steps to a phone that opens. Record the time of each step.
-- [ ] Run it again on a clean WSL install (a fresh Ubuntu 25.04 or later, nothing installed),
-      to cover package installation, the Swift toolchain and the first kernel build.
-- [ ] Watch the window finish a first start by itself (data preparation, then the setup
-      assistant skipped), instead of doing those steps by hand as in 0.3.2.
-- [ ] The first start inside WSL fails with WSL's software Vulkan driver (llvmpipe): twice in
-      two tries on the test machine. Decide and implement one of: skip that step in WSL by
-      design and always finish on Windows; or start it without graphics. Until then the script
-      relies on the fallback added in 0.3.2.
-- [ ] After the first start on Windows, apply what the WSL step would have applied: Auto-lock
-      never (already a menu item), the trimmed service profile as an option, and the display
-      scale check.
-- [ ] Find out why one user's GPU driver folder was incomplete (waiting for their file
-      listing). If 7-Zip cannot read the whole driver, make the mounted read the default.
-- [ ] Show the time each step usually takes in the button's log, and a clear line when a step
-      is only waiting.
-- [ ] Copy a finished phone folder to a second PC and open it there; document the result
-      (see "Moving a phone to another PC" below).
-- [ ] Offer the two fork fixes to the original vphone-linux (the Makefile check and the GPU
-      driver check), so Linux users get them and the fork stays small.
-- [ ] Byte-comparing a 64 GB disk across WSL took over 90 minutes and was abandoned: replace
-      the copy check with sizes plus a hash of the small files, and say so in the log.
+- [x] Make a phone from nothing on clean WSL Ubuntu, including packages and tool builds,
+      through stopped and resumed runs.
+- [x] Find Ubuntu's usbip through linux-tools links and stop setup if it does not work.
+- [x] Stop leftover USB helpers in all running WSL distributions before creation and copying.
+- [x] Retry downloads and restores; stop an attempt when the device reports failure.
+- [x] Always skip the WSL first start with --no-first-boot and leave it to Windows.
+- [x] Add Auto-lock Never after data preparation and an optional background-service menu.
+- [x] Show elapsed step times in the maker's log.
+- [x] Keep Disk.img sparse on Windows; compare small files completely and check the disk
+      size plus 256 sampled 1 MB places instead of reading back the whole disk.
+- [x] Verify the window completes first start by itself (about 13 minutes) and verify the
+      background-service menu.
+- [x] Check display scale after the first start on Windows: 2x, no step needed.
 
 ## 0.4 — setup that is short
 
@@ -111,6 +103,10 @@ the Swift firmware tool and a Linux kernel. None of that contains Apple software
 not have to happen on the user's machine. What must stay local is Apple's firmware: the
 download (13.5 GB), the GPU driver extraction, the restore and the patching.
 
+- [ ] Verify one uninterrupted maker run from start to finish.
+- [ ] Find the cause of the incomplete GPU driver folder; its repair on a real incomplete
+      folder remains unverified.
+- [ ] Offer the fork fixes upstream, including the kernel Makefile and GPU driver checks.
 - [ ] **Prebuilt tools.** Publish the WSL tools that `setup.sh` builds as a release asset,
       built from the pinned forks by a script in this repository, with source archives.
       The button downloads and unpacks them instead of compiling. Measure the saving; on the
@@ -123,7 +119,6 @@ download (13.5 GB), the GPU driver extraction, the restore and the patching.
 - [ ] **Moving a phone to another PC.** Document and test copying the whole phone folder
       (`Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage`, boot ROMs) to a machine
       without WSL. Add "Export phone folder..." that writes a compact copy.
-- [ ] Keep `Disk.img` sparse on Windows: the copy grew from 30 GB to 77 GB on NTFS.
 - [ ] Sign the installer.
 - [ ] Test on other hardware as it becomes available: an AMD and an Intel graphics card, a
       CPU without efficiency cores, Windows 10.
