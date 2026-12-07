@@ -19,12 +19,20 @@ Instead, your own machine downloads the firmware directly from Apple's servers. 
 | iPhone17,3 iOS 27.0.1 (24A446) restore firmware | 12.3 GB | The iPhone system firmware |
 | cloudOS 26.4 firmware | 1.2 GB | Source of the graphics driver |
 
-The [phone-folder guide](phone-folder.md) gives the Apple download links and commands. The script downloads the files itself, restores and patches a disk image, and boots it once. You then use the resulting folder on Windows.
+The [phone-folder guide](phone-folder.md) gives the Apple download links and commands. The script downloads the files itself, restores and patches a disk image, and leaves its first boot to Windows. You then use the resulting folder on Windows.
 
 ## What this means for you
 
-You need WSL2 with Ubuntu 25.04 or later, a few hours, at least 100 GiB free in WSL and 70 GiB at the Windows destination. Firmware alone is about 13.5 GB, with tools and sources downloaded in addition. See [Requirements](requirements.md) for the measured setup time and what remains unverified.
+The button creates its own `vphone-make` WSL2 Ubuntu 26.04 environment and uses
+prebuilt tools containing no Apple software. Allow 150 GiB free on one drive
+during creation, including the Windows copy. Firmware downloads total about
+13.5 GB, plus Ubuntu and tools. See [Requirements](requirements.md).
 
-The resulting phone folder stays on your machine. Please do not share built phone folders or ask other people for them in issues or Discord. Point people to [Make a phone folder](phone-folder.md) so they can build their own from Apple's downloads.
+**Phone > Export phone...** lets you move your own phone to another PC, where
+**Open an exported phone...** imports it. Exports contain Apple software and
+personal data: they must not be shared or published. Second-PC use remains
+unverified. See [Daily use](daily-use.md#move-a-phone-to-another-pc).
+
+Keep the resulting phone folder private. Please do not share built phone folders or ask other people for them in issues or Discord. Point people to [Make a phone folder](phone-folder.md) so they can build their own from Apple's downloads.
 
 This separation also applies to apps: App Store packages are protected by FairPlay, and this project does not remove that protection. See [Install apps](install-apps.md) for the supported unencrypted packages.

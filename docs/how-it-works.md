@@ -103,7 +103,7 @@ The Windows installer contains no Apple software. A **phone folder** groups the 
 
 ```mermaid
 flowchart TD
-    W["WSL2 and vphone-linux"] --> S["setup.sh"]
+    W["WSL2 and vphone-linux"] --> S["Prebuilt tools or setup.sh build"]
     S --> C["create-vm.sh"]
     C --> A[Apple firmware download]
     A --> R[Restore and patch]
@@ -112,13 +112,27 @@ flowchart TD
     X --> O[Open in Windows app]
 ```
 
-`setup.sh` installs packages and builds the tools, including a Linux QEMU used during creation, firmware tooling and an APFS filesystem module. APFS, the Apple File System, is used by the phone image. It also obtains the boot ROMs. `create-vm.sh` downloads firmware, restores and patches the disk, and boots it once in WSL2. The tested files are 12.3 GB of iPhone17,3 iOS 27.0.1 firmware and 1.2 GB of cloudOS 26.4 firmware, whose graphics driver is used.
+The default maker creates its own Ubuntu 26.04 WSL2 environment, `vphone-make`.
+It downloads prebuilt tools instead of compiling on Ubuntu 26.04 x86-64 with a
+matching APFS module. Setup builds a module for other kernels; `-Build` compiles
+tools instead. The archive contains no Apple software and is built by
+`setup/prebuilt.sh` in the vphone-linux fork.
 
-Stop the phone in WSL2 before copying. The Windows folder must keep `Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage` and the boot ROMs together. The launcher checks the first four files before booting.
+`create-vm.sh` downloads Apple firmware, restores and patches the disk, then
+leaves first boot to Windows. The maker stops the phone and copies it to Windows.
+Keep `Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage` and boot ROMs
+together. The launcher checks the first four before booting.
 
-The fork fixes a setup check that accepted a WSL kernel build directory without a Makefile. It builds the APFS module against Microsoft's kernel source when needed. On 2026-12-06, setup completed end to end in 21 minutes with packages and Swift already installed, on Ubuntu 26.04 and WSL kernel 6.18.58.1. The module loaded and both boot ROMs were present. A clean Ubuntu run and `create-vm.sh` from the fork remain unverified. The first-start button was tested only through steps 1–4, without completing its build and copy.
+The maker can remove its environment after a successful copy. Your own Linux
+distributions need no setup, though shared USB helper processes are stopped
+across running distributions. See [Make a phone folder](guide/phone-folder.md)
+for space, options and verification limits, and the
+[source-only no-WSL research](research-no-wsl.md) for possible native creation.
 
-Follow [Make a phone folder](guide/phone-folder.md) for the verified instructions and [Why there is no ready-made phone](guide/why-no-phone-image.md) for the distribution policy.
+**Phone > Export phone...** shuts down and packs a private phone into a ZIP;
+**Open an exported phone...** imports it into an empty folder. Exports contain
+Apple software and personal data and must not be shared or published.
+Second-PC use remains unverified.
 
 ## Source boundaries
 

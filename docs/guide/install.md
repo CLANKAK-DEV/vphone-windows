@@ -24,11 +24,14 @@ The Start menu has a **vphone-windows** folder:
 
 ## First start
 
-Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make a phone folder...** and **Choose phone folder...**.
+Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make a phone folder...**, **Choose phone folder...** and
+**Open an exported phone...**. The maker creates its own `vphone-make` Ubuntu
+environment and uses prebuilt tools; your own distributions need no setup.
+See [Daily use](daily-use.md#move-a-phone-to-another-pc) for moving your own phone.
 
 Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. Follow [First start](first-start.md) for checks and boot behavior.
 
-The released 0.3.1 installer's first-start guide link still uses an old site anchor. The source points to this install guide; that fix ships with the next installer.
+The 0.3.1 installer's first-start guide link used an old site anchor. Current source points to this install guide.
 
 ## Portable folder
 
@@ -42,4 +45,6 @@ Keep your phone folder separate from the installed emulator. Updating the emulat
 
 ## Uninstall
 
-Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered phone-folder selection. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again.
+Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered phone-folder selection. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The maker's `vphone-make`
+environment is separate too; use its removal checkbox or `-RemoveDistro` after
+a successful maker run to remove it. See [Make a phone folder](phone-folder.md).

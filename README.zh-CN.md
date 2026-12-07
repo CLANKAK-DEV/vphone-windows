@@ -12,7 +12,7 @@
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
 </p>
 
-> **状态:0.3.3,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.4.0,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -38,7 +38,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
 - 一个带图标的窗口:上面是菜单栏,中间是 iPhone 画面,下面是状态栏。
   - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Shut down(关机)。
-    **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效。
+    **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟。
   - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
   - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Check for updates(检查更新)、About。
   - 状态栏显示 iOS 当前的状态("iOS is starting"、"Ready")、操作的结果(音量大小、截图保存到哪里)、安装进度、直白的失败原因和当前缩放比例。
@@ -89,84 +89,52 @@ RetroArch 菜单点按没有反应,实际游玩时的速度仍然未知。
 
 分两部分:程序本身,是一个普通安装包;还有一个装着 iOS 的**手机目录**,需要你自己做一次。程序不会让你选固件文件,你也不用手动挑固件:制作手机目录的脚本会自己从 Apple 下载对应的固件。
 
-**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;WSL2。使用制作手机目录按钮时，WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB。Windows 10 尚未验证。
+**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;WSL2。使用制作手机目录按钮时，同一磁盘需预留 150 GiB 空间（WSL 环境 80 GiB，Windows 手机目录 70 GiB）。Windows 10 尚未验证。
 
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
 
 没有现成的手机目录可下载：里面会包含苹果的 iOS，本项目无权分发，原因见[为什么没有现成的手机](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image)（英文）。
 
-**2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用[本项目的 vphone-linux 分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
-
-打开程序，点击 **Choose phone folder...** 旁的 **Make a phone folder...**。
-先安装 WSL2，并将 Ubuntu 25.04 或更新版本设为默认发行版，再选择一个空的 Windows
-目录并点击 **Start**。默认目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
-WSL 中至少需要 100 GiB 空闲空间，Windows 目标盘至少需要 70 GiB；耗时几个小时，
-固件下载约 13.5 GB，另外还要下载工具和源码。窗口会显示实时日志，**Cancel** 可以停止制作；
-再次选择相同目录并开始，会接着已完成的步骤继续。成功后程序自动选择并记住手机目录，
-无需再手动复制。程序在本次运行期间临时授予 Linux 用户免密码 sudo 权限,结束后移除。
-日志会显示每个步骤的耗时。在源码仓库中可用 `app\vphone-make.ps1 -Distro NAME` 选择 WSL 发行版；否则使用默认发行版。
-
-也可以使用以下手动步骤：
-
-在管理员 PowerShell 里安装 Ubuntu 25.04 或更新版本(24.04 太旧),然后重启:
+**2. 制作手机目录。** 如果尚未安装 WSL2，在管理员 PowerShell 中运行以下命令，然后重启 Windows。
 
 ```powershell
-wsl --install -d Ubuntu
+wsl --install --no-distribution
 ```
 
-在 Ubuntu 终端里:
+打开程序，点击 **Make a phone folder...**，选择空的 Windows 目录并点击 **Start**。
+制作工具创建独立的 Ubuntu 26.04 WSL2 环境 `vphone-make`；你自己的 Linux 发行版无需设置，
+也不会被移除。默认目标目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
+由于所有 WSL 发行版共享内核和网络，制作工具会停止各运行中发行版内本项目残留的 USB 辅助进程。
 
-```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git
-```
+默认下载适用于 Ubuntu 26.04 x86-64 的预编译工具包；有匹配的 APFS 模块时不编译任何工具。
+模块覆盖 WSL 内核 6.18.58.1、6.18.54.1、6.18.33.2、6.6.114.1 和 6.6.87.2；
+其他内核会现场构建模块。工具包不含 Apple 软件，由分叉中的 `setup/prebuilt.sh` 构建。
+`-Build` 改为从源码编译。固件下载合计约 13.5 GB，此外还要下载 Ubuntu 和工具。
+固件在你自己的机器上恢复和修补。
 
-```bash
-cd vphone-linux
-```
+日志显示进度。**Cancel** 停止制作；再次选择相同目标目录可接着已完成的步骤继续。
+勾选 **Remove the build environment afterwards (frees about 60 GB)**，或使用
+`-RemoveDistro`，会在成功复制后移除 `vphone-make`，保留 Windows 手机目录。
+不勾选则保留环境以便复用。
 
-```bash
-./setup/setup.sh
-```
+**3. 打开手机。** 制作工具复制并检查手机，然后自动选择目录。请将 `Disk.img`（逻辑大小
+64 GB）、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM 放在一起。
+磁盘使用稀疏存储；小文件完整比较，磁盘检查大小并抽样比较 256 处、每处 1 MB，不比较整个磁盘。
 
-```bash
-./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot
-```
+手动 WSL 制作、将环境放到另一磁盘、`-Distro`、`-Tools` 及其他选项见
+[手机目录指南](docs/guide/phone-folder.md)和[命令行](docs/command-line.md)（英文）。
+0.4.0 的验证记录见[更新日志](CHANGELOG.md)。第二台电脑、AMD/Intel 显卡、其他 CPU
+和 Windows 10 仍未验证；四个非当前内核模块已构建，但未加载。
 
-`setup.sh` 安装依赖并编译工具(会问你的 Linux 密码;不要用 `sudo` 运行它)。`create-vm.sh` 下载固件、做出手机,通过 `--no-first-boot` 将首次启动留给 Windows。iPhone17,3 配 iOS 27.0.1 是本项目测试用的组合,没有特别理由就用它。脚本出错的话,先看它自己的 [README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme)。
+**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理，将 Auto-lock 设为 Never 并解锁。0.3.3 测试（i9-14900F、NVIDIA、2026-12-07）首次启动约用 13 分钟。已测试手机的后续启动约需一分钟。
 
-2026-12-07，制作工具在一台机器（i9-14900F、NVIDIA、WSL2 内核 6.18.58.1）上，
-使用从未使用过的全新 Ubuntu 26.04，从零制作了手机。排查和修复问题期间曾多次停止并恢复，
-并非一次不间断运行。安装软件包和构建工具约用 20 分钟。最后一次恢复运行：设置检查
-2 分 24 秒，恢复及固件安装 1 小时 43 分 52 秒，复制及检查 4 分 21 秒。
-从头到尾不间断运行、在第二台电脑打开复制的目录、AMD/Intel 显卡及其他 CPU 仍未验证。
-详见[手机目录指南](docs/guide/phone-folder.md)（英文）。
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
-固件直接来自 Apple 的服务器。`create-vm.sh` 会自己下载下面两个文件(合计约 13.5 GB),放在 `~/.cache/vphone` 里;把地址列在这里,是为了让你清楚下载的到底是什么:
-
-- iPhone 固件,iPhone17,3,iOS 27.0.1 (24A446),12.3 GB:
-  <https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw>
-- cloudOS 26.4,1.2 GB(图形驱动取自它):
-  <https://updates.cdn-apple.com/private-cloud-compute/c0ecdb4b310cf5239ab2b248dd3098eec297dc5aa3bbe6ada27273262b0b8b64>
-
-没有现成的手机目录可以下载:里面是 Apple 的 iOS,本项目无权再分发。
-
-**3. 把手机目录拷到 Windows。** 使用 `--no-first-boot` 时，制作结束后手机处于停止状态。如果手动在 WSL2 中启动过，请先停止，再把目录拷到 Windows 盘上，例如:
-
-```bash
-mkdir -p /mnt/c/vphone
-```
-
-```bash
-cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
-```
-
-目录里有 `Disk.img`（逻辑大小为 64 GB）、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM。这些文件要放在一起。
-
-制作工具将 Disk.img 复制为稀疏文件：逻辑大小为 64 GB，只有已使用的部分占空间。小文件完整比较，磁盘检查大小并抽样比较 256 处、每处 1 MB，不比较整个磁盘。
-
-**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选刚拷过来的那个(例子里是 `C:\vphone\ios27`),也就是直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理，将 Auto-lock 设为 Never 并解锁。2026-12-07 在测试机上约用 13 分钟。已测试手机的后续启动约需一分钟。
-
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,从手机下次启动起生效；Auto-lock 菜单尚未手动点击验证。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**搬移手机。** 选择 **Phone > Export phone...** 并指定新的 ZIP 文件名；程序先关机再导出。
+在另一台电脑安装模拟器，首次启动页面选择 **Open an exported phone...**，再选择空目录。
+使用 `vphone.cmd -VM FOLDER -Export FILE.zip` 前须先停止手机。
+导出文件包含 Apple 软件和个人数据，不得分享或发布。在第二台电脑打开仍未验证。
+详见[日常使用](docs/guide/daily-use.md)（英文）。
 
 **安装应用。** 选 **Phone > Install app...**,或把 `.ipa` 拖到窗口上。也可以在安装目录里运行 `python vphoned.py install APP.ipa`。只有未加密的应用文件能用。**Phone > Apps...** 可以查看已安装的应用并移除它们。
 状态栏会显示安装进度和直白的失败原因。把文件拖到手机画面上和 Apps 对话框仍未手动测试。
@@ -285,7 +253,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.3.2,已完成:** 修复在新版 WSL 上制作手机时的几处失败;在 WSL 里没完成的首次启动改由 Windows 完成;文档网站。
 - **0.3.1,已完成:** 固定版本分叉、统一 Windows 构建，以及相应的打包和启动器路径更新。
 - **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。该版本发布时，按钮只实际走过第 1–4 步。
-- **0.4,把设置流程变短。** 提供预编译的 WSL 工具,用户不再需要编译;提供现成的 WSL 环境;验证不间断制作;测试把手机目录搬到另一台电脑和其他硬件;向上游提交修复;安装包签名;调研不依赖 WSL 的制作方式。苹果固件仍然在你自己的机器上下载和恢复。
+- **0.4.0:** 独立的 `vphone-make` WSL 环境、预编译工具及内核模块、导出/导入，以及[仅阅读源码的不依赖 WSL 调研](docs/research-no-wsl.md)。第二台电脑和其他硬件测试、签名、向上游提交修复仍待完成。Apple 固件仍在你自己的机器上下载和恢复。
 - **0.5,性能:单线程。** 剖析并优化应用启动路径,让虚拟机常驻,把编译过的着色器留到下次。目标是重复启动 2.5 秒(现在 3.3 秒),不保证做到。测量 osu! 一首歌和 RetroArch 一个核心在实际游玩时的帧率;菜单不是瓶颈。
 - **0.6,游戏:把够得着的做到能玩。** Metal 游戏有实现可玩性的可能;OpenGL ES 游戏要等 OpenGL ES 问题解决。先调查系统 OpenGL ES 能否在半虚拟化 GPU 上工作,或将其记录为无法跨越的限制:对第三方二进制应用,无法注入 ANGLE 的 Metal 后端或把它编进应用。然后修复 RetroArch 触摸,再做多点触控、按键映射、手柄、横屏、动作输入和声音。
 

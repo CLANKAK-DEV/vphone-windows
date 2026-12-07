@@ -14,9 +14,9 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Apps... | | List, open or remove installed apps |
 | Home | Ctrl+H | Go Home, or unlock if locked |
 | Lock / Wake | Ctrl+L | Lock the phone or wake a blanked screen |
-| Auto-lock > Never | | Disable automatic locking from the next start |
-| Auto-lock > After 2 minutes | | Set the delay from the next start |
-| Auto-lock > After 5 minutes | | Set the delay from the next start |
+| Auto-lock > Never | | Disable automatic locking |
+| Auto-lock > After 2 minutes | | Set the delay |
+| Auto-lock > After 5 minutes | | Set the delay |
 | Background services > Fewer (no Siri, Wallet, Find My, App Store...) | | Apply the trimmed service profile from the next start |
 | Background services > All | | Restore disabled services from the next start |
 | Volume up | Ctrl+Up | Raise volume |
@@ -24,9 +24,10 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Mute | Ctrl+M | Switch mute |
 | Screenshot | Ctrl+S | Save a JPEG screenshot |
 | Open screenshot folder | | Open the screenshot directory in Explorer |
+| Export phone... | | Shut down, then export to a new ZIP file |
 | Shut down | | Close through the shutdown confirmation |
 
-Auto-lock writes the phone setting; it takes effect when iOS next starts. The menu has not been clicked by hand in testing. Sound works but is quiet and has not been tuned.
+Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound works but is quiet and has not been tuned.
 
 Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
 
@@ -70,6 +71,25 @@ Use **Choose VM folder** in the Start menu to select another phone, or run this 
 ```powershell
 .\vphone.cmd -VM "C:\vphone\ios27"
 ```
+
+## Move a phone to another PC
+
+Use **Phone > Export phone...** and choose a new ZIP file. The app shuts down
+the phone first and exports after QEMU exits. Wait for export to finish.
+For command-line export, stop the phone first, then use `vphone.cmd -VM FOLDER -Export FILE.zip`.
+An existing archive is not overwritten.
+Allow room for the ZIP as well as the source phone; archive size depends on
+the phone's contents.
+
+Install the emulator on the other PC. Use **Choose VM folder** to open the
+first-start page, then **Open an exported phone...**. Select the ZIP and a new
+empty destination folder. Import checks file lengths and ZIP checksums and
+creates a sparse `Disk.img`. Allow space for the uncompressed phone; the import
+space check uses its full logical size. Normal runtime needs no WSL.
+
+An exported phone contains Apple software and personal data. Move it only
+between your own PCs; it must not be shared or published. Keep archives private.
+Opening one on a second PC remains unverified.
 
 ## Performance options
 

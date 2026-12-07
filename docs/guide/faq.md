@@ -37,3 +37,17 @@ This project does not provide legal advice or a blanket conclusion about your us
 ## How do I build it myself?
 
 Follow [Build from source](../build.md). Pinned Windows forks are built by `build/build.sh`. Building the emulator does not create an iOS phone folder; that is a separate [WSL2 workflow](phone-folder.md).
+
+## Do I need to set up Ubuntu myself?
+
+The maker creates a separate Ubuntu 26.04 WSL2 environment named `vphone-make`.
+Your own distributions need no setup. Prebuilt tools avoid compilation when
+a matching APFS module is present. The removal checkbox or `-RemoveDistro`
+removes this environment after a successful copy. See [Make a phone folder](phone-folder.md).
+
+## Can I move my phone to another PC?
+
+Use **Phone > Export phone...**, then **Open an exported phone...** on the other
+PC. Stop the phone before command-line `-Export`. Exports contain Apple software
+and personal data and must not be shared or published. Second-PC use remains
+unverified. See [Daily use](daily-use.md#move-a-phone-to-another-pc).

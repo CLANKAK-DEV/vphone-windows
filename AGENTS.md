@@ -98,10 +98,14 @@ There is no automated test suite. Verification means running the thing: boot the
 1. Set `app/VERSION`; move "Unreleased" in `CHANGELOG.md` under the new version and date.
 2. Update the status line and version mentions in both READMEs, `docs/ROADMAP.md` and
    `docs/guide/overview.md`.
-3. Clean build with `build/build.sh`, then `installer\build.ps1`. Install the result and boot
+3. Build the WSL tools archive with the pinned fork's `setup/prebuilt.sh`; include matching
+   APFS modules, inspect for excluded Apple material, preserve `PREBUILT` source revisions,
+   and fill the release URL, SHA256 and source commit in `app/wsl-tools.txt`.
+4. Clean build with `build/build.sh`, then `installer\build.ps1`. Install the result and boot
    the phone before publishing.
-4. Tag `vX.Y.Z`, publish the GitHub release with the installer and the three source archives.
-5. Push to `main`; the site deploys from `.github/workflows/site.yml`.
+5. Tag `vX.Y.Z`, publish the GitHub release with the installer, WSL tools archive, its SHA256
+   and corresponding source, and the three Windows source archives.
+6. Push to `main`; the site deploys from `.github/workflows/site.yml`.
 
 ## Git
 

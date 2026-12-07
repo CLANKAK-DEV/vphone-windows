@@ -2,6 +2,65 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-07
+
+### Added
+
+- The maker creates its own Ubuntu 26.04 WSL2 environment, named `vphone-make`.
+  No setup of the user's own Linux distributions is needed.
+- Prebuilt tools for Ubuntu 26.04 x86-64, made by `setup/prebuilt.sh` in the
+  vphone-linux fork. The archive contains no Apple software.
+- APFS modules for WSL kernels 6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and
+  6.6.87.2. Setup builds a module when no matching module is available.
+- **Phone > Export phone...**, **Open an exported phone...** and `-Export` for
+  moving a phone to another PC. An exported phone contains Apple software and
+  personal data; it must not be shared or published.
+- [Source-only research on making a phone without WSL](docs/research-no-wsl.md).
+
+### Changed
+
+- The default maker downloads tools instead of compiling them on Ubuntu 26.04
+  x86-64 with a matching module. `-Build` compiles instead; `-Tools` selects a
+  local archive. `-Distro` explicitly selects an existing distribution.
+- Allow 150 GiB free when making the phone and environment on one drive:
+  80 GiB for the environment and 70 GiB for the Windows phone destination.
+- **Phone > Auto-lock** now takes effect within about 20 seconds instead of from the next start.
+- After a new phone's first start, the window unlocks the phone again when it locks itself.
+  Before, it went dark after a minute and stayed dark. Auto-lock Never still counts from the
+  next start, so in that first session the screen goes dark about once a minute for some
+  seconds, and **Lock** does not hold.
+- The maker makes WSL give back its memory before it reports that the phone is ready. Without
+  this, a phone started right after the copy failed once with "Insufficient system resources".
+- **Remove the build environment afterwards (frees about 60 GB)** or
+  `-RemoveDistro` removes `vphone-make` after a successful copy. The user's own
+  distributions are not removed. See the [guide](docs/guide/phone-folder.md).
+
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11, WSL2 kernel 6.18.58.1)
+
+- The maker made a phone from nothing in its own new `vphone-make` environment, with the
+  prebuilt tools from a local file, in one uninterrupted run of about 2 hours 11 minutes:
+  tools and packages 47 seconds (about 20 minutes when compiling), firmware download,
+  restore and patching 2 h 06 min 52 s, copy and check 2 min 53 s.
+- The installed 0.4.0 started that phone; it finished the first start by itself in about
+  13 minutes.
+- Export of a set-up phone: 7 minutes, a 13 GB file. Import: 3 min 40 s. The imported phone
+  started to the home screen on the same machine. This used the command-line script.
+- **Phone > Auto-lock**: 2 minutes, 5 minutes and Never, chosen in the menu; the phone
+  reported each new value within about 20 seconds.
+- `-RemoveDistro` removed `vphone-make` after the copy and left the other distributions alone.
+- The two fixes above, with another new phone made in an existing distribution: the maker waited
+  for the memory, the phone started at once, finished its first start in about 13 minutes and
+  still answered ten minutes later. In 30 screenshots taken over those ten minutes, 5 were
+  dark and 2 could not be taken.
+
+### Not verified
+
+- Moving and opening a phone on a second PC.
+- AMD/Intel GPUs, other CPUs and Windows 10.
+- The four non-current kernel modules were built but not loaded.
+- The installer is not signed.
+- The export and import dialogs were not clicked by hand.
+
 ## 0.3.3 — 2026-12-07
 
 ### Fixed

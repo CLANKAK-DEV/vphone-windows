@@ -11,9 +11,10 @@ param(
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
     # -ChooseVM: ask for the VM folder again (installed copy only).
-    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores
+    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
 # Resolve development defaults only; explicit paths retain their existing meaning.
 if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPath $Qemu -PathType Leaf)) {
     foreach ($relative in '..\_work\qemu-vphone\build-opt\qemu-system-aarch64.exe', '..\_work\qemu-vphone\build\qemu-system-aarch64.exe') {
@@ -33,7 +34,7 @@ function Show-MakePhone($Owner) {
     $f.Font = New-Object Drawing.Font('Segoe UI', 10)
     $intro = New-Object Windows.Forms.Label
     $intro.SetBounds(12, 12, 636, 48)
-    $intro.Text = 'Needs WSL2 with Ubuntu 25.04+, 100 GiB free in WSL and 70 GiB at the destination. Takes a few hours; about 13.5 GB of firmware plus tools and sources.'
+    $intro.Text = 'Needs WSL2; no Ubuntu setup needed. Needs 150 GiB free on one drive while it is made. Takes a few hours; about 13.5 GB of firmware plus tools.'
     $destination = New-Object Windows.Forms.TextBox
     $destination.SetBounds(12, 66, 530, 28); $destination.Text = Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'
     $browse = New-Object Windows.Forms.Button; $browse.Text = 'Browse...'; $browse.SetBounds(550, 64, 98, 30)
@@ -42,9 +43,11 @@ function Show-MakePhone($Owner) {
         try { if ($picker.ShowDialog($f) -eq 'OK') { $destination.Text = $picker.SelectedPath } }
         finally { $picker.Dispose() }
     })
-    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 104, 636, 42)
+    $remove = New-Object Windows.Forms.CheckBox; $remove.SetBounds(12, 100, 636, 26)
+    $remove.Text = 'Remove the build environment afterwards (frees about 60 GB)'
+    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 130, 636, 42)
     $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
-    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 150, 636, 230)
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 176, 636, 204)
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
     $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 394, 100, 32)
     $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 394, 100, 32)
@@ -55,9 +58,10 @@ function Show-MakePhone($Owner) {
             $job.folder = [IO.Path]::GetFullPath($destination.Text)
             $job.log = Join-Path $env:TEMP ('vphone-make-' + [guid]::NewGuid().ToString('N') + '.log')
             $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$maker`"", '-Destination', ('"' + $job.folder.TrimEnd('\') + '"'), '-Log', "`"$($job.log)`"")
+            if ($remove.Checked) { $args += '-RemoveDistro' }
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
-            $start.Enabled = $false; $browse.Enabled = $false; $destination.Enabled = $false
+            $start.Enabled = $false; $browse.Enabled = $false; $destination.Enabled = $false; $remove.Enabled = $false
             $progress.Text = 'Checking WSL prerequisites...'
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
     })
@@ -103,10 +107,10 @@ function Show-MakePhone($Owner) {
             if ($success) { $f.DialogResult = 'OK'; $f.Close(); return }
             $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
             $job.folder = $null; $job.cancel = $false
-            $start.Enabled = $true; $browse.Enabled = $true; $destination.Enabled = $true
+            $start.Enabled = $true; $browse.Enabled = $true; $destination.Enabled = $true; $remove.Enabled = $true
         } catch { $progress.Text = $_.Exception.Message }
     })
-    $f.Controls.AddRange(@($intro, $destination, $browse, $progress, $tail, $start, $cancel))
+    $f.Controls.AddRange(@($intro, $destination, $browse, $remove, $progress, $tail, $start, $cancel))
     $timer.Start()
     $f.Show(); $f.Hide()
     try { if ($f.ShowDialog($Owner) -eq 'OK') { return $job.folder } }
@@ -123,7 +127,7 @@ function Show-FirstStart {
     $f.Text = 'vphone-windows: choose your phone folder'; $f.StartPosition = 'CenterScreen'
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
-    $f.ClientSize = New-Object Drawing.Size(560, 400); $f.Padding = New-Object Windows.Forms.Padding(18)
+    $f.ClientSize = New-Object Drawing.Size(560, 460); $f.Padding = New-Object Windows.Forms.Padding(18)
     $ico = Join-Path $PSScriptRoot 'vphone.ico'
     if (Test-Path -LiteralPath $ico) { $f.Icon = New-Object Drawing.Icon($ico) }
     $p = New-Object Windows.Forms.FlowLayoutPanel
@@ -145,6 +149,7 @@ function Show-FirstStart {
     & $add "Apple's firmware file this project is tested with (iPhone17,3, iOS 27.0.1, about 12 GB)" $false $ipsw
     $bar = New-Object Windows.Forms.FlowLayoutPanel
     $bar.Dock = 'Bottom'; $bar.FlowDirection = 'RightToLeft'; $bar.AutoSize = $true
+    $bar.WrapContents = $true
     $state = @{ folder = $null }
     $close = New-Object Windows.Forms.Button; $close.Text = 'Close'; $close.AutoSize = $true
     $close.Add_Click({ $f.Close() })
@@ -166,7 +171,16 @@ function Show-FirstStart {
         $folder = Show-MakePhone $f
         if ($folder) { $state.folder = $folder; $f.Close() }
     })
-    $bar.Controls.AddRange(@($close, $make, $pick))
+    $open = New-Object Windows.Forms.Button; $open.Text = 'Open an exported phone...'; $open.AutoSize = $true
+    $open.Add_Click({
+        $zip = New-Object Windows.Forms.OpenFileDialog; $zip.Filter = 'Exported phone (*.zip)|*.zip'
+        $target = New-Object Windows.Forms.FolderBrowserDialog; $target.Description = 'Choose a new empty folder for the imported phone.'
+        try {
+            if ($zip.ShowDialog($f) -ne 'OK' -or $target.ShowDialog($f) -ne 'OK') { return }
+            if (Show-PhoneTransfer $f 'Import' $target.SelectedPath $zip.FileName) { $state.folder = $target.SelectedPath; $f.Close() }
+        } finally { $zip.Dispose(); $target.Dispose() }
+    })
+    $bar.Controls.AddRange(@($close, $make, $pick, $open))
     $f.Controls.Add($p); $f.Controls.Add($bar); $f.AcceptButton = $pick
     # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
     $f.Show(); $f.Hide()
@@ -198,6 +212,10 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $saved -Parent))
     Set-Content -LiteralPath $saved -Value $VM -Encoding UTF8
     if ($ChooseVM) { exit 0 }
+}
+if ($Export) {
+    if (Show-PhoneTransfer $null 'Export' $VM $Export) { exit 0 }
+    exit 1
 }
 if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
     $msg = 'vphone-windows is already running. Stop it with the Shut down button, or: vphone.cmd -Stop'
@@ -309,7 +327,7 @@ public static class VPhoneCores {
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id, '-DropFile', "`"$dropFile`"")
+        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-QemuPid', $p.Id, '-VM', ('"' + $VM + '"'), '-DropFile', "`"$dropFile`"")
 }
 if (-not $Gui) {
     "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."

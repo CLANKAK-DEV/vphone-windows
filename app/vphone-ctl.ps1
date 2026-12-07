@@ -17,9 +17,10 @@ param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
     [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
 
 function Format-VphonedError([string]$Message) {
     if ($Message -match 'force_required') {
@@ -433,14 +434,19 @@ public struct RECT { public int L, T, R, B; }
     } 'Lock / Wake')
     # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
     $autoLock = {
-        param([int]$seconds)
+        param([int]$seconds, [switch]$SaveOnly)
         [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
             value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
+        if ($SaveOnly) { return }
+        # iOS keeps the old value until profiled starts again, so restart it. Only on a phone that has
+        # settled: done right after the setup assistant was skipped, the phone stopped answering.
+        try { [void](Invoke-Vphoned 'services.kickstart' @{ label = 'com.apple.managedconfiguration.profiled'; kill = $true; force = $true } 20000) }
+        catch { throw 'Auto-lock was saved and takes effect from the next start' }
     }
     $mAutoLock = New-Object Windows.Forms.ToolStripMenuItem('&Auto-lock')
-    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never, from the next start')
-    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes, from the next start')
-    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes, from the next start')
+    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never')
+    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes')
+    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes')
     [void]$mPhone.DropDownItems.Add($mAutoLock)
     # vphoned's service profile: "trimmed" turns off about 137 background daemons a virtual phone
     # has no use for. Weather stays, and so does the one daemon whose absence makes iOS 27 spin.
@@ -476,6 +482,22 @@ public struct RECT { public int L, T, R, B; }
     $quit = New-Object Windows.Forms.ToolStripMenuItem; $quit.Text = 'Shut &down'
     $quit.Add_Click({ $f.Close() }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($quit)
+    $exportPhone = New-Object Windows.Forms.ToolStripMenuItem; $exportPhone.Text = 'Export phone...'
+    $exportPhone.Enabled = [bool]$VM
+    $exportPhone.Add_Click({
+        if ($st.closing) { return }
+        if (-not $st.ready) { $state.Text = 'Wait until iOS has started before exporting.'; return }
+        if ([Windows.Forms.MessageBox]::Show($f, 'The phone will be shut down first, then exported to a ZIP file.', 'Export phone', 'OKCancel', 'Information') -ne 'OK') { return }
+        $save = New-Object Windows.Forms.SaveFileDialog; $save.Filter = 'Exported phone (*.zip)|*.zip'; $save.OverwritePrompt = $false
+        try {
+            if ($save.ShowDialog($f) -ne 'OK') { return }
+            if (Test-Path -LiteralPath $save.FileName) { throw 'Choose a new ZIP file; an existing archive will not be overwritten.' }
+            $st.export = $save.FileName; $st.closing = $true; $state.Text = 'Shutting down before export...'
+            try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) }
+            catch { $st.export = $null; $st.closing = $false; throw }
+        } catch { $state.Text = $_.Exception.Message } finally { $save.Dispose() }
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($exportPhone)
 
     # Size: the window's client area is the picture plus the two bars, at the picture's shape.
     $chrome = { $menu.Height + $bar.Height }.GetNewClosure()
@@ -569,7 +591,15 @@ public struct RECT { public int L, T, R, B; }
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
-        if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) { $st.closing = 'now'; $f.Close(); return }
+        if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) {
+            $st.closing = 'now'
+            if ($st.export) {
+                $file = $st.export; $st.export = $null
+                $t.Stop()
+                [void](Show-PhoneTransfer $f 'Export' $VM $file)
+            }
+            $f.Close(); return
+        }
         if ($st.install -and -not $st.install.process.HasExited) {
             try {
                 $tail = Get-Content -LiteralPath $st.install.error -Tail 20
@@ -623,8 +653,10 @@ public struct RECT { public int L, T, R, B; }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                         $st.setup = 0; $st.unlock = 20
-                        # A new phone locks after a minute and then ignores touches; stop that too.
-                        try { & $autoLock 2147483647; $state.Text = 'First start finished' }
+                        # A new phone locks after a minute and then ignores touches; stop that too. The
+                        # setting counts from the next start; until then the window unlocks it again.
+                        $st.keepAwake = $true
+                        try { & $autoLock 2147483647 -SaveOnly; $state.Text = 'First start finished' }
                         catch { $state.Text = 'First start finished; Auto-lock could not be changed' }
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
@@ -635,6 +667,7 @@ public struct RECT { public int L, T, R, B; }
             try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
         }
         $script:ticks++
+        if ($st.keepAwake -and $st.unlock -le 0 -and $script:ticks % 5 -eq 0) { $st.unlock = 1 }
         if ($script:ticks % 200 -eq 0) { & $clock }
     }.GetNewClosure())
     $t.Start()

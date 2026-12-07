@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.3.3, 2026-12-07)
+## Where it stands (0.4.0, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -68,7 +68,7 @@ speed and games.
 
 | Version | Theme | Done when |
 |---|---|---|
-| 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes; uninterrupted run still open |
+| 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
 | 0.5 | Speed: the single thread | Repeat launches measurably faster than 3.3 s, with the method in benchmarks.md |
 | 0.6 | Games: the reachable ones | One Metal game played through, with numbers; OpenGL ES either working or documented as a hard limit |
@@ -98,38 +98,34 @@ It was not one uninterrupted run. See [Make a phone folder](guide/phone-folder.m
 
 ## 0.4 — setup that is short
 
-Today a new user installs WSL, then waits while compilers build QEMU, the graphics library,
-the Swift firmware tool and a Linux kernel. None of that contains Apple software, so it does
-not have to happen on the user's machine. What must stay local is Apple's firmware: the
-download (13.5 GB), the GPU driver extraction, the restore and the patching.
+The maker now creates its own `vphone-make` Ubuntu environment and uses prebuilt
+tools on Ubuntu 26.04 x86-64. Firmware download, GPU driver extraction, restore
+and patching remain local. The [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md) is the verification
+record for 0.4.0; source changes alone do not establish a successful run.
 
-- [ ] Verify one uninterrupted maker run from start to finish.
-- [ ] Find the cause of the incomplete GPU driver folder; its repair on a real incomplete
-      folder remains unverified.
-- [ ] Offer the fork fixes upstream, including the kernel Makefile and GPU driver checks.
-- [ ] **Prebuilt tools.** Publish the WSL tools that `setup.sh` builds as a release asset,
-      built from the pinned forks by a script in this repository, with source archives.
-      The button downloads and unpacks them instead of compiling. Measure the saving; on the
-      test machine `setup.sh` took 21 minutes with packages already installed.
-- [ ] **The kernel module.** `apfs.ko` must match the user's exact WSL kernel. Ship modules
-      for the current WSL kernel releases and fall back to building one when none matches.
-- [ ] **A ready WSL environment** (after the above works): one `wsl --import` of an image with
-      the tools already inside, so the user's own Ubuntu version stops mattering. Contains no
-      Apple software.
-- [ ] **Moving a phone to another PC.** Document and test copying the whole phone folder
-      (`Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage`, boot ROMs) to a machine
-      without WSL. Add "Export phone folder..." that writes a compact copy.
-- [ ] Sign the installer.
-- [ ] Test on other hardware as it becomes available: an AMD and an Intel graphics card, a
-      CPU without efficiency cores, Windows 10.
-- [ ] Research, one or two days, written up whatever the result: can the phone be made on
-      Windows with no WSL at all? The three open questions are building the Swift firmware
-      tool on Windows, the restore over emulated USB, and writing APFS without a Linux kernel
-      module (possibly from inside the temporary phone system instead of the host).
+- [x] Add prebuilt-tool packing in the fork's `setup/prebuilt.sh` and archive metadata
+      in `app/wsl-tools.txt`; default to downloading tools instead of compiling.
+- [x] Include APFS modules for five WSL kernels; build a module when none matches.
+      The four non-current modules were built but not loaded.
+- [x] Create a separate Ubuntu 26.04 `vphone-make` environment. The user's own
+      distributions need no setup. Offer removal after a successful copy.
+- [x] Add **Phone > Export phone...**, **Open an exported phone...** and `-Export`.
+- [x] Write [source-only research on creation without WSL](research-no-wsl.md).
+- [x] Verify one uninterrupted maker run from start to finish with the new flow: about
+      2 hours 11 minutes on the test machine.
 
-What cannot be shortened: the firmware download, the restore, and the first start. A
-ready-made phone folder will not be offered; see
+No ready-made phone folder will be offered; see
 [Why there is no ready-made phone](guide/why-no-phone-image.md).
+
+## Waiting for something outside the project
+
+- Signing the installer needs a code-signing certificate. The installer is not signed.
+- Opening an exported phone on a second PC needs another PC and remains unverified.
+- AMD/Intel GPUs, other CPUs and Windows 10 need suitable hardware and remain unverified.
+- Offer the fork fixes upstream, including kernel Makefile and GPU driver checks;
+  acceptance depends on the upstream projects.
+- The incomplete GPU driver folder's cause needs a reproducible failure or a report;
+  repair on a real incomplete folder remains unverified.
 
 ## 0.5 — speed: the single thread
 
@@ -211,7 +207,7 @@ environment.
 ## Smaller things, between versions
 
 - [ ] Try dropping a file on the phone picture and the Apps dialog by hand.
-- [ ] Click the Auto-lock menu by hand.
+- [x] Click the Auto-lock menu.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
@@ -251,7 +247,7 @@ environment.
       (kernel 6.18.58.1, Ubuntu 26.04): 21 minutes with system packages and Swift
       already installed. The APFS module built against Microsoft's kernel source
       and loaded; both boot ROMs were present.
-- A first run on clean Ubuntu and `create-vm.sh` from the fork remain unverified.
+- A first run on clean Ubuntu and `create-vm.sh` from the fork were unverified at that release.
   The test phone came from the original vphone-linux; the fork leaves that script unchanged.
   See [Make a phone folder](guide/phone-folder.md) for commands and limits.
 

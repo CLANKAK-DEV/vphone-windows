@@ -8,6 +8,9 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 
 ```powershell
 .\vphone.cmd -VM "C:\vphone\ios27"
+```
+
+```powershell
 .\vphone.cmd -Stop
 ```
 
@@ -19,9 +22,42 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-Qemu <exe>` | Select a custom or debug QEMU executable |
 | `-AllCores` | Disable default performance-core pinning |
 | `-Smp 6` / `-Smp 4` | Override the default eight guest CPUs for comparisons |
+| `-Export <file.zip>` | Export the selected stopped phone to a new ZIP; does not boot it |
 | `-Stop` | Shut the phone down cleanly |
 
 The remembered folder is stored in `%APPDATA%\vphone-windows\vm-folder.txt`. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
+
+## vphone-make.ps1
+
+From a source checkout:
+
+```powershell
+.\app\vphone-make.ps1 -Destination FOLDER -RemoveDistro
+```
+
+| Option | Purpose |
+|---|---|
+| `-Destination FOLDER` | Empty Windows phone folder; default `%LOCALAPPDATA%\vphone-windows\phone` |
+| `-Log FILE` | Progress log; default `%LOCALAPPDATA%\vphone-windows\make.log` |
+| `-WslFolder FOLDER` | Location of the new `vphone-make` environment; default `vphone-make-wsl` beside the destination |
+| `-Tools FILE` | Local prebuilt tools archive; logs its SHA256 without enforcing published metadata |
+| `-Build` | Compile tools instead of using the archive |
+| `-Distro NAME` | Explicitly use an existing Ubuntu 25.04+ WSL2 distribution; otherwise create/reuse `vphone-make` |
+| `-RemoveDistro` | Remove only the maker's own environment after successful copying; ignored with `-Distro` |
+
+The prebuilt path requires Ubuntu 26.04 x86-64. Other supported environments
+compile tools. See [Make a phone folder](guide/phone-folder.md) for disk space,
+kernel modules and shared USB helpers.
+
+For export, stop the phone first:
+
+```powershell
+.\vphone.cmd -VM FOLDER -Export FILE.zip
+```
+
+Import is available through **Open an exported phone...** on the first-start
+page. Exports contain Apple software and personal data and must not be shared
+or published. Second-PC use remains unverified.
 
 ## vphone-ctl.ps1
 
@@ -35,8 +71,17 @@ The remembered folder is stored in `%APPDATA%\vphone-windows\vm-folder.txt`. Non
 
 ```powershell
 python vphoned.py install APP.ipa --launch BUNDLE_ID
+```
+
+```powershell
 python vphoned.py location <lat> <lon>
+```
+
+```powershell
 python vphoned.py top 8
+```
+
+```powershell
 python vphoned.py methods
 ```
 
