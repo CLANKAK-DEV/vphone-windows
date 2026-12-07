@@ -10,40 +10,64 @@ onto a disk image and patches it to boot in the emulator.
 
 ## Use the button
 
-Open the app and click **Make a phone folder...** next to **Choose phone folder...**.
-After setting up WSL2 with Ubuntu 25.04 or later as the default distro, choose an empty Windows
-destination and click **Start**. The default is `%LOCALAPPDATA%\vphone-windows\phone`.
-Allow at least 100 GiB free in WSL and 70 GiB at the Windows destination, a few hours, and about
-13.5 GB of firmware downloads plus tools and sources. The dialog shows a live log; **Cancel**
-stops the build. Start again with the same destination to resume completed steps. When it
-finishes, the app selects and remembers the folder for you, so skip the manual copy below.
-For the length of the run, the app grants the Linux user password-free sudo and removes it
-afterwards. The log shows elapsed time for each completed step.
-
-On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
-NVIDIA, WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used).
-It was stopped and resumed several times while problems were found and fixed; this was not
-one uninterrupted run. Installing packages and building tools took about 20 minutes.
-The final resumed run took 2 min 24 s for the setup check, 1 h 43 min 52 s for restore and
-firmware install, and 4 min 21 s for copying and checking.
-One uninterrupted run, the copied folder on a second PC, AMD/Intel GPUs and other CPUs
-remain unverified.
-
-To select a distribution from a source checkout, run this in PowerShell at the repository root
-(replace NAME with its name):
+Install WSL2 if it is missing. In an administrator PowerShell, run:
 
 ```powershell
-.\app\vphone-make.ps1 -Distro NAME
+wsl --install --no-distribution
 ```
 
-The button uses the default WSL distribution. The maker stops leftover usbip-autoattach.sh
-and usbmuxd-32k helpers in all running distributions before creation and before copying.
-All WSL2 distributions share one network and kernel, so another distribution's helpers can
-otherwise take the phone's USB device.
+Restart Windows. Open the app and click **Make a phone folder...**. Choose an
+empty Windows destination and click **Start**. The maker creates its own Ubuntu
+26.04 environment named `vphone-make`; you do not need to set up Ubuntu yourself.
+It does not install packages into or remove your own Linux distributions.
+The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
+
+The default path uses a prebuilt tools archive for Ubuntu 26.04 x86-64. Nothing
+is compiled when a matching APFS module is included. The archive includes modules
+for WSL kernels 6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and 6.6.87.2
+(`-microsoft-standard-WSL2`). For another kernel, setup builds a matching module.
+The archive contains no Apple software. It is made by
+[`setup/prebuilt.sh`](https://github.com/atomsprout/vphone-linux/blob/vphone-windows/setup/prebuilt.sh)
+in the fork. Firmware is downloaded and processed on your machine.
+
+Allow 150 GiB free on one drive while making the phone: 80 GiB for the new WSL
+environment and 70 GiB for the Windows destination. `-WslFolder` can put the
+environment on another drive; each drive then needs its own allowance.
+Firmware downloads total about 13.5 GB, plus Ubuntu and tools. The disk has a
+64 GB logical size; sparse storage uses space for its written blocks.
+
+The dialog shows a live log. **Cancel** stops the work; start again with the same
+destination to resume completed steps. After copying and checking, the app
+selects and remembers the phone folder. The first boot happens on Windows.
+
+Select **Remove the build environment afterwards (frees about 60 GB)** to remove
+`vphone-make` after a successful copy. The command-line equivalent is
+`-RemoveDistro`. Without it, the environment and its downloads remain for reuse.
+Removal deletes that environment's tools, firmware cache and working phone;
+the Windows phone copy remains. Removal is not performed after a failed run.
+
+@@TIMES@@
+
+Verification of the 0.4.0 flow belongs in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
+Second-PC use, AMD/Intel GPUs, other CPUs and Windows 10 remain unverified.
+The four non-current APFS modules were built but not loaded.
+
+For source builds, use `app\vphone-make.ps1 -Build`. `-Tools` selects a local
+archive. `-Distro NAME` explicitly uses an existing Ubuntu 25.04 or later WSL2
+distribution, with at least 100 GiB free in its Linux filesystem and 70 GiB at
+the Windows destination. The prebuilt path requires Ubuntu 26.04 x86-64;
+other supported environments compile tools. With `-Distro`, the maker grants
+temporary password-free sudo for the run and removes its grant afterwards;
+`-RemoveDistro` does not remove that distribution. See [Command line](../command-line.md).
+
+WSL2 distributions share one kernel and network. Before creation and copying,
+the maker stops this project's leftover `usbip-autoattach.sh` and
+`usbmuxd-32k` helpers in all running distributions. Other distribution contents
+are left alone by the default path; these shared USB helpers are the exception.
 
 ## Manual steps
 
-There are three stages: install WSL2, run `setup.sh` (builds the tools), run `create-vm.sh`
+This alternative builds tools in a distribution you manage. There are three stages: install WSL2, run `setup.sh` (builds the tools), run `create-vm.sh`
 (downloads the firmware and builds the phone).
 
 ### 1. Install WSL2 with Ubuntu
@@ -87,9 +111,6 @@ cd ~/vphone-linux
 
 Do not run it with `sudo`; it asks for your Linux password when it installs packages. Add `-y`
 to skip its questions. It prints a `==>` line as each part starts.
-
-Installing packages and building tools took about 20 minutes in the 2026-12-07 run
-described above. This is a combined timing, not a separate timing for each build step.
 
 It is safe to run `./setup/setup.sh` again: finished parts are skipped. To check the result:
 

@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.3.3, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.4.0, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -129,8 +129,8 @@ this project may not redistribute; see
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
 `VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; WSL2.
-For the phone-folder button, allow at least 100 GiB free in WSL and 70 GiB at the
-Windows destination. Windows 10 is unverified.
+For the phone-folder button, allow 150 GiB free on one drive during creation
+(80 GiB for its WSL environment and 70 GiB for the Windows phone destination). Windows 10 is unverified.
 
 **1. Install the app.** Download `vphone-windows-<version>-setup.exe` from the
 [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
@@ -138,94 +138,50 @@ not code-signed, so SmartScreen warns: choose "More info", then "Run anyway". It
 the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vphone-windows`,
 and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uninstall).
 
-**2. Make the phone folder (once, a few hours, mostly waiting).** This is done in WSL2 with
-[vphone-linux](https://github.com/atomsprout/vphone-linux/tree/vphone-windows), which restores Apple's firmware
-onto a disk image and patches it to boot in the emulator.
-
-Open the app and click **Make a phone folder...** next to **Choose phone folder...**.
-After setting up WSL2 with Ubuntu 25.04 or later as the default distro, choose an empty Windows
-destination and click **Start**. The default is `%LOCALAPPDATA%\vphone-windows\phone`.
-Allow at least 100 GiB free in WSL and 70 GiB at the Windows destination, a few hours, and about
-13.5 GB of firmware downloads plus tools and sources. The dialog shows a live log; **Cancel**
-stops the build. Start again with the same destination to resume completed steps. When it
-finishes, the app selects and remembers the folder for you, so skip the manual copy below.
-For the length of the run, the app grants the Linux user password-free sudo and removes it
-afterwards. Elapsed step times appear in the log. From a source checkout, select a WSL
-distribution with `app\vphone-make.ps1 -Distro NAME`; otherwise the default is used.
-
-Alternatively, use these manual steps:
-
-In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
+**2. Make the phone folder.** Install WSL2 if it is missing: in administrator
+PowerShell, run the following, then restart Windows.
 
 ```powershell
-wsl --install -d Ubuntu
+wsl --install --no-distribution
 ```
 
-In the Ubuntu terminal:
+Open the app and click **Make a phone folder...**. Choose an empty Windows
+destination and click **Start**. The maker creates its own Ubuntu 26.04 WSL2
+environment, `vphone-make`; your own Linux distributions need no setup and are
+not removed. The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
+The maker stops this project's leftover USB helpers across running WSL
+distributions because they share a kernel and network.
 
-```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git
-```
+The default path downloads a prebuilt tools archive for Ubuntu 26.04 x86-64;
+nothing is compiled with a matching APFS module. Modules cover WSL kernels
+6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and 6.6.87.2; otherwise setup builds
+one. The archive contains no Apple software and is built by `setup/prebuilt.sh`
+in the fork. `-Build` compiles instead. Firmware downloads total about 13.5 GB,
+plus Ubuntu and tools. Firmware is restored and patched on your machine.
 
-```bash
-cd vphone-linux
-```
+The log shows progress. **Cancel** stops work; start again with the same
+destination to resume. Select **Remove the build environment afterwards (frees about 60 GB)**,
+or use `-RemoveDistro`, to remove `vphone-make` after a successful
+copy. The Windows phone remains. Without removal, the environment stays for reuse.
 
-```bash
-./setup/setup.sh
-```
+**3. Open the phone.** The maker copies and checks the phone, then selects it
+automatically. Keep `Disk.img` (64 GB logical size), `nvram.bin`, `ecid`,
+`config.plist`, `SEPStorage` and the boot ROMs together. The maker keeps the disk
+sparse, compares small files completely, and checks disk size and 256 sampled
+1 MB places. It does not compare the whole disk.
 
-```bash
-./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot
-```
-
-`setup.sh` installs packages and builds the tools (it asks for your Linux password; do not run
-it with `sudo`). `create-vm.sh` downloads the firmware and builds the phone, leaving its first start
-to Windows with `--no-first-boot`. iPhone17,3 with iOS 27.0.1 is the tested combination; use it
-unless you have a reason not to. If either script fails, its own
-[README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
-
-On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F, NVIDIA,
-WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used). It was stopped
-and resumed several times while problems were found and fixed. Installing packages and
-building tools took about 20 minutes. Final resumed run: setup check 2 min 24 s; restore plus
-firmware install 1 h 43 min 52 s; copy and check 4 min 21 s. One uninterrupted run, the copied
-folder on a second PC, AMD/Intel GPUs and other CPUs remain unverified.
-See the [phone-folder guide](docs/guide/phone-folder.md).
-
-The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
-(about 13.5 GB together) and keeps them in `~/.cache/vphone`; the addresses are here so you can
-see exactly what is downloaded:
-
-- iPhone firmware, iPhone17,3, iOS 27.0.1 (24A446), 12.3 GB:
-  <https://updates.cdn-apple.com/2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw>
-- cloudOS 26.4, 1.2 GB (the graphics driver is taken from it):
-  <https://updates.cdn-apple.com/private-cloud-compute/c0ecdb4b310cf5239ab2b248dd3098eec297dc5aa3bbe6ada27273262b0b8b64>
-
-There is no ready-made phone folder to download: it would contain Apple's iOS, which this
-project may not redistribute.
-
-**3. Copy the phone folder to Windows.** With `--no-first-boot`, creation leaves the phone
-stopped. If you started it manually in WSL2, stop it before copying. Copy to a Windows drive, for example:
-
-```bash
-mkdir -p /mnt/c/vphone
-```
-
-```bash
-cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
-```
-
-The folder holds `Disk.img` (64 GB logical size), `nvram.bin`, `ecid`,
-`config.plist`, `SEPStorage` and the boot ROMs. Keep them together.
-The maker copies the disk sparse, so only the used part takes space. It compares small files
-completely and checks the disk size and 256 sampled 1 MB places; it does not compare the whole disk.
+For manual WSL creation, disk space on separate drives, `-Distro`, `-Tools` and
+other options, see [Make a phone folder](docs/guide/phone-folder.md) and
+[Command line](docs/command-line.md). The [changelog](CHANGELOG.md) holds the
+0.4.0 verification record. Second-PC use, AMD/Intel GPUs, other CPUs and Windows
+10 remain unverified; the four non-current modules were built but not loaded.
 
 **4. Start.** Open "vphone-windows" from the Start menu. The first time, a dialog asks for the
-phone folder: choose the one you copied (`C:\vphone\ios27` in the example), the folder that has
+phone folder: choose the folder that has
 `Disk.img` directly inside. The choice is remembered. The first start on Windows waits for iOS
-data preparation, then skips the setup assistant, sets Auto-lock to Never and unlocks. On the test
-machine this took about 13 minutes on 2026-12-07. Later starts of the tested phone take about a minute.
+data preparation, then skips the setup assistant, sets Auto-lock to Never and unlocks.
+In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07), first start took about 13 minutes.
+Later starts of the tested phone take about a minute.
 
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
 with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot and Shut down;
@@ -237,6 +193,13 @@ disabled services. Both apply from the next start.
 **View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use a
 different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
+
+**Move your phone.** Choose **Phone > Export phone...** and a new ZIP filename;
+the app shuts down before export. On another PC, install the emulator and choose
+**Open an exported phone...** on the first-start page, then an empty folder.
+For `vphone.cmd -VM FOLDER -Export FILE.zip`, stop the phone first.
+Exports contain Apple software and personal data and must not be shared or
+published. Opening on a second PC remains unverified. See [Daily use](docs/guide/daily-use.md).
 
 **Install an app.** Choose **Phone > Install app...**, or drag an `.ipa` onto the
 window. From a terminal in the install folder, run
@@ -366,10 +329,10 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.3.1, done:** pinned forks, a unified Windows build, and matching packaging and launcher paths.
 - **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
   automatic launch watchdog scale. At that release, only button steps 1–4 had been exercised.
-- **0.4, setup that is short.** Prebuilt WSL tools so nobody compiles; a ready WSL environment;
-  an uninterrupted maker run, moving a phone folder to
-  another PC, other-hardware testing and upstream fixes; installer signing; research into making the phone
-  without WSL. Apple's firmware is still downloaded and restored on your own machine.
+- **0.4.0:** separate `vphone-make` WSL environment, prebuilt tools and kernel modules,
+  export/import, and [source-only no-WSL research](docs/research-no-wsl.md).
+  Second-PC and other-hardware testing, signing and upstream offers remain open.
+  Apple's firmware is downloaded and restored on your own machine.
 - **0.5, speed: the single thread.** Profile and optimize the launch path, keep the VM resident
   and compiled shaders between runs. Aim: repeat launches in 2.5 seconds (today 3.3); not
   promised. Measure an osu! song and a RetroArch core in actual play; menus were not the limit.

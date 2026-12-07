@@ -292,3 +292,48 @@ That verifies the release build and installer on the development Windows 11
 machine. It does not verify a fresh installation of the prerequisites, a Windows
 10 build, or the debug build. The first full build time was not measured exactly;
 the time and disk figures above describe that machine rather than guarantees.
+
+## Make the WSL tools archive
+
+In a clean checkout of the pinned vphone-linux fork, on Ubuntu 26.04 x86-64,
+run `setup/setup.sh` to build the Linux tools. This is separate from the
+Windows emulator build. Never include a phone, firmware cache or extracted
+Apple files in the archive.
+
+Build extra modules with `tools/build-apfs-modules.sh RELEASE...`, using exact
+kernel releases including `-microsoft-standard-WSL2`. For example:
+
+```bash
+tools/build-apfs-modules.sh 6.18.54.1-microsoft-standard-WSL2 6.18.33.2-microsoft-standard-WSL2 6.6.114.1-microsoft-standard-WSL2 6.6.87.2-microsoft-standard-WSL2
+```
+
+The helper uses the pinned APFS revision and iOS 27 patch, builds against each
+Microsoft kernel tree, checks vermagic and writes `.build/modules/apfs-RELEASE.ko`.
+Building a module does not verify that it loads. The four non-current modules
+were built but not loaded.
+
+The packer's interface is `setup/prebuilt.sh pack OUTDIR [--module FILE.ko ...]`.
+It includes the current build's module automatically. Repeat `--module` for
+each additional file produced by the helper:
+
+```bash
+setup/prebuilt.sh pack OUTDIR --module .build/modules/apfs-6.18.54.1-microsoft-standard-WSL2.ko --module .build/modules/apfs-6.18.33.2-microsoft-standard-WSL2.ko --module .build/modules/apfs-6.6.114.1-microsoft-standard-WSL2.ko --module .build/modules/apfs-6.6.87.2-microsoft-standard-WSL2.ko
+```
+
+The packer requires clean tracked source and tools including `patchelf`,
+`zstd`, `strip` and `modinfo`. It copies built tools and runtime libraries,
+excludes guest material, and records source revisions in `PREBUILT`.
+Inspect the archive and preserve its source and licence information.
+
+Record the release asset URL as `url`, the complete archive SHA256 as `sha256`,
+and the vphone-linux source commit recorded in `PREBUILT` as `commit` in
+`app/wsl-tools.txt`, before packaging the Windows app. Do not use placeholders
+in a release. Check the hash independently:
+
+```powershell
+Get-FileHash -Algorithm SHA256 ARCHIVE.tar.zst
+```
+
+The maker checks downloaded archives against both SHA256 and commit. A local
+`-Tools` override logs its hash but does not enforce the published hash or
+commit. `-Build` selects compilation instead of the archive.

@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 0.4.0 — 2026-12-07
+
+### Added
+
+- The maker creates its own Ubuntu 26.04 WSL2 environment, named `vphone-make`.
+  No setup of the user's own Linux distributions is needed.
+- Prebuilt tools for Ubuntu 26.04 x86-64, made by `setup/prebuilt.sh` in the
+  vphone-linux fork. The archive contains no Apple software.
+- APFS modules for WSL kernels 6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and
+  6.6.87.2. Setup builds a module when no matching module is available.
+- **Phone > Export phone...**, **Open an exported phone...** and `-Export` for
+  moving a phone to another PC. An exported phone contains Apple software and
+  personal data; it must not be shared or published.
+- [Source-only research on making a phone without WSL](docs/research-no-wsl.md).
+
+### Changed
+
+- The default maker downloads tools instead of compiling them on Ubuntu 26.04
+  x86-64 with a matching module. `-Build` compiles instead; `-Tools` selects a
+  local archive. `-Distro` explicitly selects an existing distribution.
+- Allow 150 GiB free when making the phone and environment on one drive:
+  80 GiB for the environment and 70 GiB for the Windows phone destination.
+- **Remove the build environment afterwards (frees about 60 GB)** or
+  `-RemoveDistro` removes `vphone-make` after a successful copy. The user's own
+  distributions are not removed. See the [guide](docs/guide/phone-folder.md).
+
+### Verified
+
+@@VERIFIED@@
+
+@@TIMES@@
+
+### Not verified
+
+- Moving and opening a phone on a second PC.
+- AMD/Intel GPUs, other CPUs and Windows 10.
+- The four non-current kernel modules were built but not loaded.
+- The installer is not signed.
+
 ## 0.3.3 — 2026-12-07
 
 ### Fixed

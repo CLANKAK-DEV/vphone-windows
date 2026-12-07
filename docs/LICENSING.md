@@ -29,3 +29,16 @@ QEMU, reims-vgpu and metal2vulkan submodule commits rather than local working-tr
 changes. QEMU also links lzfse, built from its pinned upstream revision; its
 licence notices are in the dependency source. MSYS2 DLL notices and
 package metadata are collected by `app/package.ps1`.
+
+## Prebuilt WSL tools archive
+
+The archive contains no Apple software. Its components retain their licences:
+QEMU GPL-3.0, linux-apfs-rw GPL-2.0, usbmuxd GPL, rcodesign MPL-2.0 and the
+Swift runtime Apache-2.0. Other bundled libraries retain their own notices.
+Source is in the pinned forks and commits listed in the archive's `PREBUILT`
+file. Preserve that manifest and the component licence files with the archive;
+the top-level MIT licence does not replace their source obligations.
+
+The archive is made by `setup/prebuilt.sh` in the vphone-linux fork. See
+[Build from source](build.md#make-the-wsl-tools-archive) for packing and recording
+its source commit and SHA256 in `app/wsl-tools.txt`.

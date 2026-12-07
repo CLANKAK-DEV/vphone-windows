@@ -7,13 +7,17 @@ You need the installed emulator and a complete Windows phone folder. If you have
 ## Choose the folder
 
 1. Open **vphone-windows** from the Start menu.
-2. The page titled **vphone-windows: choose your phone folder** explains that the emulator does not include iOS. It offers **Open the step-by-step guide**, a link to the tested Apple firmware, **Make a phone folder...**, **Choose phone folder...** and **Close**.
+2. The page titled **vphone-windows: choose your phone folder** explains that the emulator does not include iOS. It offers **Open the step-by-step guide**, a link to the tested Apple firmware, **Make a phone folder...**, **Choose phone folder...**, **Open an exported phone...** and **Close**.
 3. Click **Choose phone folder...**. Pick the folder containing `Disk.img` directly, rather than its parent. If the disk is `C:\vphone\ios27\Disk.img`, choose `C:\vphone\ios27`.
 4. The app checks for `Disk.img`, `nvram.bin`, `ecid` and `config.plist`. If anything is absent, it says **That folder is not a phone folder: it has no ...** and lists the missing files. Choose the correct folder or complete the copy.
 
 Keep the whole folder together, including `SEPStorage` and the boot ROMs. The four-file check does not replace keeping all the files produced during creation.
 
 The app remembers the choice in `%APPDATA%\vphone-windows\vm-folder.txt`. Use **Choose VM folder** from the Start menu to change it later.
+
+To move your own phone from another PC, choose **Open an exported phone...**,
+then select its ZIP and an empty folder. See [Daily use](daily-use.md#move-a-phone-to-another-pc).
+The archive contains Apple software and personal data; do not share or publish it.
 
 ## Wait for iOS
 
@@ -23,7 +27,7 @@ The window waits for iOS to prepare its data and shows
 It then skips the setup assistant, unlocks, and sets Auto-lock to Never from the next start. The status is
 **First start finished**, or **First start finished; Auto-lock could not be changed** if
 that setting failed. In the latter case, use **Phone > Auto-lock > Never** and restart.
-On the test machine (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
+In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
 an earlier test phone took about 45 minutes. App icons can stay grey squares for the first minutes.
 
 On later starts, the window has a menu bar above the phone picture and a status bar below it.

@@ -20,28 +20,26 @@ These are project requirements and one-machine results, not evidence that every 
 
 | Stage | Allowance or measured size |
 |---|---|
-| Make the phone in WSL2 | At least 100 GiB free in the Linux filesystem |
+| Default maker on one drive | 150 GiB free: 80 GiB for its new WSL environment and 70 GiB for the Windows phone |
+| Existing distribution selected with `-Distro` | At least 100 GiB free in its Linux filesystem, plus 70 GiB at the Windows destination |
 | Copy it to Windows | At least 70 GiB free at the Windows destination |
 | Phone storage | `Disk.img` can be up to 64 GB; keep the rest of the phone folder with it |
 | Firmware downloads | About 13.5 GB: 12.3 GB iPhone firmware and 1.2 GB cloudOS, plus tools and sources |
-| Tools-only setup checkout | Grew to 21 GB in the verified run, including 9 GB of kernel source |
+| Earlier tools-only source setup (2026-12-06, Ubuntu 26.04, kernel 6.18.58.1) | Grew to 21 GB, including 9 GB of kernel source; this is not the prebuilt flow |
 | Optional Windows source build | About 7 GB for sources plus build, excluding tools, packaging output and the phone image |
 
 The repository does not give a separate installed-emulator disk-space requirement. The WSL and Windows allowances above are for different stages; you need room for both when making and copying a phone.
 
-Allow a few hours to make a phone. See [Make a phone folder](phone-folder.md) for the 2026-12-07 timings and conditions.
+Allow a few hours to make a phone. See [Make a phone folder](phone-folder.md) for setup details and the release verification record.
 
 ## WSL2 for phone creation
 
-Use Windows Subsystem for Linux 2 (WSL2) with Ubuntu 25.04 or later; Ubuntu 24.04 is too old for these instructions. The app's phone-folder button uses the default distro. Keep builds in the Linux home directory, rather than `/mnt/c`, because building on a Windows drive from WSL is many times slower.
+The button needs Windows Subsystem for Linux 2 (WSL2) and creates its own
+Ubuntu 26.04 x86-64 environment, `vphone-make`. Your own Linux distributions
+do not need to be prepared. Prebuilt tools avoid compilation with a matching
+APFS module; setup builds a module for other kernels. See
+[Make a phone folder](phone-folder.md) for modules, cleanup and manual options.
 
-On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
-NVIDIA, WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used).
-It was stopped and resumed several times while problems were found and fixed; this was not
-one uninterrupted run. Installing packages and building tools took about 20 minutes.
-The final resumed run took 2 min 24 s for the setup check, 1 h 43 min 52 s for restore and
-firmware install, and 4 min 21 s for copying and checking.
-One uninterrupted run, the copied folder on a second PC, AMD/Intel GPUs and other CPUs
-remain unverified.
-
-WSL2 is used for creation, not normal phone runtime. Continue with [Install](install.md), then [Make a phone folder](phone-folder.md). For a source build, see [Build from source](../build.md).
+The four non-current modules were built but not loaded. The new flow's
+verification record is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
+WSL2 is used for creation; normal phone runtime is native Windows.

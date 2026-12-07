@@ -52,15 +52,6 @@ in the new folder; the firmware in `~/.cache/vphone` is reused if you already do
 
 Update an older clone of the fork with `git pull`, then run `./setup/setup.sh` again.
 
-On 2026-12-07, the maker made a phone from nothing on one machine (i9-14900F,
-NVIDIA, WSL2 kernel 6.18.58.1, newly installed Ubuntu 26.04 that had never been used).
-It was stopped and resumed several times while problems were found and fixed; this was not
-one uninterrupted run. Installing packages and building tools took about 20 minutes.
-The final resumed run took 2 min 24 s for the setup check, 1 h 43 min 52 s for restore and
-firmware install, and 4 min 21 s for copying and checking.
-One uninterrupted run, the copied folder on a second PC, AMD/Intel GPUs and other CPUs
-remain unverified.
-
 ## usbip is missing or does not work
 
 On clean Ubuntu, the old setup search did not follow the linux-tools directory symlink,
@@ -133,3 +124,27 @@ The first minutes after boot are slower because of iOS background activity. The 
 ## An app installs but does not work
 
 Only unencrypted `.ipa` files work. OpenGL ES apps failed in testing; the two SDL2 black screens may share that cause, but this is unconfirmed. RetroArch menu taps did not register. Consult [Compatibility](../compatibility.md) before assuming an installation problem.
+
+## The maker cannot create vphone-make
+
+Update WSL with `wsl --update`; it must support `--name`. If WSL is missing, run
+`wsl --install --no-distribution` in administrator PowerShell and restart.
+You do not need to configure your own Ubuntu distribution. Allow 150 GiB free
+on one drive for the default environment and phone destination.
+
+## Tools archive or APFS module errors
+
+The downloaded archive is checked against `app/wsl-tools.txt` for SHA256 and
+source commit. A checksum mismatch deletes that download; retry the maker.
+`-Tools` selects a local archive and logs its hash, without enforcing the
+published hash or commit. Use only an archive you trust. `-Build` compiles tools
+instead. Setup builds a matching APFS module if the archive has none for the
+running kernel. See [Make a phone folder](phone-folder.md).
+
+## Export or import fails
+
+Stop the phone before command-line `-Export`. Export needs a new ZIP filename;
+import needs an empty folder and space for the uncompressed phone. Use an archive
+made by **Phone > Export phone...**. Import checks ZIP checksums and required
+phone files. Keep the original phone until the moved copy works. Second-PC use
+remains unverified. Never share or publish exported phones.

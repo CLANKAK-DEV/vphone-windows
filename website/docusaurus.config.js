@@ -18,7 +18,7 @@ const config = {
   presets: [['classic', {
     docs: {
       path: '../docs', sidebarPath: './sidebars.js',
-      exclude: ['**/research/**', '**/research-*.md', '**/experiment-log.md'],
+      exclude: ['**/research/**', '**/research-full-ios-emulation.md', '**/research-ipa-compat-layers.md', '**/research-legal-and-drm.md', '**/research-recent-projects.md', '**/research-routes-and-plan.md', '**/research-windows-building-blocks.md', '**/experiment-log.md'],
       // The content directory is outside website/, so construct repository paths directly.
       editUrl: ({docPath}) => repo + '/edit/main/docs/' + docPath,
     },
