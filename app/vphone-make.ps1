@@ -13,7 +13,7 @@ function Invoke-Linux([string]$Command, [switch]$Live) {
     if ($Live) {
         $cleanup = ':'
         if ($Command.Contains('./setup/create-vm.sh --device')) {
-            $cleanup = 'if [ -x "$HOME/vphone-linux/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/ios27/Disk.img" ]; then "$HOME/vphone-linux/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/ios27"; fi'
+            $cleanup = 'for d in "$HOME/vphone-linux-atomsprout" "$HOME/vphone-linux"; do [ -x "$d/tools/dfu-stop.sh" ] && break; done; if [ -x "$d/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/ios27/Disk.img" ]; then "$d/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/ios27"; fi'
         }
         $body = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("set -e`n$Command").Replace("`r", '')))
         $Command = @'
@@ -107,8 +107,10 @@ echo 'Default WSL2 distro is ready.'
     & wsl.exe -u root -- sh -c "sudo -n -u $linuxUser sudo -n true 2>/dev/null || { echo '$linuxUser ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/vphone-windows-make && chmod 440 /etc/sudoers.d/vphone-windows-make; }" | Out-Null
     Write-ProgressLine 'PROGRESS sudo will not ask for a password during this run; that is undone at the end.'
     Invoke-MakeStep 2 'Check space and sudo' @'
+VPL="$HOME/vphone-linux"
+case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
 free=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
-if [ -f "$HOME/vphone-linux/.windows-setup-done" ] && grep -qxs booted "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
+if [ -f "$VPL/.windows-setup-done" ] && grep -qxs booted "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS WSL tools and phone are complete; no build space needed.'
 else
     [ "$free" -ge 104857600 ] || { echo 'WSL needs at least 100 GiB free under your Linux home for sources, firmware and restore files.'; exit 1; }
@@ -116,31 +118,42 @@ fi
 sudo -n true || { echo 'sudo still asks for a password in WSL. Run the three commands of the guide by hand instead.'; exit 1; }
 '@
     $prefix = @'
-export VSETUP_SRC="$HOME/vphone-linux" VSETUP_DEVICES="$HOME/vphone-setup-work/devices" VSETUP_CACHE="$HOME/.cache/vphone"
+VPL="$HOME/vphone-linux"
+case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
+export VSETUP_SRC="$VPL" VSETUP_DEVICES="$HOME/vphone-setup-work/devices" VSETUP_CACHE="$HOME/.cache/vphone"
 export VSETUP_ASSUME_YES=1 SUDO_ASKPASS=/bin/false
 sudo() { command sudo -n "$@"; }
 export -f sudo
 '@
     Invoke-MakeStep 3 'Get vphone-linux' ($prefix + @'
 
-if [ -f "$HOME/vphone-linux/setup/setup.sh" ] && [ -f "$HOME/vphone-linux/setup/create-vm.sh" ]; then
-    echo "PROGRESS Using existing ~/vphone-linux checkout as is: $(git -C "$HOME/vphone-linux" remote get-url origin 2>/dev/null || echo 'origin unknown') ($(git -C "$HOME/vphone-linux" rev-parse --abbrev-ref HEAD 2>/dev/null || echo 'revision unknown'))."
-elif [ -e "$HOME/vphone-linux" ]; then
-    echo 'Incomplete ~/vphone-linux checkout. Preserve or move it before retrying.'; exit 1
+# A checkout of the original vphone-linux in ~/vphone-linux is left alone: this project's fork
+# (it has fixes the phone build needs on WSL) is used from ~/vphone-linux-atomsprout instead.
+if [ -f "$VPL/setup/setup.sh" ] && [ -f "$VPL/setup/create-vm.sh" ]; then
+    before=$(git -C "$VPL" rev-parse HEAD 2>/dev/null || true)
+    if git -C "$VPL" pull --ff-only -q 2>/dev/null; then
+        after=$(git -C "$VPL" rev-parse HEAD)
+        if [ "$before" != "$after" ]; then echo "PROGRESS Updated $VPL to $(git -C "$VPL" rev-parse --short HEAD); tools will be checked again."; rm -f "$VPL/.windows-setup-done"; fi
+    else
+        echo "PROGRESS Could not update $VPL (offline or local changes); using it as it is."
+    fi
+    echo "PROGRESS Using $VPL at $(git -C "$VPL" rev-parse --short HEAD 2>/dev/null || echo 'unknown revision')."
+elif [ -e "$VPL" ]; then
+    echo "Incomplete checkout at $VPL. Move it away and try again."; exit 1
 else
-    echo 'PROGRESS Using atomsprout/vphone-linux branch vphone-windows.'
-    git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git "$HOME/vphone-linux"
+    echo "PROGRESS Getting atomsprout/vphone-linux (branch vphone-windows) into $VPL."
+    git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git "$VPL"
 fi
 '@)
     Invoke-MakeStep 4 'Install packages and build tools' ($prefix + @'
 
-cd "$HOME/vphone-linux"
+cd "$VPL"
 if [ -f .windows-setup-done ]; then echo 'PROGRESS Tools already built; skipping setup.'
 else ./setup/setup.sh -y && touch .windows-setup-done; fi
 '@)
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + @'
 
-cd "$HOME/vphone-linux"
+cd "$VPL"
 if grep -qxs booted "$VSETUP_DEVICES/ios27/.create-state" 2>/dev/null; then
     echo 'PROGRESS Phone already made; skipping creation.'
 else

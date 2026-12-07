@@ -12,6 +12,17 @@
   A first run on clean Ubuntu, `create-vm.sh` from the fork, and the phone-folder
   button beyond steps 1–4 remain unverified.
 
+### Phone-folder creation (in progress for 0.3.2)
+
+- The **Make a phone folder...** script now uses this project's vphone-linux fork even when
+  an original checkout exists in `~/vphone-linux` (the fork then lives in
+  `~/vphone-linux-atomsprout`), and updates the fork before each run. Not yet run end to end.
+- Fork: an incomplete GPU driver folder is detected and extracted again.
+- On 2026-12-06 the fork's `create-vm.sh` ran from `sanity` through `cfw` (restore and
+  firmware install) for a new phone in WSL2. Its last step, the first boot inside WSL, failed:
+  the graphics library stopped on an unsupported multisample texture with WSL's Vulkan.
+  Booting that phone folder on Windows instead has not been tried yet.
+
 ### Documentation and site
 
 - Docusaurus site under `website/`, in English only, with a home-page video.
