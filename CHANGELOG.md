@@ -43,7 +43,11 @@
   assistant was skipped and the home screen appeared about 13 minutes after the start (it took
   about 45 minutes for the 0.3.2 test phone). Most app icons appeared as grey squares for
   the first minutes. Auto-lock Never was stored and applies from the next start.
-- **Background services > Fewer**, chosen in the menu: 5 disabled services became 141.
+- **Background services > Fewer**, chosen in the menu: 5 disabled services became 141, and the
+  phone started normally with them; **All** was chosen afterwards.
+- The 0.3.3 installer was installed and started the new phone: home screen with all icons,
+  Auto-lock Never in effect. QEMU and the graphics libraries are the 0.3.2 builds; their
+  pinned sources did not change.
 
 ### Not verified
 
