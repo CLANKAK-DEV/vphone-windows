@@ -124,13 +124,13 @@ flowchart TD
     X --> O[Open in Windows app]
 ```
 
-The setup script builds the Linux tools needed during creation, including QEMU, firmware tooling and the APFS filesystem module. APFS, the Apple File System, is used by the phone image. Setup also obtains the boot ROMs. The creation script downloads the firmware, restores and patches a disk image, and boots the result once inside WSL2.
+The setup script builds the Linux tools needed during creation, including QEMU, firmware tooling and the APFS filesystem module. APFS, the Apple File System, is used by the phone image. Setup also obtains the boot ROMs. The creation script downloads the firmware, restores and patches a disk image, and leaves its first start to Windows with `--no-first-boot`.
 
 The tested downloads are iPhone17,3 iOS 27.0.1 firmware at 12.3 GB and cloudOS 26.4 at 1.2 GB. The latter supplies the graphics driver. The files come directly from Apple's servers. Making and copying a phone needs at least 100 GiB free in WSL and 70 GiB at the Windows destination, plus a few hours. See [Make a phone folder](https://atomsprout.com/vphone-windows/docs/guide/phone-folder) for the commands and download addresses.
 
 The phone must be stopped in WSL before copying. Keep `Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage` and the boot ROMs together. The Windows launcher checks for the first four files. This validates the selected folder's basic contents; it does not create the image or replace the other files.
 
-On December 6, the fork's fixed setup completed end to end in 21 minutes in WSL2 on Ubuntu 26.04, with packages and Swift already installed. It handled a kernel build directory lacking a Makefile by building against Microsoft's kernel source. The APFS module loaded and both boot ROMs were present. Clean Ubuntu setup, the fork's unchanged `create-vm.sh`, and the app button beyond steps 1–4 remain unverified.
+On December 6, the fork's fixed setup completed end to end in 21 minutes in WSL2 on Ubuntu 26.04, with packages and Swift already installed. It handled a kernel build directory lacking a Makefile by building against Microsoft's kernel source. The APFS module loaded and both boot ROMs were present. On December 7, the maker made a phone from nothing on newly installed Ubuntu 26.04 that had never been used (i9-14900F, NVIDIA, WSL2 kernel 6.18.58.1). It was stopped and resumed several times while problems were found and fixed. One uninterrupted run and opening the copied folder on a second PC remain unverified.
 
 ## Reproducing the Windows side
 

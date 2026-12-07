@@ -1,5 +1,59 @@
 # Changelog
 
+## Unreleased
+
+## 0.3.3 — 2026-12-07
+
+### Fixed
+
+- Fork: setup now finds Ubuntu's usbip through the linux-tools directory symlink.
+  The old search missed it on every clean Ubuntu install, preventing restore for new users.
+  Setup stops with a clear message if there is no working usbip.
+- The maker stops leftover usbip-autoattach.sh and usbmuxd-32k helpers in every running
+  WSL distribution before making the phone and before copying it. All WSL2 distributions
+  share one network and kernel; helpers in another distribution could take the phone's USB
+  device and break the restore.
+- Fork: downloads of Swift, rustup, the SSH ramdisk and the release bundle are retried
+  and resumed. Restore is tried up to three times. A failure
+  reported by the device stops the restore attempt instead of leaving it waiting indefinitely.
+
+### Changed
+
+- The first start is always left to Windows with `create-vm.sh --no-first-boot`.
+  The window waits for iOS data preparation, skips the setup assistant, unlocks, and sets
+  Auto-lock to Never from the next start.
+- The maker copies Disk.img as a sparse file: 64 GB logical size, but only the used part
+  takes space. It compares nvram.bin, ecid and config.plist completely, checks the disk
+  size and compares 256 sampled 1 MB places in the disk image, rather than the whole disk.
+- The maker shows elapsed times for steps. `app\vphone-make.ps1 -Distro NAME` selects a WSL
+  distribution; without it, the default distribution is used.
+- **Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** applies
+  the trimmed service profile, keeping Weather and `com.apple.generativeexperiencesd`.
+  **All** restores disabled services. Both take effect from the next start.
+
+### Verified (one machine, i9-14900F, NVIDIA, WSL2 kernel 6.18.58.1, fresh Ubuntu 26.04)
+
+- On 2026-12-07, the maker made a phone from nothing on newly installed Ubuntu 26.04 that
+  had never been used. It was stopped and resumed several times while the problems above
+  were found and fixed. This was not one uninterrupted run.
+- Installing packages and building tools took about 20 minutes. Final resumed run:
+  setup check 2 min 24 s; restore plus firmware install 1 h 43 min 52 s;
+  copy and check 4 min 21 s.
+- The window finished the new phone's first start by itself: iOS prepared its data, the setup
+  assistant was skipped and the home screen appeared about 13 minutes after the start (it took
+  about 45 minutes for the 0.3.2 test phone). Most app icons appeared as grey squares for
+  the first minutes. Auto-lock Never was stored and applies from the next start.
+- **Background services > Fewer**, chosen in the menu: 5 disabled services became 141, and the
+  phone started normally with them; **All** was chosen afterwards.
+- The 0.3.3 installer was installed and started the new phone: home screen with all icons,
+  Auto-lock Never in effect. QEMU and the graphics libraries are the 0.3.2 builds; their
+  pinned sources did not change.
+
+### Not verified
+
+- One uninterrupted run from start to finish.
+- The copied folder on a second PC; AMD/Intel GPUs and other CPUs.
+
 ## 0.3.2 — 2026-12-06
 
 ### Fixed

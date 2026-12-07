@@ -17,6 +17,8 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Auto-lock > Never | | Disable automatic locking from the next start |
 | Auto-lock > After 2 minutes | | Set the delay from the next start |
 | Auto-lock > After 5 minutes | | Set the delay from the next start |
+| Background services > Fewer (no Siri, Wallet, Find My, App Store...) | | Apply the trimmed service profile from the next start |
+| Background services > All | | Restore disabled services from the next start |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
 | Mute | Ctrl+M | Switch mute |
@@ -79,7 +81,13 @@ Wait through the first few minutes of iOS background work before judging perform
 
 The paired tests found steadier scrolling with performance-core pinning. Non-hybrid CPUs, multiple processor groups and detection failures retain the existing affinity. More host or guest CPUs did not solve the serial launch bottleneck.
 
-Trimming services is optional, not automatic. With Python available, run this from the install folder:
+Trimming services is optional, not automatic. Choose
+**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** to disable
+background services for those features. Weather and `com.apple.generativeexperiencesd`
+remain enabled. **Phone > Background services > All** restores disabled services.
+Restart the phone for either choice to take effect.
+
+With Python available, the command-line option from the install folder is:
 
 ```powershell
 python vphoned.py services trimmed
