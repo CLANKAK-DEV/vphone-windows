@@ -434,10 +434,12 @@ public struct RECT { public int L, T, R, B; }
     } 'Lock / Wake')
     # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
     $autoLock = {
-        param([int]$seconds)
+        param([int]$seconds, [switch]$SaveOnly)
         [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
             value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
-        # iOS keeps the old value until profiled starts again, so restart it.
+        if ($SaveOnly) { return }
+        # iOS keeps the old value until profiled starts again, so restart it. Only on a phone that has
+        # settled: done right after the setup assistant was skipped, the phone stopped answering.
         try { [void](Invoke-Vphoned 'services.kickstart' @{ label = 'com.apple.managedconfiguration.profiled'; kill = $true; force = $true } 20000) }
         catch { throw 'Auto-lock was saved and takes effect from the next start' }
     }
@@ -651,8 +653,10 @@ public struct RECT { public int L, T, R, B; }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                         $st.setup = 0; $st.unlock = 20
-                        # A new phone locks after a minute and then ignores touches; stop that too.
-                        try { & $autoLock 2147483647; $state.Text = 'First start finished' }
+                        # A new phone locks after a minute and then ignores touches; stop that too. The
+                        # setting counts from the next start; until then the window unlocks it again.
+                        $st.keepAwake = $true
+                        try { & $autoLock 2147483647 -SaveOnly; $state.Text = 'First start finished' }
                         catch { $state.Text = 'First start finished; Auto-lock could not be changed' }
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
@@ -663,6 +667,7 @@ public struct RECT { public int L, T, R, B; }
             try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
         }
         $script:ticks++
+        if ($st.keepAwake -and $st.unlock -le 0 -and $script:ticks % 5 -eq 0) { $st.unlock = 1 }
         if ($script:ticks % 200 -eq 0) { & $clock }
     }.GetNewClosure())
     $t.Start()
