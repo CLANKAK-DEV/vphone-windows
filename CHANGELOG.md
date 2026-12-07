@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+### Fixed
+
+- The default of eight guest CPUs no longer outnumbers the performance-core threads of a hybrid
+  CPU that has fewer than eight (for example four performance cores without hyper-threading).
+  When `-Smp` is not given, the launcher now uses the number of performance-core threads if that
+  is lower than eight, and never fewer than two. Issue 3 reports that eight guest CPUs left boot
+  on a black screen for over ten minutes on such a CPU, and that `-Smp 4` booted in about a
+  minute. An explicit `-Smp` is used as given.
+- `-AllCores` now also sets `VPHONE_CPUS=all` for QEMU. Before, it skipped only the launcher's
+  affinity mask, and QEMU's own performance-core placement stayed on.
+
+### Not verified
+
+- Neither change was run on a phone. No machine with four performance-core threads was
+  available, so the cap follows the report in issue 3. The cause given there (guest CPUs
+  outnumbering performance-core threads) is the reporter's reading and was not tested with both
+  pinning layers off. Phones below four guest CPUs were not tried at all.
+
 ## 0.4.1 — 2026-12-07
 
 ### Changed

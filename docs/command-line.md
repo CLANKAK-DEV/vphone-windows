@@ -20,8 +20,8 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-ChooseVM` | Choose and remember a VM folder |
 | `-Gui` | Open the graphical first-start flow |
 | `-Qemu <exe>` | Select a custom or debug QEMU executable |
-| `-AllCores` | Disable default performance-core pinning |
-| `-Smp 6` / `-Smp 4` | Override the default eight guest CPUs for comparisons |
+| `-AllCores` | Disable default performance-core pinning, in the launcher and in QEMU (sets `VPHONE_CPUS=all`) |
+| `-Smp 6` / `-Smp 4` | Set the number of guest CPUs. Without it the default is eight, or the number of performance-core threads on a hybrid CPU that has fewer than eight (never fewer than two) |
 | `-Export <file.zip>` | Export the selected stopped phone to a new ZIP; does not boot it |
 | `-Stop` | Shut the phone down cleanly |
 

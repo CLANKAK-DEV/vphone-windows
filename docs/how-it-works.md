@@ -19,7 +19,7 @@ flowchart TD
 
 The virtual research phone in this diagram is provided by the QEMU fork. This is whole-machine emulation: the guest runs its own iOS system. On x86-64 Windows, the ARM guest cannot execute through hardware virtualization. The CPU translation path is therefore required even though graphics work reaches the host GPU.
 
-The Windows launcher defaults to eight guest CPUs and 8 GB of guest RAM. Guest CPU count is distinct from host affinity, which controls the host threads QEMU can use. The launcher pins QEMU to performance cores on detected hybrid CPUs. `-AllCores` disables that pinning. Non-hybrid CPUs, multiple processor groups and detection failures retain the existing affinity.
+The Windows launcher defaults to eight guest CPUs and 8 GB of guest RAM. On a hybrid CPU whose performance cores have fewer than eight threads, the default is that number of guest CPUs instead (never fewer than two), unless `-Smp` is given. Guest CPU count is distinct from host affinity, which controls the host threads QEMU can use. The launcher pins QEMU to performance cores on detected hybrid CPUs. `-AllCores` disables that pinning, and sets `VPHONE_CPUS=all` so that QEMU's own pinning is off too. Non-hybrid CPUs, multiple processor groups and detection failures retain the existing affinity.
 
 ### Measured CPU consequences
 
