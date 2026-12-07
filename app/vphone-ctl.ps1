@@ -432,12 +432,11 @@ public struct RECT { public int L, T, R, B; }
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
     } 'Lock / Wake')
-    # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
+    # The daemon's own auto-lock call does not take here. Writing the setting and restarting profiled does.
     $autoLock = {
-        param([int]$seconds, [switch]$SaveOnly)
+        param([int]$seconds)
         [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
             value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
-        if ($SaveOnly) { return }
         # iOS keeps the old value until profiled starts again, so restart it. Only on a phone that has
         # settled: done right after the setup assistant was skipped, the phone stopped answering.
         try { [void](Invoke-Vphoned 'services.kickstart' @{ label = 'com.apple.managedconfiguration.profiled'; kill = $true; force = $true } 20000) }
@@ -649,15 +648,14 @@ public struct RECT { public int L, T, R, B; }
             if ($st.setupTick % 10 -eq 1) {
                 try {
                     $su = Invoke-Vphoned 'setup.status' @{} 5000
-                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0 }
+                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0; $st.lockCheck = 20; $st.lockTries = 3 }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                         $st.setup = 0; $st.unlock = 20
-                        # A new phone locks after a minute and then ignores touches; stop that too. The
-                        # setting counts from the next start; until then the window unlocks it again.
-                        $st.keepAwake = $true
-                        try { & $autoLock 2147483647 -SaveOnly; $state.Text = 'First start finished' }
-                        catch { $state.Text = 'First start finished; Auto-lock could not be changed' }
+                        # A new phone locks after a minute and then ignores touches. iOS throws away an
+                        # Auto-lock setting written now, so the next start does that (below); until
+                        # then the window unlocks the phone again.
+                        $st.keepAwake = $true; $state.Text = 'First start finished'
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
             }
@@ -665,6 +663,18 @@ public struct RECT { public int L, T, R, B; }
         if ($st.unlock -gt 0) {
             $st.unlock--
             try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
+        }
+        # A phone on which Auto-lock was never chosen: set it to Never once iOS has settled, and look
+        # again a minute later whether it stayed. A value the user chose is left alone.
+        if ($st.lockCheck -gt 0) {
+            $st.lockCheck--
+            if ($st.lockCheck -eq 0) {
+                try {
+                    $us = (Invoke-Vphoned 'files.plist' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist' } 5000).plist
+                    if ($us.restrictedValue.maxInactivity) { $st.keepAwake = $false }
+                    elseif ($st.lockTries -gt 0) { $st.lockTries--; $st.lockCheck = 20; $st.keepAwake = $true; & $autoLock 2147483647 }
+                } catch {}
+            }
         }
         $script:ticks++
         if ($st.keepAwake -and $st.unlock -le 0 -and $script:ticks % 5 -eq 0) { $st.unlock = 1 }
