@@ -46,9 +46,21 @@ Select **Remove the build environment afterwards (frees about 60 GB)** to remove
 Removal deletes that environment's tools, firmware cache and working phone;
 the Windows phone copy remains. Removal is not performed after a failed run.
 
-@@TIMES@@
+On 2026-12-07, on one machine (i9-14900F, NVIDIA, Windows 11, WSL2 kernel 6.18.58.1), the
+maker made a phone from nothing in one uninterrupted run of about 2 hours 11 minutes, with no
+compiling:
 
-Verification of the 0.4.0 flow belongs in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
+| Step | Time |
+|---|---|
+| Create the `vphone-make` environment | about 1 minute |
+| Unpack the tools, install packages | 47 seconds (about 20 minutes when compiling) |
+| Download the firmware, restore and patch | 2 h 06 min 52 s |
+| Copy to Windows (28 GB) and check | 2 min 53 s |
+
+The first start on Windows then took about 13 minutes. The download time depends on your
+connection. The tools archive was given as a local file in this run. The environment used 45 GB.
+
+What was verified for 0.4.0 is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
 Second-PC use, AMD/Intel GPUs, other CPUs and Windows 10 remain unverified.
 The four non-current APFS modules were built but not loaded.
 

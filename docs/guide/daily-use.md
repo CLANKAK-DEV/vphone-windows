@@ -14,9 +14,9 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Apps... | | List, open or remove installed apps |
 | Home | Ctrl+H | Go Home, or unlock if locked |
 | Lock / Wake | Ctrl+L | Lock the phone or wake a blanked screen |
-| Auto-lock > Never | | Disable automatic locking from the next start |
-| Auto-lock > After 2 minutes | | Set the delay from the next start |
-| Auto-lock > After 5 minutes | | Set the delay from the next start |
+| Auto-lock > Never | | Disable automatic locking |
+| Auto-lock > After 2 minutes | | Set the delay |
+| Auto-lock > After 5 minutes | | Set the delay |
 | Background services > Fewer (no Siri, Wallet, Find My, App Store...) | | Apply the trimmed service profile from the next start |
 | Background services > All | | Restore disabled services from the next start |
 | Volume up | Ctrl+Up | Raise volume |
@@ -27,7 +27,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Export phone... | | Shut down, then export to a new ZIP file |
 | Shut down | | Close through the shutdown confirmation |
 
-Auto-lock writes the phone setting; it takes effect when iOS next starts. The menu has not been clicked by hand in testing. Sound works but is quiet and has not been tuned.
+Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound works but is quiet and has not been tuned.
 
 Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
 

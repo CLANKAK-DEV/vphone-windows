@@ -24,15 +24,26 @@
   local archive. `-Distro` explicitly selects an existing distribution.
 - Allow 150 GiB free when making the phone and environment on one drive:
   80 GiB for the environment and 70 GiB for the Windows phone destination.
+- **Phone > Auto-lock** and the Never setting after the first start now take effect within
+  about 20 seconds instead of from the next start. In 0.3.3 a new phone went dark a minute
+  after its first start finished.
 - **Remove the build environment afterwards (frees about 60 GB)** or
   `-RemoveDistro` removes `vphone-make` after a successful copy. The user's own
   distributions are not removed. See the [guide](docs/guide/phone-folder.md).
 
-### Verified
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11, WSL2 kernel 6.18.58.1)
 
-@@VERIFIED@@
-
-@@TIMES@@
+- The maker made a phone from nothing in its own new `vphone-make` environment, with the
+  prebuilt tools from a local file, in one uninterrupted run of about 2 hours 11 minutes:
+  tools and packages 47 seconds (about 20 minutes when compiling), firmware download,
+  restore and patching 2 h 06 min 52 s, copy and check 2 min 53 s.
+- The installed 0.4.0 started that phone; it finished the first start by itself in about
+  13 minutes.
+- Export of a set-up phone: 7 minutes, a 13 GB file. Import: 3 min 40 s. The imported phone
+  started to the home screen on the same machine. This used the command-line script.
+- **Phone > Auto-lock**: 2 minutes, 5 minutes and Never, chosen in the menu; the phone
+  reported each new value within about 20 seconds.
+@@V2@@
 
 ### Not verified
 
@@ -40,6 +51,7 @@
 - AMD/Intel GPUs, other CPUs and Windows 10.
 - The four non-current kernel modules were built but not loaded.
 - The installer is not signed.
+- The export and import dialogs were not clicked by hand.
 
 ## 0.3.3 — 2026-12-07
 

@@ -68,7 +68,7 @@ speed and games.
 
 | Version | Theme | Done when |
 |---|---|---|
-| 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes; uninterrupted run still open |
+| 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
 | 0.5 | Speed: the single thread | Repeat launches measurably faster than 3.3 s, with the method in benchmarks.md |
 | 0.6 | Games: the reachable ones | One Metal game played through, with numbers; OpenGL ES either working or documented as a hard limit |
@@ -111,7 +111,8 @@ record for 0.4.0; source changes alone do not establish a successful run.
       distributions need no setup. Offer removal after a successful copy.
 - [x] Add **Phone > Export phone...**, **Open an exported phone...** and `-Export`.
 - [x] Write [source-only research on creation without WSL](research-no-wsl.md).
-- [ ] Verify one uninterrupted maker run from start to finish with the new flow.
+- [x] Verify one uninterrupted maker run from start to finish with the new flow: about
+      2 hours 11 minutes on the test machine.
 
 No ready-made phone folder will be offered; see
 [Why there is no ready-made phone](guide/why-no-phone-image.md).
@@ -206,7 +207,7 @@ environment.
 ## Smaller things, between versions
 
 - [ ] Try dropping a file on the phone picture and the Apps dialog by hand.
-- [ ] Click the Auto-lock menu by hand.
+- [x] Click the Auto-lock menu.
 - [ ] Turn Location Services on and set a location on first boot, so Weather works without
       manual steps.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
@@ -246,7 +247,7 @@ environment.
       (kernel 6.18.58.1, Ubuntu 26.04): 21 minutes with system packages and Swift
       already installed. The APFS module built against Microsoft's kernel source
       and loaded; both boot ROMs were present.
-- A first run on clean Ubuntu and `create-vm.sh` from the fork remain unverified.
+- A first run on clean Ubuntu and `create-vm.sh` from the fork were unverified at that release.
   The test phone came from the original vphone-linux; the fork leaves that script unchanged.
   See [Make a phone folder](guide/phone-folder.md) for commands and limits.
 

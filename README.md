@@ -47,7 +47,7 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 - One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
   - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down
     (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Shut down.
-    **Phone > Auto-lock** offers Never / 2 / 5 minutes, from the phone's next start.
+    **Phone > Auto-lock** offers Never / 2 / 5 minutes.
   - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
     dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
   - **Help** menu: Website, Discord, Telegram, Report a problem, Check for updates, About.
@@ -185,8 +185,7 @@ Later starts of the tested phone take about a minute.
 
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
 with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot and Shut down;
-**Phone > Auto-lock** offers Never / 2 / 5 minutes, from the phone's next start;
-the Auto-lock menu has not been clicked by hand.
+**Phone > Auto-lock** offers Never / 2 / 5 minutes and takes effect within about 20 seconds.
 **Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** applies the
 trimmed service profile, keeping Weather and `com.apple.generativeexperiencesd`; **All** restores
 disabled services. Both apply from the next start.

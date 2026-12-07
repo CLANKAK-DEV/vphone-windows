@@ -24,7 +24,7 @@ The archive contains Apple software and personal data; do not share or publish i
 A newly made phone has not started in WSL. Its first start happens on Windows.
 The window waits for iOS to prepare its data and shows
 **First start: iOS is preparing its data (20 minutes or more)**. Let it finish.
-It then skips the setup assistant, unlocks, and sets Auto-lock to Never from the next start. The status is
+It then skips the setup assistant, unlocks, and sets Auto-lock to Never. The status is
 **First start finished**, or **First start finished; Auto-lock could not be changed** if
 that setting failed. In the latter case, use **Phone > Auto-lock > Never** and restart.
 In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
