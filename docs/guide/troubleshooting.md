@@ -56,6 +56,38 @@ If you already have a clone of the fork from before 2026-12-06, run `git pull` i
 both boot ROMs were present. A first run on clean Ubuntu and `create-vm.sh` from the
 fork remain unverified; the test phone was made with the original vphone-linux.
 
+## `create-vm.sh` stops at `prepare` with a GPU driver error
+
+There are two forms.
+
+**"On Linux, the cloudOS GPU driver cannot be extracted with a temporary VM yet. Pass
+--gpu-driver-bundle ..."** Your vphone-linux checkout is too old: its `create-vm.sh` goes from
+`firmware` straight to `prepare`. Current versions have a `gpu-driver` step in between that
+extracts the driver from cloudOS (20-30 minutes, once). Clone this project's fork as shown in
+the section above and run the same `create-vm.sh` command from it; finished steps and
+downloaded firmware are reused.
+
+**"The GPU driver at .../AppleParavirtGPUMetalIOGPUFamily.bundle is incomplete or invalid."**
+The extracted driver folder is missing one of the three files it must hold
+(`AppleParavirtGPUMetalIOGPUFamily`, `Info.plist`, `_CodeSignature/CodeResources`), for example
+after an interrupted extraction. The step was still recorded as done, so re-running did not
+repair it. The fork handles this since 2026-12-06: update and run the same command again.
+
+```bash
+cd ~/vphone-linux-atomsprout && git pull
+```
+
+```bash
+./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
+```
+
+It prints `the GPU driver is missing or incomplete: running the gpu-driver step again`, keeps
+the old folder aside and extracts the driver again. The firmware does not need to be downloaded
+again, whatever the error text says. This repair has been checked for syntax and its file test
+only; it has not been run against a real incomplete driver. If the extraction ends with
+`the driver read from the restored disk is incomplete`, report that output in an
+[issue](https://github.com/atomsprout/vphone-windows/issues).
+
 ## Weather has no live data
 
 Location Services are off in a fresh image. Turn them on, set a location with `python app/vphoned.py location <lat> <lon>` from a source checkout, and answer Weather's permission prompts once. See [Command line](../command-line.md).
