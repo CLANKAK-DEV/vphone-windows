@@ -24,11 +24,14 @@ The archive contains Apple software and personal data; do not share or publish i
 A newly made phone has not started in WSL. Its first start happens on Windows.
 The window waits for iOS to prepare its data and shows
 **First start: iOS is preparing its data (20 minutes or more)**. Let it finish.
-It then skips the setup assistant, unlocks, and sets Auto-lock to Never.
-That setting counts from the next start. Until then the phone locks itself about once a minute and the
-window unlocks it again after some seconds; restart the phone once to end this. The status is
-**First start finished**, or **First start finished; Auto-lock could not be changed** if
-that setting failed. In the latter case, use **Phone > Auto-lock > Never** and restart.
+It then skips the setup assistant and unlocks. The status is **First start finished**.
+
+Like a real iPhone, a new phone locks itself after a minute without input and its screen goes dark.
+The status bar then says **Locked: press Ctrl+H to unlock**. To keep the screen on, choose
+**Phone > Auto-lock > Never** once; it stays after a restart. iOS has the same setting under
+Settings > Display & Brightness > Auto-Lock; go back one page after
+choosing, or the choice is not saved.
+
 In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
 an earlier test phone took about 45 minutes. App icons can stay grey squares for the first minutes.
 

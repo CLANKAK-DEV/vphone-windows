@@ -432,12 +432,11 @@ public struct RECT { public int L, T, R, B; }
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
     } 'Lock / Wake')
-    # The daemon's own auto-lock call does not take here. Writing the setting does, and iOS reads it when it next starts.
+    # The daemon's own auto-lock call does not take here. Writing the setting and restarting profiled does.
     $autoLock = {
-        param([int]$seconds, [switch]$SaveOnly)
+        param([int]$seconds)
         [void](Invoke-Vphoned 'files.plist_set' @{ path = '/var/mobile/Library/UserConfigurationProfiles/UserSettings.plist'; key = 'restrictedValue'
             value = @{ maxInactivity = @{ rangeMinimum = $seconds; value = $seconds } } })
-        if ($SaveOnly) { return }
         # iOS keeps the old value until profiled starts again, so restart it. Only on a phone that has
         # settled: done right after the setup assistant was skipped, the phone stopped answering.
         try { [void](Invoke-Vphoned 'services.kickstart' @{ label = 'com.apple.managedconfiguration.profiled'; kill = $true; force = $true } 20000) }
@@ -653,11 +652,7 @@ public struct RECT { public int L, T, R, B; }
                     elseif ($su.data_migration_done) {
                         [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                         $st.setup = 0; $st.unlock = 20
-                        # A new phone locks after a minute and then ignores touches; stop that too. The
-                        # setting counts from the next start; until then the window unlocks it again.
-                        $st.keepAwake = $true
-                        try { & $autoLock 2147483647 -SaveOnly; $state.Text = 'First start finished' }
-                        catch { $state.Text = 'First start finished; Auto-lock could not be changed' }
+                        $state.Text = 'First start finished'
                     } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
                 } catch {}
             }
@@ -667,7 +662,16 @@ public struct RECT { public int L, T, R, B; }
             try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
         }
         $script:ticks++
-        if ($st.keepAwake -and $st.unlock -le 0 -and $script:ticks % 5 -eq 0) { $st.unlock = 1 }
+        # iOS locks itself after a minute unless Auto-lock says otherwise, and a dark screen ignores
+        # touches. Say how to get it back, so it is not taken for a crash.
+        if ($st.ready -and $st.setup -ne 1 -and $st.unlock -le 0 -and $script:ticks % 2 -eq 0) {
+            $hint = 'Locked: press Ctrl+H to unlock'
+            try {
+                $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 1500).state
+                if ($locked) { if (-not $st.locked) { $st.locked = $true; $state.Text = $hint } }
+                else { $st.locked = $false; if ($state.Text -eq $hint) { $state.Text = 'Ready' } }
+            } catch {}
+        }
         if ($script:ticks % 200 -eq 0) { & $clock }
     }.GetNewClosure())
     $t.Start()
