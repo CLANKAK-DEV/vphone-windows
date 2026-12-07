@@ -337,7 +337,7 @@ touch "$dest/.vphone-copy-done"
         }
     }
     for ($i = 0; $i -lt 24; $i++) {
-        # FreeVirtualMemory is in KB. The phone needs 12 GB.
+        # FreeVirtualMemory is in KB. The phone has 8 GB; the emulator needs more on top.
         if ((Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory -gt 14MB) { break }
         if ($i -eq 0) { Write-ProgressLine 'PROGRESS Waiting for WSL to give back memory (up to 2 minutes).' }
         Start-Sleep -Seconds 5
