@@ -129,6 +129,116 @@ threefold speedup. It remains slow compared with a real phone and slower in the
 first minutes after boot. Idle on the home screen uses about 0.4–0.6 host cores
 with trimmed services, compared with 0.58–0.69 before.
 
+## Opening apps with 0.4.1 and with the profiled build
+
+2026-12-07, i9-14900F, RTX 4080 SUPER, one phone, eight guest CPUs, `tools/ab.py`. Each row is one
+pair of starts: five apps (Settings, Safari, Notes, Calendar, Maps), each ended and opened again
+five or six times, mean seconds from the launch call until the picture appeared.
+
+| Pair | 0.4.1 | Profiled build | Conditions |
+|---|---|---|---|
+| 1 | 5.03 | 3.51 | Phone still busy with its own background work: 3.2 cores used while idle in the 0.4.1 start, 1.5 in the other. Not a fair pair |
+| 2 | 3.63 | 3.48 | 180 s after the start, profiled build first |
+| 3 | 4.06 | 3.57 | 120 s after the start, 0.4.1 first |
+| 4 | 3.74 | 3.93 | 120 s after the start, profiled build first |
+
+Pairs 2 to 4 average 3.81 and 3.66 seconds, but one of the three goes the other way, so a gain is
+not established. The profiled starts also had the pipeline records on (`HOME` set). The first
+opening of an app after a start took 4.4 to 4.7 seconds with 0.4.1 in pairs 2 to 4 and 4.2 to 5.3
+with the profiled build. How busy iOS itself is in the background matters more than the build.
+
+## Where the guest CPUs' time goes while opening an app
+
+2026-12-07, 0.4.1's emulator, same machine, Calendar ended and opened repeatedly for 60 seconds,
+`tools/profile-cpu.py` at 1,487 samples a second over the nine CPU threads. Threads that were
+asleep (55% of the samples) are left out; the rest is 100%.
+
+| Part | Share |
+|---|---|
+| Translated iOS code | 57.6% |
+| Address translation (page walks, TLB) | 11.0% |
+| Locks, sleeping and waking | 6.0% |
+| Finding the next block of translated code | 3.9% |
+| Other helpers | 2.9% |
+| Translating code | 2.6% |
+| Atomic operations | 1.4% |
+| Pointer authentication | 0.3% |
+| Not grouped | 14.1% |
+
+More than half is the translated code itself, which work on QEMU's C code, PGO included, cannot
+make faster.
+
+## Comparing builds and profiling
+
+These Windows developer tools use Python 3's standard library and ctypes and run
+as a normal user. The profiler needs 64-bit Python. The results above were made with them.
+
+`tools/bench.py` accepts `--launches N` and `--parts idle,launch,scroll` (any subset).
+The defaults retain the previous measurements and JSON keys. With more than one
+relaunch, it measures each app's first launch, then cycles through all apps once
+per round. `again` is the first relaunch; `again_all` holds every relaunch and
+`again_summary` holds per-app and overall statistics. Each metric records its
+valid count, failures, mean, median and sample standard deviation; values of -1
+are failures. Relaunch `cpu_s` is QEMU's host CPU seconds from the launch call to
+the last significant screen change, confirmed by the existing quiet interval.
+It excludes that confirmation interval and waiting for a late RPC reply.
+`--cpu` also records CPU seconds with the default single relaunch.
+
+```powershell
+python tools/bench.py --vm PHONE_FOLDER --label repeat --launches 6 --parts launch
+```
+
+`tools/ab.py` boots every arm once per round and reverses their order in alternate
+rounds. It uses the same phone folder throughout, so persistent guest caches and
+app state carry over. Arms accept `name`, `qemu` and `env:VARIABLE=value` fields;
+commas separate fields. `env:NAME=` with nothing after the sign removes a variable. Variables that the launcher overwrites are rejected.
+The tool enables frame statistics, waits for health, unlocks, waits `--settle`
+seconds, runs the benchmark and requests guest shutdown. It refuses an existing
+QEMU and identifies its own child by parent PID, executable path and creation
+time. A shutdown timeout permits termination of that process only and marks the
+run failed. The launcher uses `-NoBar` to avoid a second control client.
+
+```powershell
+python tools/ab.py --vm PHONE_FOLDER --arm name=base,qemu=BASE_EXE --arm name=pgo,qemu=PGO_EXE,env:VPHONE_RAS=0 --boots 3 --settle 240 --launches 6 --out _work/ab/comparison
+```
+
+The output directory contains `results.json` and per-run launcher and benchmark
+logs. `--resume` with the same arguments skips finished runs, including failures;
+settings and executable hashes must match. An unfinished run is attempted again,
+but a still-running QEMU is refused. Failures remain visible in JSON and the
+printed report. Use a new output directory to retry a finished failed run.
+
+The table averages app samples within each boot, then reports the arm mean and
+sample standard deviation between boots. First launch means first appearance;
+scroll FPS uses the benchmark's average. Percent differences use rounds in which
+both arms succeeded. The percentile confidence interval resamples those paired
+boot rounds, preserving all launches inside each boot; it does not treat launches
+as independent experiments. Fewer than two paired boots cannot give an interval.
+Failed runs and missing parts do not contribute values; boot counts are printed.
+
+`tools/profile-cpu.py` samples threads named `CPU n/TCG`. Use `--pattern` to select
+other thread descriptions and `--pid` when needed. `--hz` is the total requested
+rate across threads, not a rate per thread. Sampling briefly suspends one thread,
+reads its x64 instruction pointer and stack, and resumes it before processing.
+Ctrl-C stops collection and still produces the report. Symbol lookup runs after
+sampling, using local LLVM tools found through `--symbols` or PATH, with no symbol
+server downloads. Missing symbols retain module offsets or nearest export names.
+
+```powershell
+python tools/profile-cpu.py --seconds 30 --hz 500 --out _work/profile.json
+```
+
+The report separates translated guest code, an ordered set of host function
+groups, the top functions, waiting leaves and each thread's busy sample share.
+The group regular expressions are in `GROUPS`. Cycle deltas above
+`--cycle-threshold` distinguish busy intervals from waits; this is a heuristic
+affected by suspension overhead; a thread sampled inside a waiting system call always counts as waiting. It is not scheduler tracing or exact CPU accounting.
+The waiting report includes the first executable QEMU address among the top
+stack words as a possible caller for ntdll leaves. This is not stack unwinding.
+`--launch BUNDLE --repeat N` repeatedly terminates and launches an app during
+collection. `--self-test` instead starts a local busy child with a sleeping
+thread, checks sampling and verifies the busy thread resumes. No phone is needed.
+
 ## Installing an app
 
 iSH 1.3.3 (4.6 MB), an open-source app, was uploaded and installed by script,

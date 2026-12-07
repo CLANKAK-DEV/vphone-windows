@@ -17,7 +17,7 @@ param(
     [int]$Port = 4456,
     [string]$Button, [switch]$Unlock, [switch]$Clock, [switch]$Stop,
     [string]$Install, [string]$Launch, [string]$Screenshot, [string]$Rpc, [string]$Params = '{}',
-    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM
+    [switch]$Attend, [switch]$Bar, [int]$QemuPid = 0, [string]$DropFile, [string]$VM, [int]$Qmp = 4455
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
@@ -159,12 +159,32 @@ function Save-VphoneScreenshot([string]$Path) {
     [IO.File]::WriteAllBytes($Path, [Convert]::FromBase64String($r.data))
 }
 
+# Stop or continue the whole virtual phone through QEMU's own control port ('stop' or 'cont').
+function Invoke-Qmp([string]$Command) {
+    $c = New-Object Net.Sockets.TcpClient
+    try {
+        $c.Connect('127.0.0.1', $Qmp)
+        $s = $c.GetStream(); $s.ReadTimeout = 5000
+        $in = New-Object IO.StreamReader($s); $out = New-Object IO.StreamWriter($s); $out.AutoFlush = $true
+        [void]$in.ReadLine()
+        foreach ($x in 'qmp_capabilities', $Command) {
+            $out.WriteLine('{"execute":"' + $x + '"}')
+            do {
+                $line = $in.ReadLine()
+                if ($null -eq $line) { throw 'the emulator closed the connection' }
+                $r = $line | ConvertFrom-Json
+            } until ($r.PSObject.Properties['return'] -or $r.PSObject.Properties['error'])
+            if ($r.PSObject.Properties['error']) { throw $r.error.desc }
+        }
+    } finally { $c.Close() }
+}
+
 function Sync-VphoneClock {
     $now = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() / 1000.0
     Invoke-Vphoned 'time.clock' @{ time = $now }
 }
 
-function Show-VphoneApps($Owner) {
+function Get-VphoneApps {
     $rows = New-Object Collections.ArrayList
     $arguments = @{}; $seen = @{}; $pagingNote = ''
     for ($page = 0; $page -lt 10; $page++) {
@@ -192,8 +212,13 @@ function Show-VphoneApps($Owner) {
         $arguments = @{ cursor = $cursor }
         if ($page -eq 9) { $pagingNote = 'The app list is incomplete: stopped after 10 pages.' }
     }
-    $sorted = @($rows | Sort-Object vphone_system, name, bundle_id)
-    $rows.Clear(); $rows.AddRange($sorted)
+    return @{ apps = @($rows | Sort-Object vphone_system, name, bundle_id); note = $pagingNote }
+}
+
+# $Later runs a script in the background and then a second one here (see Show-VphoneShell).
+function Show-VphoneApps($Owner, $Found, $Later) {
+    $rows = New-Object Collections.ArrayList
+    $rows.AddRange(@($Found.apps)); $pagingNote = $Found.note
     $d = New-Object Windows.Forms.Form
     $d.Text = 'Apps'; $d.Size = New-Object Drawing.Size(520, 440); $d.StartPosition = 'CenterParent'
     $list = New-Object Windows.Forms.ListBox
@@ -221,20 +246,31 @@ function Show-VphoneApps($Owner) {
     }.GetNewClosure())
     $open.Add_Click({
         if (-not $list.SelectedItem) { return }
-        try { [void](Invoke-Vphoned 'screen.unlock' @{} 5000) } catch {}
-        try { $detail.Text = Invoke-Vphoned 'apps.launch' @{ bundle_id = $list.SelectedItem.bundle_id } 5000 | ConvertTo-Json -Depth 20 }
-        catch { $detail.Text = $_.Exception.Message }
+        $detail.Text = 'Opening...'; $box = $detail
+        & $Later {
+            param($id)
+            try { [void](Invoke-Vphoned 'screen.unlock' @{} 8000) } catch {}
+            Invoke-Vphoned 'apps.launch' @{ bundle_id = $id } | ConvertTo-Json -Depth 20
+        } @([string]$list.SelectedItem.bundle_id) {
+            param($r, $failed)
+            if (-not $box.IsDisposed) { $box.Text = if ($failed) { $failed } else { [string]$r } }
+        }.GetNewClosure()
     }.GetNewClosure())
     $remove.Add_Click({
         $app = $list.SelectedItem
         if (-not $app) { return }
         if ([Windows.Forms.MessageBox]::Show($d, "Remove $($app.bundle_id)?", 'Remove app', 'YesNo', 'Question') -ne 'Yes') { return }
-        try {
-            $result = Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $app.bundle_id; force = $true } 5000
-            $rows.Remove($app)
-            $list.Items.Remove($app)
-            $detail.Text = $result | ConvertTo-Json -Depth 20
-        } catch { $detail.Text = $_.Exception.Message }
+        $detail.Text = 'Removing...'; $box = $detail; $all = $rows; $shown = $list
+        & $Later {
+            param($id)
+            Invoke-Vphoned 'apps.uninstall' @{ bundle_id = $id; force = $true } | ConvertTo-Json -Depth 20
+        } @([string]$app.bundle_id) {
+            param($r, $failed)
+            if ($box.IsDisposed) { return }
+            if ($failed) { $box.Text = $failed; return }
+            $all.Remove($app); $shown.Items.Remove($app)
+            $box.Text = [string]$r
+        }.GetNewClosure()
     }.GetNewClosure())
     [void]$buttons.Controls.Add($open); [void]$buttons.Controls.Add($remove)
     [void]$buttons.Controls.Add($showSystem)
@@ -338,14 +374,59 @@ public struct RECT { public int L, T, R, B; }
     $f.MainMenuStrip = $menu
     $state.Text = if ($Wait) { 'iOS is starting (about a minute)' } else { 'Ready' }
 
+    # Anything that waits for iOS runs in the background, never on this window's thread: a phone
+    # that is busy or still starting can take many seconds to answer, and the menu would be dead
+    # meanwhile. $later runs $what there (its own text, so it sees only its arguments and the
+    # functions below), then calls $then here with the result and, if it failed, the reason.
+    $iss = [Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
+    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp') {
+        $iss.Commands.Add((New-Object Management.Automation.Runspaces.SessionStateFunctionEntry($name, (Get-Item "function:$name").Definition)))
+    }
+    foreach ($v in @(@('Port', $Port), @('Qmp', $Qmp), @('ErrorActionPreference', 'Stop'))) {
+        $iss.Variables.Add((New-Object Management.Automation.Runspaces.SessionStateVariableEntry($v[0], $v[1], '')))
+    }
+    $pool = [Management.Automation.Runspaces.RunspaceFactory]::CreateRunspacePool($iss)
+    [void]$pool.SetMaxRunspaces(4); $pool.Open()
+    $jobs = New-Object Collections.ArrayList
+    $work = New-Object Windows.Forms.Timer
+    $work.Interval = 30
+    $work.Add_Tick({
+        foreach ($job in @($jobs)) {
+            if (-not $job.wait.IsCompleted -or -not $jobs.Contains($job)) { continue }
+            $jobs.Remove($job)
+            $r = $null; $failed = $null
+            try { $r = @($job.ps.EndInvoke($job.wait)); if ($r.Count -le 1) { $r = $r | Select-Object -First 1 } }
+            catch {
+                $x = $_.Exception
+                while ($x.InnerException) { $x = $x.InnerException }
+                $failed = $x.Message
+            }
+            $job.ps.Dispose()
+            & $job.then $r $failed
+        }
+        if (-not $jobs.Count) { $work.Stop() }
+    }.GetNewClosure())
+    $later = {
+        param([scriptblock]$what, $with, [scriptblock]$then)
+        $ps = [PowerShell]::Create(); $ps.RunspacePool = $pool
+        [void]$ps.AddScript($what.ToString())
+        foreach ($a in @($with)) { if ($null -ne $a) { [void]$ps.AddArgument($a) } }
+        [void]$jobs.Add(@{ ps = $ps; wait = $ps.BeginInvoke(); then = $then })
+        $work.Start()
+    }.GetNewClosure()
+
     # Run one action against iOS and say what happened in the status bar.
+    $st.paused = $false
     $run = {
-        param($what, $done)
+        param($what, $done, $with)
         if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
-        try {
-            $r = & $what
-            if ($r -is [string]) { $state.Text = $r } elseif ($done) { $state.Text = $done }
-        } catch { $state.Text = "Did not work: $_" }
+        if ($st.paused) { $state.Text = 'Paused: press Ctrl+P to continue'; return }
+        $state.Text = 'Working...'; $label = $state
+        & $later $what $with {
+            param($r, $failed)
+            if ($failed) { $label.Text = "Did not work: $failed" }
+            elseif ($r -is [string]) { $label.Text = $r } elseif ($done) { $label.Text = $done }
+        }.GetNewClosure()
     }.GetNewClosure()
     $st.install = $null
     $installScript = $PSCommandPath; $installPort = $Port
@@ -409,20 +490,36 @@ public struct RECT { public int L, T, R, B; }
     $f.Add_FormClosed({ $dropTimer.Stop(); $dropTimer.Dispose() }.GetNewClosure())
     $phoneItems = @()
     $item = {
-        param($parent, $text, $keys, $action, $done)
+        param($parent, $text, $keys, $action, $done, $with)
         $i = New-Object Windows.Forms.ToolStripMenuItem
-        $i.Text = $text; $i.Tag = @($action, $done)
+        $i.Text = $text; $i.Tag = @($action, $done, $with)
         if ($keys) { $i.ShortcutKeys = $keys }
         # A closure keeps only the variables of the scope it is made in, so bring $run into this one.
         $go = $run
-        $i.Add_Click({ & $go $this.Tag[0] $this.Tag[1] }.GetNewClosure())
+        $i.Add_Click({ & $go $this.Tag[0] $this.Tag[1] $this.Tag[2] }.GetNewClosure())
         [void]$parent.DropDownItems.Add($i)
         return $i
     }.GetNewClosure()
     $K = [Windows.Forms.Keys]
     $mPhone = New-Object Windows.Forms.ToolStripMenuItem; $mPhone.Text = '&Phone'
-    [void](& $item $mPhone '&Install app...' ($K::Control -bor $K::I) { & $chooseInstall }.GetNewClosure() $null)
-    [void](& $item $mPhone '&Apps...' $null { Show-VphoneApps $f }.GetNewClosure() 'Ready')
+    $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = '&Install app...'; $i.ShortcutKeys = $K::Control -bor $K::I
+    $i.Add_Click({ & $chooseInstall }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($i)
+    $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = '&Apps...'
+    $i.Add_Click({
+        if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+        if ($st.paused) { $state.Text = 'Paused: press Ctrl+P to continue'; return }
+        if ($st.apps) { return }
+        $st.apps = $true; $state.Text = 'Reading the app list...'
+        $s = $st; $form = $f; $label = $state; $bg = $later
+        & $later { Get-VphoneApps } $null {
+            param($r, $failed)
+            if ($failed) { $s.apps = $false; $label.Text = "Did not work: $failed"; return }
+            $label.Text = 'Ready'
+            try { Show-VphoneApps $form $r $bg } finally { $s.apps = $false }
+        }.GetNewClosure()
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($i)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     [void](& $item $mPhone '&Home' ($K::Control -bor $K::H) {
         $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' }).state
@@ -443,9 +540,9 @@ public struct RECT { public int L, T, R, B; }
         catch { throw 'Auto-lock was saved and takes effect from the next start' }
     }
     $mAutoLock = New-Object Windows.Forms.ToolStripMenuItem('&Auto-lock')
-    [void](& $item $mAutoLock '&Never' $null { & $autoLock 2147483647 }.GetNewClosure() 'Auto-lock: never')
-    [void](& $item $mAutoLock 'After &2 minutes' $null { & $autoLock 120 }.GetNewClosure() 'Auto-lock: 2 minutes')
-    [void](& $item $mAutoLock 'After &5 minutes' $null { & $autoLock 300 }.GetNewClosure() 'Auto-lock: 5 minutes')
+    [void](& $item $mAutoLock '&Never' $null $autoLock 'Auto-lock: never' @(2147483647))
+    [void](& $item $mAutoLock 'After &2 minutes' $null $autoLock 'Auto-lock: 2 minutes' @(120))
+    [void](& $item $mAutoLock 'After &5 minutes' $null $autoLock 'Auto-lock: 5 minutes' @(300))
     [void]$mPhone.DropDownItems.Add($mAutoLock)
     # vphoned's service profile: "trimmed" turns off about 137 background daemons a virtual phone
     # has no use for. Weather stays, and so does the one daemon whose absence makes iOS 27 spin.
@@ -455,13 +552,13 @@ public struct RECT { public int L, T, R, B; }
         if (@($r.failed | Where-Object { $_ }).Count) { throw "$(@($r.failed).Count) services could not be changed" }
     }
     $mServices = New-Object Windows.Forms.ToolStripMenuItem('&Background services')
-    [void](& $item $mServices '&Fewer (no Siri, Wallet, Find My, App Store...)' $null { & $services 'trimmed' }.GetNewClosure() 'Background services: fewer, from the next start')
-    [void](& $item $mServices '&All' $null { & $services 'none' }.GetNewClosure() 'Background services: all, from the next start')
+    [void](& $item $mServices '&Fewer (no Siri, Wallet, Find My, App Store...)' $null $services 'Background services: fewer, from the next start' @('trimmed'))
+    [void](& $item $mServices '&All' $null $services 'Background services: all, from the next start' @('none'))
     [void]$mPhone.DropDownItems.Add($mServices)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
-    [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) { & $vol 'volume-up' }.GetNewClosure() 'Volume up')
-    [void](& $item $mPhone 'Volume &down' ($K::Control -bor $K::Down) { & $vol 'volume-down' }.GetNewClosure() 'Volume down')
+    [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) $vol 'Volume up' @('volume-up'))
+    [void](& $item $mPhone 'Volume &down' ($K::Control -bor $K::Down) $vol 'Volume down' @('volume-down'))
     [void](& $item $mPhone '&Mute' ($K::Control -bor $K::M) { [void](Invoke-Vphoned 'input.button' @{ name = 'mute' }) } 'Mute switched')
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     [void](& $item $mPhone '&Screenshot' ($K::Control -bor $K::S) {
@@ -478,9 +575,41 @@ public struct RECT { public int L, T, R, B; }
     })
     [void]$mPhone.DropDownItems.Add($shots)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
+    # Pausing stops the virtual phone's processors: it uses no processor time, keeps its memory, and
+    # goes on from the same picture. The clock stood still meanwhile, so it is set again.
+    $pause = New-Object Windows.Forms.ToolStripMenuItem; $pause.Text = '&Pause'; $pause.ShortcutKeys = $K::Control -bor $K::P
+    $pause.Add_Click({
+        if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+        if ($st.closing -or $st.pausing) { return }
+        if ($st.install) { $state.Text = 'Wait until the app is installed before pausing'; return }
+        $st.pausing = $true
+        $to = -not $st.paused; $s = $st; $label = $state; $me = $pause; $bg = $later
+        & $later { param($c) Invoke-Qmp $c } @($(if ($to) { 'stop' } else { 'cont' })) {
+            param($r, $failed)
+            $s.pausing = $false
+            if ($failed) { $label.Text = "Did not work: $failed"; return }
+            $s.paused = $to; $me.Checked = $to
+            if ($to) { $label.Text = 'Paused: press Ctrl+P to continue' }
+            else { $label.Text = 'Ready'; & $bg { [void](Sync-VphoneClock) } $null {} }
+        }.GetNewClosure()
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($pause)
     $quit = New-Object Windows.Forms.ToolStripMenuItem; $quit.Text = 'Shut &down'
     $quit.Add_Click({ $f.Close() }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($quit)
+    # Ask iOS to shut down. A paused phone has to run for that.
+    $shutdown = {
+        $s = $st; $label = $state
+        & $later {
+            param([bool]$paused)
+            if ($paused) { Invoke-Qmp 'cont' }
+            [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
+        } @([bool]$st.paused) {
+            param($r, $failed)
+            if ($failed) { $label.Text = "Shut down did not work: $failed"; $s.closing = $false; $s.export = $null }
+        }.GetNewClosure()
+        $st.paused = $false
+    }.GetNewClosure()
     $exportPhone = New-Object Windows.Forms.ToolStripMenuItem; $exportPhone.Text = 'Export phone...'
     $exportPhone.Enabled = [bool]$VM
     $exportPhone.Add_Click({
@@ -492,8 +621,7 @@ public struct RECT { public int L, T, R, B; }
             if ($save.ShowDialog($f) -ne 'OK') { return }
             if (Test-Path -LiteralPath $save.FileName) { throw 'Choose a new ZIP file; an existing archive will not be overwritten.' }
             $st.export = $save.FileName; $st.closing = $true; $state.Text = 'Shutting down before export...'
-            try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) }
-            catch { $st.export = $null; $st.closing = $false; throw }
+            & $shutdown
         } catch { $state.Text = $_.Exception.Message } finally { $save.Dispose() }
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($exportPhone)
@@ -577,16 +705,66 @@ public struct RECT { public int L, T, R, B; }
         if ($st.ready) {
             if ([Windows.Forms.MessageBox]::Show($f, 'Shut iOS down and close?', 'vphone-windows', 'OKCancel', 'Question') -ne 'OK') { return }
             $st.closing = $true; $state.Text = 'iOS is shutting down'
-            try { [void](Invoke-Vphoned 'system.shutdown' @{ force = $true }) } catch { $state.Text = "Shut down did not work: $_"; $st.closing = $false }
+            & $shutdown
         } else {
             if ([Windows.Forms.MessageBox]::Show($f, 'iOS has not finished starting. Stop it now?', 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
             $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue; $f.Close()
         }
     }.GetNewClosure())
 
-    # Setting the clock runs in its own process, so a slow answer cannot hold up this window.
-    $clockArgs = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Port', "$Port", '-Clock')
-    $clock = { Start-Process powershell -WindowStyle Hidden -ArgumentList $clockArgs }.GetNewClosure()
+    # What the window asks iOS every few seconds. It runs in the background, one round at a time.
+    $ask = {
+        param($p)
+        $a = @{ ready = $p.ready; first = $false; setup = $p.setup; unlock = $p.unlock; locked = $null; text = $null }
+        if (-not $p.ready) {
+            try { $a.ready = (Invoke-VphonedHttp 'GET' '/v1/health' $null 5000 | ConvertFrom-Json).status -eq 'ok' } catch {}
+            if ($a.ready) { $a.first = $true; $a.setup = 1; $a.unlock = 10 }
+            return $a
+        }
+        if ($p.first) {
+            try { [void](Sync-VphoneClock) } catch {}
+            # iOS kills an app that takes too long to draw its first screen. Emulated, heavy apps do, so
+            # give them ten times as long. SpringBoard reads this when it next starts.
+            try {
+                $scale = Invoke-Vphoned 'settings.get' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale' }
+                if (-not $scale.exists) { [void](Invoke-Vphoned 'settings.set' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale'; value = 10; type = 'float' }) }
+            } catch {}
+        }
+        # A new phone folder has never been started (that is left to Windows), so it shows iOS's setup
+        # assistant: wait for iOS to finish preparing its data, then skip the assistant once.
+        if ($p.askSetup) {
+            try {
+                $su = Invoke-Vphoned 'setup.status' @{} 20000
+                if ($su.setup_done -or -not $su.pending) { $a.setup = 0 }
+                elseif ($su.data_migration_done) {
+                    [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
+                    $a.setup = 0; $a.unlock = 20
+                    $a.text = 'First start finished'
+                } else { $a.text = 'First start: iOS is preparing its data (20 minutes or more)' }
+            } catch {}
+        }
+        if ($a.unlock -gt 0) {
+            $a.unlock--
+            try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 20000).locked) { $a.unlock = 0 } } catch {}
+        } elseif ($p.askLocked -and $a.setup -ne 1) {
+            try { $a.locked = [bool](Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 10000).state } catch {}
+        }
+        if ($p.askClock) { try { [void](Sync-VphoneClock) } catch {} }
+        return $a
+    }
+    $answered = {
+        param($a, $failed)
+        $st.asking = $false
+        if ($failed -or -not $a) { return }
+        if ($a.first) { $state.Text = 'Ready'; $st.setupTick = 0 }
+        $st.first = $a.first; $st.ready = $a.ready; $st.setup = $a.setup; $st.unlock = $a.unlock
+        if ($a.text) { $state.Text = $a.text }
+        # iOS locks itself after a minute unless Auto-lock says otherwise, and a dark screen ignores
+        # touches. Say how to get it back, so it is not taken for a crash.
+        $hint = 'Locked: press Ctrl+H to unlock'
+        if ($a.locked) { if (-not $st.locked -and -not $st.paused) { $st.locked = $true; $state.Text = $hint } }
+        elseif ($null -ne $a.locked) { $st.locked = $false; if ($state.Text -eq $hint) { $state.Text = 'Ready' } }
+    }.GetNewClosure()
     $t = New-Object Windows.Forms.Timer
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
@@ -627,52 +805,15 @@ public struct RECT { public int L, T, R, B; }
             }
         }
         if ($st.check -and $st.check.IsCompleted) { & $checkDone }
-        if (-not $st.ready) {
-            # A short timeout: this runs on the window's thread.
-            try { $up = (Invoke-VphonedHttp 'GET' '/v1/health' $null 1200 | ConvertFrom-Json).status -eq 'ok' } catch { $up = $false }
-            if (-not $up) { return }
-            & $clock
-            $st.ready = $true; $st.unlock = 10; $state.Text = 'Ready'
-            # iOS kills an app that takes too long to draw its first screen. Emulated, heavy apps do, so
-            # give them ten times as long. SpringBoard reads this when it next starts.
-            try {
-                $scale = Invoke-Vphoned 'settings.get' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale' }
-                if (-not $scale.exists) { [void](Invoke-Vphoned 'settings.set' @{ domain = 'com.apple.springboard'; key = 'FBLaunchWatchdogScale'; value = 10; type = 'float' }) }
-            } catch {}
-            $st.setup = 1; $st.setupTick = 0
-        }
-        # A new phone folder has never been started (that is left to Windows), so it shows iOS's setup
-        # assistant: wait for iOS to finish preparing its data, then skip the assistant once.
-        if ($st.ready -and $st.setup -eq 1) {
-            $st.setupTick++
-            if ($st.setupTick % 10 -eq 1) {
-                try {
-                    $su = Invoke-Vphoned 'setup.status' @{} 5000
-                    if ($su.setup_done -or -not $su.pending) { $st.setup = 0 }
-                    elseif ($su.data_migration_done) {
-                        [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
-                        $st.setup = 0; $st.unlock = 20
-                        $state.Text = 'First start finished'
-                    } else { $state.Text = 'First start: iOS is preparing its data (20 minutes or more)' }
-                } catch {}
-            }
-        }
-        if ($st.unlock -gt 0) {
-            $st.unlock--
-            try { if (-not (Invoke-Vphoned 'screen.unlock' @{} 5000).locked) { $st.unlock = 0 } } catch {}
-        }
+        if ($st.asking -or $st.paused -or $st.pausing -or $st.closing) { return }
         $script:ticks++
-        # iOS locks itself after a minute unless Auto-lock says otherwise, and a dark screen ignores
-        # touches. Say how to get it back, so it is not taken for a crash.
-        if ($st.ready -and $st.setup -ne 1 -and $st.unlock -le 0 -and $script:ticks % 2 -eq 0) {
-            $hint = 'Locked: press Ctrl+H to unlock'
-            try {
-                $locked = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 1500).state
-                if ($locked) { if (-not $st.locked) { $st.locked = $true; $state.Text = $hint } }
-                else { $st.locked = $false; if ($state.Text -eq $hint) { $state.Text = 'Ready' } }
-            } catch {}
-        }
-        if ($script:ticks % 200 -eq 0) { & $clock }
+        if ($st.ready -and $st.setup -eq 1) { $st.setupTick++ }
+        $st.asking = $true
+        & $later $ask @(@{
+            ready = [bool]$st.ready; first = [bool]$st.first; setup = [int]$st.setup; unlock = [int]$st.unlock
+            askSetup = ($st.ready -and $st.setup -eq 1 -and $st.setupTick % 10 -eq 1)
+            askLocked = ($script:ticks % 2 -eq 0); askClock = ($st.ready -and $script:ticks % 200 -eq 0)
+        }) $answered
     }.GetNewClosure())
     $t.Start()
 
@@ -681,7 +822,7 @@ public struct RECT { public int L, T, R, B; }
     $adopt.Interval = 100
     $adopt.Add_Tick({
         if ($st.phone -ne [IntPtr]::Zero) {
-            if (-not [VPhone.Win]::IsWindow($st.phone)) { $st.phone = [IntPtr]::Zero }
+            if (-not [VPhone.Win]::IsWindow($st.phone)) { $st.phone = [IntPtr]::Zero; $adopt.Interval = 100 }
             return
         }
         $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
@@ -706,6 +847,7 @@ public struct RECT { public int L, T, R, B; }
         # 0x4074: as above, plus "the frame changed" and "show".
         [void][VPhone.Win]::SetWindowPos($h, [IntPtr]::Zero, $r.X, $r.Y, $r.Width, $r.Height, 0x4074)
         & $place
+        $adopt.Interval = 1000
     }.GetNewClosure())
     $adopt.Start()
     # A mistake in a menu action shows in the status bar instead of a crash dialog.

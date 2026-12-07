@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.4.1, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.0, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -46,7 +46,8 @@ iOS 27.0.1 (iPhone17,3 image, 2x display scale).
 - Battery level in the status bar, from an emulated battery that can be changed while running.
 - One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
   - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down
-    (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Shut down.
+    (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Pause (Ctrl+P),
+    Shut down.
     **Phone > Auto-lock** offers Never / 2 / 5 minutes.
   - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
     dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
@@ -334,14 +335,11 @@ The plan, with what is realistic and the open tasks for each version, is in
   export/import, and [source-only no-WSL research](docs/research-no-wsl.md).
   Second-PC and other-hardware testing, signing and upstream offers remain open.
   Apple's firmware is downloaded and restored on your own machine.
-- **0.5, speed: the single thread.** Profile and optimize the launch path, keep the VM resident
-  and compiled shaders between runs. Aim: repeat launches in 2.5 seconds (today 3.3); not
-  promised. Measure an osu! song and a RetroArch core in actual play; menus were not the limit.
-- **0.6, games: make the reachable ones playable.** Metal games are reachable; OpenGL ES games
-  are not until OpenGL ES is solved. First investigate system OpenGL ES on the paravirtual GPU
-  or document a hard limit: injecting ANGLE's Metal backend or building it into apps is not
-  possible for third-party binaries. Then fix RetroArch touch, followed by multi-touch, key
-  mapping, controller, landscape, motion input and sound.
+- **0.5.0, done:** the window no longer freezes while iOS is busy, Pause (Ctrl+P), a published
+  profile of app launches, a profile-guided build of QEMU (no gain established) and prepared pipelines.
+- **0.5.1, the emulator core:** the one or two changes with the largest gain in that profile.
+- **0.5.2, games:** measure frame rates first, then landscape, key mapping, multi-touch and
+  controllers. OpenGL ES games are not scheduled.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

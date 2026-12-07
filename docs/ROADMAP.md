@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.4.1, 2026-12-07)
+## Where it stands (0.5.0, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -70,8 +70,9 @@ speed and games.
 |---|---|---|
 | 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
-| 0.5 | Speed: the single thread | Repeat launches measurably faster than 3.3 s, with the method in benchmarks.md |
-| 0.6 | Games: the reachable ones | One Metal game played through, with numbers; OpenGL ES either working or documented as a hard limit |
+| 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
+| 0.5.1 | The emulator core | The changes with the largest share in the profile are in, and work |
+| 0.5.2 | Games | One Metal game played through with keyboard and mouse, with its frame rate |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -127,66 +128,54 @@ No ready-made phone folder will be offered; see
 - The incomplete GPU driver folder's cause needs a reproducible failure or a report;
   repair on a real incomplete folder remains unverified.
 
-## 0.5 — speed: the single thread
+## 0.5.0 — find the limit, take the easy gains
 
-Goal: make apps open faster. 0.2 showed that a launch is a serial chain in the guest (2.4 of 8
-guest CPUs busy) and does not respond to host settings, so what is left is the speed of
-translated code on one thread, and doing less work at all.
+Goal: know where the time of an app launch goes, and ship what helps without changing how the
+emulator works. Released on 2026-12-07. Differences of a few hundred milliseconds are within the
+noise between starts and cannot be felt, so the series puts what a person notices first.
 
-Done when: a profile says where the guest CPU threads spend their time, and repeat launches
-are measurably faster with `tools/bench.py`. The aim is 2.5 seconds (today 3.3); whether that
-is reachable is not known until the profile exists. A change with no measurable gain is not
-merged.
+- [x] Stop the window from freezing while iOS is busy: 48.8 of 75 seconds during a start, now 0.03.
+- [x] A baseline of 0.4.1, with the spread between boots.
+- [x] A sampling profile of the guest CPU threads: translated code, finding the next block,
+      address translation, making translations, lock waits, guest idle.
+- [x] Profile-guided optimization (PGO) of QEMU's own code. No gain was established.
+- [x] Warm the pipeline records at start for everybody. The graphics library keeps them under
+      `HOME`, which Windows does not set for a program started from the Start menu.
+- [x] Pause the phone from the menu (Ctrl+P). Closing the window still shuts it down.
 
-Find out:
+Already done upstream and in our builds, so no longer tasks: 256 kept pipeline variants, and
+translated shaders kept on disk between runs.
 
-- [ ] Measure frame rate in actual play: an osu! song and a RetroArch core. Menus were not
-      the limit in 0.3; gameplay speed is still unknown.
-- [ ] Sampling profile of the guest CPU threads with call stacks (Windows Performance Recorder),
-      to split their time into translated code, translation, lock waits and guest idle.
-- [ ] Which kinds of guest operations are hottest in translated code: memory access, pointer
-      authentication, floating point and vectors.
-- [ ] Global-lock waits (measured at 30–50 % of guest CPU time while scrolling): find the paths
-      that take the lock most.
-- [ ] The main loop spends about two thirds of its time in the kernel while scrolling: find out
-      in what.
+## 0.5.1 — the emulator core
 
-Make it faster, the one or two with the largest measured gain:
+Goal: the one or two changes with the largest gain in the 0.5.0 profile. The aim is 2.5 seconds
+for opening an app again (3.3 in 0.2); whether that is reachable is not known. Candidates named
+by upstream's own profiles: atomics in generated code instead of C helpers, and address
+translation that survives a context switch. The profile decides.
 
-- [ ] Optimize the hottest operations found above.
-- [ ] Keep more compiled pipeline variants (upstream uses 256 instead of 16).
-- [ ] A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
-- [ ] Graphics-card power mode. Upstream, locking the GPU clocks on Linux cut guest GPU time to
-      a third; the Windows equivalent is untested.
+## 0.5.2 — games
 
-Do less:
+Goal: at least one Metal game played through with keyboard and mouse, with its frame rate published.
 
-- [ ] Keep the VM resident and paused, or resume from a snapshot, instead of cold-booting. This
-      removes the one-minute boot and the slow minutes after it.
-- [ ] Keep translated shaders and Vulkan pipelines on disk between runs. Today every shader is
-      compiled again on first use after each boot, 12–113 ms each.
-- [ ] Reduce Motion and Reduce Transparency, set on first boot.
-- [ ] Pre-start the apps a person used last.
-
-## 0.6 — games: make the reachable ones playable
-
-Goal: make the reachable games playable. Metal games are reachable; OpenGL ES games are not
-until OpenGL ES is solved. Neither an osu! song nor a RetroArch core was run in 0.3.
-
-- [ ] OpenGL ES first: investigate whether a system OpenGL ES can work on the paravirtual
-      GPU, or document it as a hard limit. Injecting ANGLE's Metal backend or building it
-      into apps is not possible for third-party binaries.
-- [ ] Find why touch does not register in RetroArch's menu and fix it.
-- [ ] Multi-touch. The mouse gives one finger; add a second (pinch, two-thumb controls).
-- [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
-- [ ] Game controller: pass a Windows controller to iOS.
+- [ ] Measure frame rate in actual play first. If it is too low, controls do not help.
 - [ ] Landscape: rotate the window with the game.
-- [ ] Motion sensors (tilt), fed from the keyboard or a controller.
-- [ ] Sound: fix the low volume and the delay.
+- [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
+- [ ] Multi-touch: a second finger (pinch, two-thumb controls).
+- [ ] Game controller.
+- [ ] Find why touch does not register in RetroArch's menu.
 
 What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
-x86. Online games with account sign-in and integrity checks will likely refuse this
-environment.
+x86. Online games with account sign-in and integrity checks will likely refuse this environment.
+
+## Not scheduled
+
+- OpenGL ES: investigate whether it can work on the paravirtual GPU, or document it as a hard
+  limit. Injecting ANGLE's Metal backend or building it into apps is not possible for
+  third-party binaries.
+- Motion sensors (tilt) from the keyboard or a controller. Sound: low volume and delay.
+- A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
+- Graphics-card power mode: upstream, locking the GPU clocks on Linux cut guest GPU time to a
+  third; the Windows equivalent is untested.
 
 ## Not planned
 

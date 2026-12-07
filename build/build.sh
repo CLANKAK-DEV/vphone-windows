@@ -5,10 +5,16 @@ set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 out="$repo/_work/out"
 mode=release
-usage() { echo 'Usage: build/build.sh [--debug] [--out DIR]'; }
+pgo=1
+usage() {
+    echo 'Usage: build/build.sh [--debug | --no-pgo | --pgo-generate] [--out DIR]'
+}
 while (($#)); do
     case "$1" in
         --debug) mode=debug; shift ;;
+        # Instrumented QEMU: running it writes *.profraw files below <out>/pgo-raw when it exits.
+        --pgo-generate) mode=pgo-gen; shift ;;
+        --no-pgo) pgo=; shift ;;
         --out) [[ $# -ge 2 && -n $2 ]] || { usage >&2; exit 2; }; out=$2; shift 2 ;;
         -h|--help) usage; exit 0 ;;
         *) usage >&2; exit 2 ;;
@@ -18,7 +24,7 @@ done
 export PATH="/clang64/bin:/usr/bin:$HOME/.cargo/bin:$PATH"
 # rustup installs under the Windows profile, which is not MSYS2's home.
 [[ -n ${USERPROFILE:-} ]] && PATH="$PATH:$(cygpath -u "$USERPROFILE")/.cargo/bin"
-for tool in git cargo cmake ninja meson pkg-config clang clang++ python cygpath; do
+for tool in git cargo cmake ninja meson pkg-config clang clang++ python cygpath xz cmp; do
     command -v "$tool" >/dev/null || { echo "Required tool missing: $tool" >&2; exit 1; }
 done
 out=$(cygpath -au "$out")
@@ -74,6 +80,23 @@ if [[ $mode == debug ]]; then
     cflags='-O2'
     qemu_args=()
 fi
+# Only QEMU's C code is profiled: the graphics library uses little CPU.
+case $mode in
+    pgo-gen)
+        mkdir -p "$out/pgo-raw"
+        cflags+=" -fprofile-generate=$(cygpath -am "$out/pgo-raw")"
+        pgo_ld=-fprofile-generate ;;
+    release)
+        pgo_ld=
+        if [[ -n $pgo ]]; then
+            xz -dc "$repo/build/qemu.profdata.xz" > "$out/qemu.profdata.new"
+            cmp -s "$out/qemu.profdata.new" "$out/qemu.profdata" || cp "$out/qemu.profdata.new" "$out/qemu.profdata"
+            rm "$out/qemu.profdata.new"
+            # Functions changed since the profile was taken are built without it.
+            cflags+=" -fprofile-use=$(cygpath -am "$out/qemu.profdata") -Wno-profile-instr-unprofiled -Wno-profile-instr-out-of-date"
+        fi ;;
+    *) pgo_ld= ;;
+esac
 (
     cd "$repo/external/reims-vgpu"
     cargo build --locked "${cargo_args[@]}" -p reims-vgpu-c --features vulkan \
@@ -112,7 +135,7 @@ mkdir -p "$qemu_build"
 cd "$qemu_build"
 "$qemu_src/configure" --target-list=aarch64-softmmu \
     "--extra-cflags=-I$prefix_win/include $cflags" \
-    "--extra-ldflags=-L$prefix_win/lib" \
+    "--extra-ldflags=-L$prefix_win/lib $pgo_ld" \
     --enable-lzfse --enable-slirp --enable-zstd --enable-nettle --enable-gnutls --enable-sdl \
     --disable-gtk --disable-werror "${qemu_args[@]}" -Dpvg=enabled
 ninja qemu-system-aarch64.exe

@@ -112,7 +112,28 @@ bash build/build.sh
 The default output is `_work/out/qemu-release/qemu-system-aarch64.exe`.
 The script prints its Windows path when it finishes. The default is optimized
 QEMU with `-O3 -DNDEBUG -DG_DISABLE_ASSERT` and QOM cast debugging disabled,
-plus the release graphics library.
+plus the release graphics library. QEMU is also compiled with the profile in
+`build/qemu.profdata.xz` (clang's profile-guided optimization); `--no-pgo` leaves it out.
+
+The profile holds counts per QEMU function and nothing from the phone. It was taken on
+2026-12-07 from one start and about 15 minutes of opening apps. Functions changed since then are
+compiled without it, so it need not be renewed for every change. To take a new one:
+
+```bash
+bash build/build.sh --pgo-generate
+```
+
+Start a phone with the resulting `_work/out/qemu-pgo-gen/qemu-system-aarch64.exe` (it is
+several times slower), open some apps, and shut iOS down. The counts are then in
+`_work/out/pgo-raw`. Merge and store them:
+
+```bash
+llvm-profdata merge -o _work/out/new.profdata _work/out/pgo-raw/*.profraw
+```
+
+```bash
+xz -9 -c _work/out/new.profdata > build/qemu.profdata.xz
+```
 
 For a build with assertions enabled:
 
