@@ -1,10 +1,8 @@
-Read the [documentation site](https://atomsprout.com/vphone-windows/docs/guide/overview) for setup, reference and development guides.
-
 # vphone-windows
 
 **English** | [简体中文](README.zh-CN.md)
 
-**Site:** <https://atomsprout.com/vphone-windows/>
+**[Site](https://atomsprout.com/vphone-windows/)** · **[Documentation](https://atomsprout.com/vphone-windows/docs/guide/overview)** · **[How it works](https://atomsprout.com/vphone-windows/blog/2026/12/06/how-it-works)** · **[FAQ](https://atomsprout.com/vphone-windows/docs/guide/faq)** · **[Demo video](https://www.youtube.com/shorts/Ipp85Rp3m1o)**
 
 Run a full iOS 27 virtual iPhone as a normal windowed app on x86-64 Windows, with the screen
 rendered by the host GPU.
@@ -125,6 +123,9 @@ The battery is set through QEMU's control socket, for example
 There are two parts: the app, which is a normal installer, and a **phone folder** with iOS in
 it, which you make once on your PC. The app does not ask for a firmware file and you never pick
 one by hand: the script that makes the phone folder downloads the right firmware from Apple.
+There is no ready-made phone folder to download, because it would contain Apple's iOS, which
+this project may not redistribute; see
+[Why there is no ready-made phone](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image).
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
 `VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; WSL2.
@@ -234,6 +235,7 @@ dialog are still untested by hand.
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
 | `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's fork](https://github.com/atomsprout/vphone-linux/tree/vphone-windows): it builds against Microsoft's kernel source when that Makefile is absent. Existing upstream checkouts are accepted as is; they are not updated automatically. |
+| `create-vm.sh` stops at `prepare` with a GPU driver error ("cannot be extracted with a temporary VM yet" or "is incomplete or invalid") | The vphone-linux checkout is too old, or the extracted driver folder is missing a file. Use this project's fork and update it; see [Troubleshooting](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
@@ -317,6 +319,7 @@ and installer as described in the [full guide](docs/build.md).
 | `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
 | `docs/research-*.md` | Research notes and the early plan |
 | `docs/` | Guides, reference, roadmap, licensing notes and images; index in [docs/README.md](docs/README.md) |
+| `AGENTS.md` | Working rules for coding agents and contributors |
 | `website/` | English Docusaurus site, home-page video, blog and site images; build guide in [docs/site.md](docs/site.md) |
 
 ## Roadmap

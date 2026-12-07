@@ -1,12 +1,8 @@
-安装和使用说明见[文档](https://atomsprout.com/vphone-windows/docs/guide/overview)（英文）。
-
 # vphone-windows
 
 [English](README.md) | **简体中文**
 
-**网站（仅英文）:** <https://atomsprout.com/vphone-windows/>
-
-网站使用 `website/` 下的 Docusaurus 构建。没有中文站点；唯一的中文文档是本 README。
+**[网站](https://atomsprout.com/vphone-windows/)** · **[文档](https://atomsprout.com/vphone-windows/docs/guide/overview)** · **[工作原理](https://atomsprout.com/vphone-windows/blog/2026/12/06/how-it-works)** · **[常见问题](https://atomsprout.com/vphone-windows/docs/guide/faq)** · **[演示视频](https://www.youtube.com/shorts/Ipp85Rp3m1o)**（网站和文档为英文）
 
 在 x86-64 的 Windows 上,以一个普通窗口应用的形式运行完整的 iOS 27 虚拟 iPhone,画面由本机显卡渲染。
 
@@ -97,6 +93,8 @@ RetroArch 菜单点按没有反应,实际游玩时的速度仍然未知。
 
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
 
+没有现成的手机目录可下载：里面会包含苹果的 iOS，本项目无权分发，原因见[为什么没有现成的手机](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image)（英文）。
+
 **2. 制作手机目录(只做一次,几个小时,大部分时间在等)。** 这一步在 WSL2 里用[本项目的 vphone-linux 分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows) 完成,它把 Apple 的固件恢复到一个磁盘镜像上,并打补丁让它能在模拟器里启动。
 
 打开程序，点击 **Choose phone folder...** 旁的 **Make a phone folder...**。
@@ -161,6 +159,7 @@ cp -r --sparse=always ~/vphone-setup-work/devices/ios27 /mnt/c/vphone/
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
 | `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。已有上游检出仍原样使用，不会自动更新。 |
+| `create-vm.sh` 在 `prepare` 步骤因 GPU 驱动报错（"cannot be extracted with a temporary VM yet" 或 "is incomplete or invalid"） | vphone-linux 的检出太旧，或提取出的驱动文件夹缺文件。改用本项目的分叉并更新到最新，见[排错页](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting)（英文）。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
@@ -242,6 +241,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
 | `docs/research-*.md` | 调研笔记和早期方案(英文) |
 | `docs/` | 指南、参考文档、路线图、许可证说明和图片；索引见 [docs/README.md](docs/README.md) |
+| `AGENTS.md` | 给编码代理和贡献者的工作规则 |
 | `website/` | Docusaurus 英文站点、首页视频、博客和网站图片；构建方法见 [docs/site.md](docs/site.md) |
 
 ## 路线图
