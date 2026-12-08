@@ -2,6 +2,7 @@
 # iPhone screen in a window. Double-click vphone.cmd, or:
 #   powershell -ExecutionPolicy Bypass -File app\vphone.ps1 [-VM <folder>] [-Qmp 4455]
 # Hybrid processors use performance cores by default; -AllCores disables this pinning.
+# -Smp defaults to 8, or to the number of host threads QEMU may use when that is lower.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
@@ -254,34 +255,9 @@ $dropFile = Join-Path $env:TEMP ("vphone-drop-{0}.txt" -f [guid]::NewGuid())
 $env:VPHONE_DROP_FILE = $dropFile
 $env:Path = "$Dlls;$env:Path"
 
-$machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
-           "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
-$a = @(
-    '-M', $machine, '-accel', 'tcg,tb-size=2048',
-    '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
-    '-drive', "file=$VM/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
-    '-drive', "file=$VM/Disk.img,if=pflash,format=raw,file.locking=off",
-    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off",
-    '-drive', "file=$VM/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
-    '-object', "memory-backend-ram,id=ram0,size=$Mem,share=on",
-    '-global', "apple-gfx-mmio.resolution=$res",
-    '-serial', "file:$VM/serial.log", '-monitor', 'none', '-display', 'none',
-    '-qmp', "tcp:127.0.0.1:$Qmp,server=on,wait=off"
-)
-if (Test-Path "$VM/SEPStorage") {
-    $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
-}
-if (Test-Path -LiteralPath $BiosDir) { $a += @('-L', (Resolve-Path -LiteralPath $BiosDir).Path.Replace([char]92, [char]47)) }
-if ($Vsock -gt 0) { $a += @("-device", "virtio-vsock-user-pci,guest-cid=3,host-port=$Vsock") }
-$a += $Extra
-$style = if ($Console) { 'Normal' } else { 'Hidden' }
-# Start-Process joins ArgumentList with spaces. Quote each argument using the
-# Windows CRT rules so VM/firmware paths (and -Extra values) survive that join.
-$quotedArgs = foreach ($arg in $a) {
-    '"' + ([regex]::Replace([regex]::Replace([string]$arg, '(\\*)"', '$1$1\"'), '(\\+)$', '$1$1')) + '"'
-}
-$p = Start-Process -FilePath $Qemu -ArgumentList $quotedArgs -WindowStyle $style -PassThru `
-    -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
+# The performance-core threads of a hybrid CPU as an affinity mask, 0 where pinning does not
+# apply: -AllCores, a non-hybrid CPU, several processor groups, or any detection failure.
+$perfMask = [long]0
 if (-not $AllCores) {
     # Optional optimization: unsupported topology or any failure leaves affinity alone.
     try {
@@ -323,9 +299,56 @@ public static class VPhoneCores {
 }
 '@ -ErrorAction Stop
         }
-        $mask = [VPhoneCores]::Performance()
-        if ($mask) { $p.ProcessorAffinity = [IntPtr]$mask }
+        $perfMask = [VPhoneCores]::Performance()
     } catch { }
+}
+# More guest CPUs than host threads stall the start: iOS spins on locks whose holders are not
+# running (issue 3; with eight guest CPUs held to four host threads the phone was not up after
+# 20 minutes, and answered 19 seconds after the limit was lifted).
+# Without an explicit -Smp the default is the number of threads QEMU may use when that is lower
+# than eight, and never fewer than two. An explicit -Smp is used as given.
+if (-not $PSBoundParameters.ContainsKey('Smp')) {
+    $threads = [Environment]::ProcessorCount
+    if ($perfMask) {
+        $threads = 0
+        for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
+    }
+    if ($threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
+}
+# QEMU pins itself to the performance cores as well (os-win32.c); -AllCores must turn that off too.
+if ($AllCores) { $env:VPHONE_CPUS = 'all' }
+
+$machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
+           "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
+$a = @(
+    '-M', $machine, '-accel', 'tcg,tb-size=2048',
+    '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
+    '-drive', "file=$VM/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
+    '-drive', "file=$VM/Disk.img,if=pflash,format=raw,file.locking=off",
+    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off",
+    '-drive', "file=$VM/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
+    '-object', "memory-backend-ram,id=ram0,size=$Mem,share=on",
+    '-global', "apple-gfx-mmio.resolution=$res",
+    '-serial', "file:$VM/serial.log", '-monitor', 'none', '-display', 'none',
+    '-qmp', "tcp:127.0.0.1:$Qmp,server=on,wait=off"
+)
+if (Test-Path "$VM/SEPStorage") {
+    $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
+}
+if (Test-Path -LiteralPath $BiosDir) { $a += @('-L', (Resolve-Path -LiteralPath $BiosDir).Path.Replace([char]92, [char]47)) }
+if ($Vsock -gt 0) { $a += @("-device", "virtio-vsock-user-pci,guest-cid=3,host-port=$Vsock") }
+$a += $Extra
+$style = if ($Console) { 'Normal' } else { 'Hidden' }
+# Start-Process joins ArgumentList with spaces. Quote each argument using the
+# Windows CRT rules so VM/firmware paths (and -Extra values) survive that join.
+$quotedArgs = foreach ($arg in $a) {
+    '"' + ([regex]::Replace([regex]::Replace([string]$arg, '(\\*)"', '$1$1\"'), '(\\+)$', '$1$1')) + '"'
+}
+$p = Start-Process -FilePath $Qemu -ArgumentList $quotedArgs -WindowStyle $style -PassThru `
+    -RedirectStandardError "$VM/qemu.err.log" -RedirectStandardOutput "$VM/qemu.out.log"
+if ($perfMask) {
+    # Optional optimization: a failure leaves affinity alone.
+    try { $p.ProcessorAffinity = [IntPtr]$perfMask } catch { }
 }
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
