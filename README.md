@@ -12,7 +12,10 @@ rendered by the host GPU.
   <img src="docs/images/window-settings.png" width="260" alt="Settings in the vphone-windows window">
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
   <br>
-  <img src="docs/images/window-duo.png" width="560" alt="An unfolded iPhone Duo in the vphone-windows window">
+  <img src="docs/images/window-duo-folded.png" width="242" alt="A folded iPhone Duo in the vphone-windows window">
+  <img src="docs/images/window-duo.png" width="500" alt="An unfolded iPhone Duo in the vphone-windows window">
+  <br>
+  <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
 > **Status: 0.5.3, early proof of feasibility.** It boots and is usable on one machine. There is

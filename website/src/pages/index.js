@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
@@ -10,6 +10,36 @@ function Shot({name, label}) {
     <img src={useBaseUrl(`/img/window-${name}.png`)} alt={`${label} — ${m.screenshot}`} loading="lazy" />
     <figcaption>{label}</figcaption>
   </figure>;
+}
+
+function Choice({label, options, value, onChange}) {
+  return <div className={styles.choice} role="group" aria-label={label}>
+    {options.map(([id, text]) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>{text}</button>)}
+  </div>;
+}
+
+// Folded and unfolded pictures of the same screen lie on top of each other, so the page does not
+// move when one is chosen.
+function DuoShots() {
+  const [screen, setScreen] = useState('home');
+  const [position, setPosition] = useState('unfolded');
+  const base = useBaseUrl('/img/window-duo');
+  return <div className={styles.duo}>
+    <div className={styles.choices}>
+      <Choice label={m.duoPosition} value={position} onChange={setPosition} options={[['folded', m.folded], ['unfolded', m.unfolded]]} />
+      <Choice label={m.duoScreen} value={screen} onChange={setScreen} options={[['home', m.home], ['settings', m.settings]]} />
+    </div>
+    <div className={styles.stage}>
+      {['home', 'settings'].flatMap(s => ['folded', 'unfolded'].map(p => {
+        const shown = s === screen && p === position;
+        return <img key={s + p} className={shown ? styles.shown : undefined} aria-hidden={!shown} loading="lazy"
+          src={`${base}${s === 'settings' ? '-settings' : ''}${p === 'folded' ? '-folded' : ''}.png`}
+          width={p === 'folded' ? 582 : 847} height={p === 'folded' ? 899 : 634}
+          alt={`${m[s]}, ${m[p].toLowerCase()} — ${m.duoScreenshot}`} />;
+      }))}
+    </div>
+    <p className={styles.duoNote}>{m.duoNote} <Link to="/docs/guide/phone-folder#which-phone">{m.duoLink} →</Link></p>
+  </div>;
 }
 
 function Section({title, sub, children, tint = false}) {
@@ -25,6 +55,7 @@ function Section({title, sub, children, tint = false}) {
 }
 
 export default function Home() {
+  const [phone, setPhone] = useState('duo');
   return <Layout title="vphone-windows" description={m.description}>
     <header className={styles.hero}>
       <div className={`container ${styles.heroInner}`}>
@@ -54,9 +85,15 @@ export default function Home() {
     </header>
 
     <main>
-      <Section title={m.shotsTitle} sub={m.screenshot}>
-        <div className={styles.shots}>
-          {['home', 'settings', 'safari', 'weather'].map(name => <Shot key={name} name={name} label={m[name]} />)}
+      <Section title={m.shotsTitle} sub={phone === 'duo' ? m.duoScreenshot : m.screenshot}>
+        <div className={styles.phones}>
+          <Choice label={m.phone} value={phone} onChange={setPhone} options={[['iphone16', 'iPhone 16'], ['duo', 'iPhone Duo']]} />
+        </div>
+        <div hidden={phone !== 'duo'}><DuoShots /></div>
+        <div hidden={phone !== 'iphone16'}>
+          <div className={styles.shots}>
+            {['home', 'settings', 'safari', 'weather'].map(name => <Shot key={name} name={name} label={m[name]} />)}
+          </div>
         </div>
       </Section>
 

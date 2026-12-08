@@ -11,7 +11,10 @@
   <img src="docs/images/window-settings.png" width="260" alt="vphone-windows 窗口里的设置">
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
   <br>
-  <img src="docs/images/window-duo.png" width="560" alt="vphone-windows 窗口里展开的 iPhone Duo">
+  <img src="docs/images/window-duo-folded.png" width="242" alt="vphone-windows 窗口里折叠的 iPhone Duo">
+  <img src="docs/images/window-duo.png" width="500" alt="vphone-windows 窗口里展开的 iPhone Duo">
+  <br>
+  <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
 > **状态:0.5.3,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。

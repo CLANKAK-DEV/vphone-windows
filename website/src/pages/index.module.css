@@ -36,6 +36,19 @@
 .shot img:hover { transform: translateY(-4px); }
 .shot figcaption { text-align: center; color: var(--ifm-color-emphasis-700); padding-top: .7rem; font-size: .95rem; }
 
+.phones, .choices { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; margin-bottom: 1.5rem; }
+.choice { display: inline-flex; padding: 3px; border-radius: 10px; background: var(--ifm-color-emphasis-200); }
+.choice button { border: 0; border-radius: 8px; padding: .4rem 1rem; font: inherit; font-size: .9rem; color: var(--ifm-color-emphasis-800); background: none; cursor: pointer; }
+.choice button[aria-pressed='true'] { color: var(--ifm-font-color-base); font-weight: 600; background: var(--ifm-background-surface-color); box-shadow: 0 1px 3px #0003; }
+:global([data-theme='dark']) .choice { background: var(--ifm-color-emphasis-100); }
+:global([data-theme='dark']) .choice button[aria-pressed='true'] { background: var(--ifm-color-emphasis-300); }
+.choice button:focus-visible { outline: 2px solid var(--ifm-color-primary); outline-offset: 1px; }
+.phones .choice button { font-size: 1.05rem; padding: .5rem 1.5rem; }
+.stage { display: grid; place-items: start center; height: 634px; }
+.stage img { grid-area: 1 / 1; width: auto; height: auto; max-width: 100%; max-height: 100%; min-height: 0; border-radius: 8px; border: 1px solid var(--ifm-color-emphasis-300); box-shadow: 0 10px 26px #0f1f3a1f; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.stage .shown { opacity: 1; visibility: visible; }
+.duoNote { max-width: 44rem; margin: 1.5rem auto 0; text-align: center; font-size: .95rem; color: var(--ifm-color-emphasis-700); }
+
 .figures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; margin: 0; }
 .figure, .card, .steps li { background: var(--ifm-background-surface-color); border: 1px solid var(--ifm-color-emphasis-200); border-radius: 12px; }
 .figure { padding: 1.75rem 1.5rem; text-align: center; }
@@ -71,6 +84,7 @@
   .videoFrame { border-width: 4px; border-radius: 18px; }
   .buttons :global(.button) { flex: 1 1 auto; }
   .band, .bandTint { padding: 2.75rem 0; }
+  .stage { height: min(115vw, 634px); }
   .columns, .figures { grid-template-columns: 1fr; }
   .card { padding: 1.4rem; }
 }
