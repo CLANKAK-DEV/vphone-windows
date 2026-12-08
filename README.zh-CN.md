@@ -274,3 +274,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 本项目直接建立在 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) 及其 QEMU 分叉、[vphone-cli](https://github.com/Lakr233/vphone-cli)、[reims-vgpu](https://github.com/steelbrain/reims-vgpu)、[metal2vulkan](https://github.com/steelbrain/metal2vulkan) 和 QEMU 之上。
 
 感谢 weishu（[@weishu1024](https://x.com/weishu1024)）在项目前期与我们的大量讨论，以及我们的讨论带来的见解和想法。
+
+感谢 [CLANKAK-DEV](https://github.com/CLANKAK-DEV) 提交的 [PR 4](https://github.com/atomsprout/vphone-windows/pull/4),以及 [reiasu2](https://github.com/reiasu2) 在 [issue 3](https://github.com/atomsprout/vphone-windows/issues/3) 里的详细报告。0.5.1 对可用线程少于 8 个的处理器的修复由此而来。

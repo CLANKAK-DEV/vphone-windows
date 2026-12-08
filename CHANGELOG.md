@@ -54,7 +54,8 @@ try. It does not happen every time.
   Ultra with four performance cores). Without `-Smp`, the default is now the number of threads QEMU
   may use when that is lower than eight, and never fewer than two: performance-core threads on a
   hybrid processor (contributed in
-  [pull request 4](https://github.com/atomsprout/vphone-windows/pull/4)), otherwise all threads.
+  [pull request 4](https://github.com/atomsprout/vphone-windows/pull/4) by CLANKAK-DEV, with thanks),
+  otherwise all threads.
 - `-AllCores` now also turns off QEMU's own placement on performance cores (`VPHONE_CPUS=all`).
 
 Reproduced on the i9-14900F by holding QEMU to four performance cores without their second threads:
