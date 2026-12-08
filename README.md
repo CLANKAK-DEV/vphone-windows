@@ -66,13 +66,21 @@ takes touches and folds; the speed figures below are not from it, and it is slow
   Help > Check for updates does the same on demand. Nothing is sent except that request.
 - Clean shutdown: closing the window asks, then shuts iOS down; so do Phone > Shut down and
   `app\vphone.cmd -Stop` (about 20 seconds).
-- **Speed: slow compared with a real phone.** With `tools/bench.py`, measured from the launch
-  call six minutes after boot, with trimmed services and QEMU pinned to performance cores,
-  an app appears in about 3.5–5 seconds; scrolling in an open app runs at about 70 frames per
-  second. The earlier figures used a different method: from a tap, early after boot, with
-  default services and no pinning. Idle on the home screen uses 0.4–0.6 host cores with trimmed
-  services (0.58–0.69 before). The launch range is approximate: Settings reached
-  5.53 seconds. The phone is slower in the first minutes after boot.
+- **Speed: smooth to scroll, slow to open apps**, and slow compared with a real phone:
+
+| iPhone 16 on the test machine | Measured |
+|---|---|
+| Start until the Home Screen process answers | about 1 min 35 s; the very first start of a new phone took 12 to 14 minutes |
+| An app appears after the launch call | about 3.5–5 s (Settings once 5.53 s) |
+| Scrolling in an open app | about 70 frames/s |
+| osu! tutorial level, played by a script | 54 frames/s in the median second, 25 in the slowest |
+| Idle on the Home Screen | 0.4–0.6 host cores |
+
+App, scrolling and idle figures: six minutes after a start, with trimmed services and QEMU pinned to
+performance cores. The first minutes after a start are slower. The figures come from different 0.x
+versions; the method is in [docs/benchmarks.md](docs/benchmarks.md). The iPhone Duo is slower: its
+Home Screen process answered after 2 min to 2 min 15 s, and it needs about five minutes to settle. Its
+app and frame times have not been measured.
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">

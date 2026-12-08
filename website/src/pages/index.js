@@ -99,7 +99,7 @@ export default function Home() {
 
       <Section title={m.measured} sub={m.measuredSub} tint>
         <dl className={styles.figures}>
-          {['launch', 'scroll', 'idle'].map(key => <div key={key} className={styles.figure}>
+          {['launch', 'scroll', 'game', 'idle'].map(key => <div key={key} className={styles.figure}>
             <dd>{m[`${key}Value`]}</dd>
             <dt>{m[key]}</dt>
           </div>)}

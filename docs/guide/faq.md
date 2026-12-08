@@ -22,6 +22,23 @@ We have tested only NVIDIA. One user [reported](https://github.com/atomsprout/vp
 
 Windows 10 x64 is listed as a target but remains unverified. Testing used Windows 11. See [Requirements](requirements.md).
 
+## How fast is it?
+
+Scrolling is smooth; opening apps is slow. All figures are from one PC (i9-14900F, RTX 4080 SUPER).
+
+| iPhone 16 on the test machine | Measured |
+|---|---|
+| Start until the Home Screen process answers | about 1 min 35 s; the very first start of a new phone took 12 to 14 minutes |
+| An app appears after the launch call | about 3.5–5 s (Settings once 5.53 s) |
+| Scrolling in an open app | about 70 frames/s |
+| osu! tutorial level, played by a script | 54 frames/s in the median second, 25 in the slowest |
+| Idle on the Home Screen | 0.4–0.6 host cores |
+
+App, scrolling and idle figures: six minutes after a start, with trimmed services and QEMU pinned to
+performance cores. The first minutes after a start are slower. The figures come from different 0.x
+versions; the method is in [Benchmarks](../benchmarks.md) and, for osu!, in [Compatibility](../compatibility.md#osu-in-play).
+The [iPhone Duo](phone-folder.md#which-phone) is slower, and its app and frame times have not been measured.
+
 ## Why is it slow?
 
 The x86-64 host translates ARM64 instructions. Launches are a serial chain of guest work, limited by one translated CPU. Graphics threads used under 5% of total host CPU in the profile. The first minutes after boot are also slower. See [How it works](../how-it-works.md) and [Benchmarks](../benchmarks.md).
