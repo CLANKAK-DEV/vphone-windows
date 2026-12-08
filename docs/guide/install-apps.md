@@ -46,6 +46,6 @@ If the daemon cannot return a full list, the title includes **(incomplete list)*
 
 The launch watchdog is iOS's timer for killing an app that takes too long to show its first screen. Emulated apps can exceed it. From 0.3.0, the window sets SpringBoard's `FBLaunchWatchdogScale` to 10 when the setting is absent; it takes effect from the phone's next start. SpringBoard is iOS's home-screen process. With the change, osu! and RetroArch started instead of being killed during launch.
 
-Tested Metal apps drew correctly as far as tested. OpenGL ES apps failed. The two SDL2 black screens likely share that cause, but this is unconfirmed. RetroArch's menu drew but taps did not register. No game was played through, and gameplay speed remains unknown.
+Tested Metal apps drew correctly as far as tested. OpenGL ES apps failed. The two SDL2 black screens likely share that cause, but this is unconfirmed. RetroArch's menu works; no core was run. osu!'s tutorial level was finished at about 54 frames/s; see [Compatibility](../compatibility.md#osu-in-play).
 
 Read [Compatibility](../compatibility.md) for versions and results, [Command line](../command-line.md) for scripted controls, and [Troubleshooting](troubleshooting.md#an-app-installs-but-does-not-work) for known app failures.

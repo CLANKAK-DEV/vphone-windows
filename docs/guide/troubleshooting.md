@@ -124,7 +124,7 @@ The first minutes after boot are slower because of iOS background activity. The 
 
 ## An app installs but does not work
 
-Only unencrypted `.ipa` files work. OpenGL ES apps failed in testing; the two SDL2 black screens may share that cause, but this is unconfirmed. RetroArch menu taps did not register. Consult [Compatibility](../compatibility.md) before assuming an installation problem.
+Only unencrypted `.ipa` files work. OpenGL ES apps failed in testing; the two SDL2 black screens may share that cause, but this is unconfirmed. Consult [Compatibility](../compatibility.md) before assuming an installation problem.
 
 ## The maker cannot create vphone-make
 

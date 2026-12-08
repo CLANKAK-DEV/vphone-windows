@@ -6,14 +6,10 @@ Game controls map physical keyboard keys and one SDL-recognised controller to
 held touches on the phone picture. They are intended for games with on-screen
 buttons, sticks or camera areas. The app ships examples, not game-specific presets.
 
-**Not verified on a phone:** the game-input implementation, rotation, pinch,
-profile menus and coordinate display have not been exercised with a live phone.
-No hardware controller has been tested here. The local client check does not
-establish that a game accepts these touches or that performance is usable.
-
-Local checks on 2026-12-07 used Windows PowerShell 5.1: script parsing, a dummy
-loopback TCP server and hidden-form checks of menu closures and picture sizing.
-These checks did not run the emulator or a phone.
+**What was tried** (2026-12-07, one machine): rotation both ways with clicks in landscape, pinch zoom
+and a WASD stick in Maps, a key bound to a button in osu!, Reload, Edit and the coordinate display.
+**Not verified:** a real controller, a touch screen on the PC, and any game other than
+[osu!](../compatibility.md#osu-in-play).
 
 ## Select and edit a profile
 

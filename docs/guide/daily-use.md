@@ -2,7 +2,7 @@
 title: Daily use
 ---
 
-Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and hold the mouse button for a long press. Type with the keyboard. The mouse supplies one finger. Ctrl+drag pinch and keyboard/controller touch mappings are implemented but unverified on a phone; see [Game controls](game-controls.md).
+Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and hold the mouse button for a long press. Type with the keyboard. The mouse supplies one finger. Hold Ctrl and drag to pinch. Keys and a controller can be bound to places on the screen; see [Game controls](game-controls.md).
 
 ![Settings in the Windows window](/img/window-settings.png)
 
@@ -49,7 +49,7 @@ Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vph
 | Rotate left | Ctrl+Left |
 | Rotate right | Ctrl+Right |
 
-Rotation turns the picture only; iOS is not told to turn. Rotation and landscape sizing remain unverified on a phone.
+Rotation turns the picture only; iOS is not told to turn. Use it for games that draw in landscape.
 
 The shell limits the size to the screen's working area. You can also drag the window edges; the picture scales with it. The window initially leaves part of the screen free. The status bar shows zoom along with startup state, action results and install progress.
 

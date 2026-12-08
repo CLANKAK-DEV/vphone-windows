@@ -4,18 +4,18 @@ title: Compatibility
 
 
 What was actually tried, on one machine (i9-14900F, RTX 4080 SUPER, iOS 27.0.1, 8 guest CPUs,
-version 0.3.0). Every app here is an open-source project's own unencrypted `.ipa`. Each was
+version 0.3.0, with later results marked). Every app here is an open-source project's own unencrypted `.ipa`. Each was
 installed and opened with [`tools/try-app.py`](https://github.com/atomsprout/vphone-windows/blob/main/tools/try-app.py); crashes were read with
 [`tools/crash-summary.py`](https://github.com/atomsprout/vphone-windows/blob/main/tools/crash-summary.py).
 
-"Draws" means the app put its own picture on the screen. None of these was played through:
+"Draws" means the app put its own picture on the screen. Only osu! was played:
 most need game files that are not part of the app, and the aim was to find what stops an app
 first.
 
 | App | Version | Graphics it uses | Installs | Starts | Draws | What happens |
 |---|---|---|---|---|---|---|
-| [osu!](https://github.com/ppy/osu) | 2026.1204.0 | Metal | yes | yes | yes | Setup screens and main menu at 56–58 frames/s; touch works. Uses 2.2 guest CPUs and 365 MB. Playing a song was not tried. |
-| [RetroArch](https://github.com/libretro/RetroArch) | 1.21.0 | Vulkan through MoltenVK, so Metal | yes | yes | yes | Menu at 40–100 frames/s. No core was run: taps on the menu did not register. |
+| [osu!](https://github.com/ppy/osu) | 2026.1204.0 | Metal | yes | yes | yes | Setup screens and main menu at 56–58 frames/s; touch works. Uses 2.2 guest CPUs and 365 MB. In 0.5.2 the 2:05 tutorial level was finished in landscape; see [below](#osu-in-play). |
+| [RetroArch](https://github.com/libretro/RetroArch) | 1.21.0 | Vulkan through MoltenVK, so Metal | yes | yes | yes | Menu at 40–100 frames/s. In 0.3.0 taps on the menu did not register; in 0.5.2 they do. No core was run. |
 | [Dolphin](https://github.com/OatmealDome/dolphin-ios) | 5.0.0b6 | UIKit for menus | yes | yes | yes | First-run screens appear. No game was run (it needs game files, and it needs JIT). |
 | [Mini vMac](https://github.com/zydeco/minivmac4ios) | 2.6 | UIKit | yes | yes | yes | Asks for a Mac ROM file, as expected. |
 | [iSH](https://github.com/ish-app/ish) | 1.3.3 | UIKit | yes | yes | yes | The Linux shell works. Not a game; kept as the baseline. |
@@ -38,13 +38,33 @@ first.
    5.2 s. Setting `FBLaunchWatchdogScale` to 10 for SpringBoard gives them ten times as long,
    and both then start. From 0.3.0 the window sets this by itself; it applies from the phone's
    next start.
-3. **Speed** was not what stopped anything here. Menus ran at 40–100 frames/s. What a game
-   does in play is still unknown.
+3. **Speed** was not what stopped anything here. Menus ran at 40–100 frames/s, and osu! at about
+   54 in play. What a heavier game does is still unknown.
 4. **Not found here:** a missing Metal feature. Both Metal apps drew correctly as far as they
    were taken. That says little yet; two apps is a small sample.
 
 Installing was never the problem: all ten installed, in 2 to 46 seconds (46 for RetroArch's
 450 MB).
+
+## osu! in play
+
+2026-12-07, version 0.5.2 before packaging, osu! 2026.1204.0, picture rotated to landscape, window
+1550 by 715 pixels, guest at 860 by 1864. The level is osu!'s own tutorial, "new beginnings", 2:05.
+
+| | Frames/s |
+|---|---|
+| Played: median second | 54 |
+| Played: average of 112 seconds | 49.7 |
+| Played: slowest second | 25 |
+| Same level, nobody touching | about 60 |
+
+The level was finished with 97.65% accuracy, grade A, longest combo 72. It was not played by a person:
+a script read the level's note file and moved and clicked the real Windows mouse, so the touches took
+the same way as a player's (circles as clicks, sliders as drags, the spinner as circles). The level
+accepts a wide range of timing, so this says little about fast levels. Sound and delay as a player
+feels them were not judged. One run each.
+
+Key mapping was tried in the same game: a key bound to the retry button started the level again.
 
 ## Try one yourself
 

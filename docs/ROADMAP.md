@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.1, 2026-12-07)
+## Where it stands (0.5.2, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -43,7 +43,7 @@ The launch range is approximate: Settings reached 5.53 seconds. Measurements and
 |---|---|---|
 | Speed | Clearly better is within reach; ten times faster on x86 is not | An app launch is a serial chain that runs at the single-thread speed of instruction translation |
 | Install apps | Mostly there already; the work is the interface | Only app files that are not encrypted |
-| Games | Metal games are reachable; OpenGL ES games are not until OpenGL ES works | OpenGL ES fails on the paravirtual GPU; RetroArch menu taps do not register; gameplay speed is unknown. App Store files are encrypted |
+| Games | Metal games are reachable; OpenGL ES games are not until OpenGL ES works | OpenGL ES fails on the paravirtual GPU. osu! ran at about 54 frames/s in play; heavier games are unknown. App Store files are encrypted |
 
 What is known about speed, from this machine and from vphone-linux's own measurements:
 
@@ -72,7 +72,7 @@ speed and games.
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
 | 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
 | 0.5.1 | The emulator core | Released: the phone starts on processors with fewer than eight usable threads; the 2.5-second aim was not reached |
-| 0.5.2 | Games | One Metal game played through with keyboard and mouse, with its frame rate |
+| 0.5.2 | Games | Released: one level of osu! finished by script with the mouse, frame rate published; controllers not tested with hardware |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -162,13 +162,14 @@ for opening an app again (3.3 in 0.2). Released on 2026-12-07; the aim was not r
 ## 0.5.2 — games
 
 Goal: at least one Metal game played through with keyboard and mouse, with its frame rate published.
+Released on 2026-12-07 with one level of osu!; nobody has yet played it by hand for long.
 
-- [ ] Measure frame rate in actual play first. If it is too low, controls do not help.
-- [ ] Landscape: rotate the window with the game.
-- [ ] Keyboard-to-touch mapping: bind keys to places on the screen.
-- [ ] Multi-touch: a second finger (pinch, two-thumb controls).
-- [ ] Game controller.
-- [ ] Find why touch does not register in RetroArch's menu.
+- [x] Measure frame rate in actual play first. If it is too low, controls do not help.
+- [x] Landscape: rotate the window from the menu. It does not follow the game by itself.
+- [x] Keyboard-to-touch mapping: bind keys to places on the screen.
+- [x] Multi-touch: a second finger (pinch, two-thumb controls).
+- [ ] Game controller: the code is in, but no controller was available to test it.
+- [x] Touch in RetroArch's menu: it registers in 0.5.2. Why it did not in 0.3.0 is not known.
 
 What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
 x86. Online games with account sign-in and integrity checks will likely refuse this environment.
