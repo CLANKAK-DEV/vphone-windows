@@ -209,6 +209,8 @@ Version 0.6.0 waits until several other people's PCs have made a phone from noth
 
 ## Not scheduled
 
+- Other devices: iPhone Duo first, then iPad and Apple TV. See the
+  [feasibility note](research-devices.md). Where it goes in the order above is being decided.
 - Motion sensors (tilt) from the keyboard or a controller.
 - A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
 - Graphics-card power mode: upstream, locking the GPU clocks on Linux cut guest GPU time to a
