@@ -65,11 +65,13 @@ The graphics profile does not show graphics as the launch bottleneck. Shader com
 
 The PowerShell shell places a menu bar above the phone picture and a status bar below it. The graphics library supplies the SDL3 picture window. The shell arranges that window inside the visible phone area; shell and emulator remain separate processes communicating through command-line arguments and sockets.
 
-QEMU provides USB touch and keyboard input. A mouse supplies taps, swipes and long presses as one finger. Multi-touch, controller input and landscape handling remain roadmap work. The shell adds menus, screenshots, install progress, zoom and update checks; see [Daily use](guide/daily-use.md) for exact labels and shortcuts.
+QEMU provides USB touch and keyboard input. A mouse supplies taps, swipes and long presses as one finger. The input implementation adds Ctrl+drag pinch, three mapped fingers alongside the mouse, physical touch and one SDL-recognised controller. Picture rotation transforms input coordinates but does not change iOS orientation. Pinch, key mapping and rotation were tried on a phone; controller hardware and a PC touch screen were not. See [Game controls](guide/game-controls.md). The shell adds menus, screenshots, install progress, zoom and update checks; see [Daily use](guide/daily-use.md) for exact labels and shortcuts.
 
 The launcher waits for iOS's control service, sets the clock and unlocks. Boot to the lock screen took about a minute. Closing the shell asks before requesting iOS shutdown, which took about 20 seconds. If the helper is forcibly closed, iOS may keep running without its picture. Use `vphone.cmd -Stop` for clean shutdown.
 
 An emulated Apple virtual-platform power source supplies battery state. QEMU's control socket can change the charge and connection state. A virtio sound device supplies audio; sound was heard but is quiet and untuned. Camera opens but has no frame source. These are separate device paths, so a working display does not establish camera or audio completeness.
+
+The launcher selects a free loopback TCP port and passes it to the graphics window and shell. A persistent background client sends profile and rotation requests; the shell drains replies on a timer. Profile discovery and editing run in background runspaces. The shell resizes from the window's rotated picture dimensions. Socket I/O never runs on the shell's UI thread. This local control path is separate from vphoned and has no authentication beyond its loopback restriction.
 
 ## Control channel
 
@@ -95,7 +97,7 @@ This screenshot operation asks the guest daemon for the image; it is distinct fr
 
 The launch watchdog is iOS's timer for killing apps that take too long to show their first screen. The shell sets SpringBoard's `FBLaunchWatchdogScale` to 10 when absent, effective at the next start. osu! and RetroArch then started in the compatibility tests. This changes the permitted wait, not the speed of translated instructions. App Store FairPlay protection remains unsupported.
 
-See [Install apps](guide/install-apps.md) and [Command line](command-line.md) for user operations. App installation succeeded for all ten tested packages, but no game was played through.
+See [Install apps](guide/install-apps.md) and [Command line](command-line.md) for user operations. App installation succeeded for all ten tested packages, and one game, osu!, was [played through one level](compatibility.md#osu-in-play).
 
 ## Phone-folder creation
 

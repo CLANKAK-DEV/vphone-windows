@@ -13,7 +13,7 @@ rendered by the host GPU.
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
 </p>
 
-> **Status: 0.5.1, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.2, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -83,8 +83,9 @@ See [app and game compatibility](docs/compatibility.md) for the ten apps tried o
 machine. All installed. The Metal apps work as far as tested, including RetroArch through
 MoltenVK; OpenGL ES apps do not. The two SDL2 black screens likely have the same cause, but
 that is unconfirmed. From 0.3.0 the window automatically sets the launch watchdog scale to 10,
-from the phone's next start; osu! and RetroArch then start. No game was played through:
-RetroArch menu taps did not register, and actual gameplay speed is still unknown.
+from the phone's next start; osu! and RetroArch then start. One level of osu! was
+finished at about 54 frames/s, by a script moving the mouse. Keys and a controller can be bound to
+places on the screen ([game controls](docs/guide/game-controls.md)); no controller was tested.
 
 ## Known limits
 
@@ -339,8 +340,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   profile of app launches, a profile-guided build of QEMU (no gain established) and prepared pipelines.
 - **0.5.1, done:** the phone starts on processors with fewer than eight usable threads, and SHA-256 uses
   the host's SHA instructions. Opening an app is not noticeably faster.
-- **0.5.2, games:** measure frame rates first, then landscape, key mapping, multi-touch and
-  controllers. OpenGL ES games are not scheduled.
+- **0.5.2, done:** frame rate of osu! in play, landscape, key mapping and multi-touch. Controller
+  support is in but was not tested with hardware. OpenGL ES games are not scheduled.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

@@ -2,6 +2,48 @@
 
 ## Unreleased
 
+## 0.5.2 — 2026-12-07
+
+### Added
+
+- **Phone > Game controls** turns keys and a game controller into touches. A profile is a small text
+  file that says which key presses which place on the screen; two examples are included, and
+  **Show mouse position** gives the coordinates. See the
+  [guide](docs/guide/game-controls.md).
+- **View > Rotate left / Rotate right** (Ctrl+Left, Ctrl+Right) turns the picture for a game that
+  draws in landscape, and the window takes the new shape. iOS itself is not told to turn.
+- More than one finger: hold Ctrl and drag to pinch. Keys, controller and mouse together can hold up
+  to four fingers.
+
+### Measured
+
+- osu! 2026.1204.0, a Metal game, in landscape: its 2:05 tutorial level was finished with an accuracy
+  of 97.65% and a longest combo of 72. A script moved the real Windows mouse after the level's note
+  file, so this shows that touches arrive in time, not how it feels to play. 54 frames per second in
+  the median second, 49.7 on average, 25 in the slowest. Left alone, the same level ran at about 60.
+  See [compatibility](docs/compatibility.md).
+
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
+
+- On a running phone, before packaging, with the same source: rotation both ways, clicks in landscape,
+  pinch zoom and a WASD stick in Maps, a mapped key that pressed osu!'s retry button, Reload, Edit and
+  Show mouse position.
+- The installer replaced 0.5.1, brought the example profiles and started an existing phone. Both
+  examples loaded, Edit copied one into the phone folder, and the rotation menu was accepted.
+- RetroArch 1.21.0: its menu answers to taps. Four taps, sent through QEMU, each opened what they should.
+  0.3.0 had recorded that taps did not register; the cause of the difference was not looked for. No
+  core was run.
+- Automatic checks: the five unit tests of the key mapping and the two scripts in `app/tests`. The
+  other tests of the graphics library do not compile on Windows.
+- Not verified: a real game controller (none was available), a touch screen on the PC, and any game
+  other than osu!. Not repeated for this release: making a phone, export and import.
+
+Known: on its first start after installing, osu! still showed a black screen after about 45 seconds and
+drew later. A few white specks appear in its artwork.
+
+Known: Maps, reported for 0.5.0 as black on its first opening after a start, drew at once in one new
+try. It does not happen every time.
+
 ## 0.5.1 — 2026-12-07
 
 ### Fixed

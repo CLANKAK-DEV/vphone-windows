@@ -1,0 +1,7 @@
+# Example only: place these over the game's left/right steering buttons.
+# Percent of the shown picture, after rotation. A tap holds until release.
+tap left 15 80
+tap right 85 80
+# Optional gamepad D-pad (one controller, as recognised by SDL).
+tap pad:left 15 80
+tap pad:right 85 80

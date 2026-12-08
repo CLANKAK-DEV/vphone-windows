@@ -251,6 +251,13 @@ $env:VPHONE_XHCI_NONREMOVABLE = '0x1fe'
 # start. Windows does not set HOME for a program started from the Start menu.
 if (-not $env:HOME) { $env:HOME = $env:USERPROFILE }
 $env:REIMS_VGPU_WINDOW = '1'; $env:REIMS_VGPU_WINDOW_TITLE = 'vphone-windows'
+# Ask Windows for an unused loopback port. Release it for the window's listener.
+$controlListener = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, 0)
+try {
+    $controlListener.Start()
+    $controlPort = $controlListener.LocalEndpoint.Port
+} finally { $controlListener.Stop() }
+$env:REIMS_VGPU_WINDOW_CONTROL = "tcp:127.0.0.1:$controlPort"
 $dropFile = Join-Path $env:TEMP ("vphone-drop-{0}.txt" -f [guid]::NewGuid())
 $env:VPHONE_DROP_FILE = $dropFile
 $env:Path = "$Dlls;$env:Path"
@@ -353,7 +360,7 @@ if ($perfMask) {
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
-        '-File', "`"$ctl`"", '-Attend', '-Port', $Vsock, '-Qmp', $Qmp, '-QemuPid', $p.Id, '-VM', ('"' + $VM + '"'), '-DropFile', "`"$dropFile`"")
+        '-File', "`"$ctl`"", '-Attend', '-Control', $controlPort, '-Port', $Vsock, '-Qmp', $Qmp, '-QemuPid', $p.Id, '-VM', ('"' + $VM + '"'), '-DropFile', "`"$dropFile`"")
 }
 if (-not $Gui) {
     "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
