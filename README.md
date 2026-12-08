@@ -11,9 +11,11 @@ rendered by the host GPU.
   <img src="docs/images/window-home.png" width="260" alt="The vphone-windows window showing the iOS 27 home screen">
   <img src="docs/images/window-settings.png" width="260" alt="Settings in the vphone-windows window">
   <img src="docs/images/window-safari.png" width="260" alt="Safari showing Wikipedia in the vphone-windows window">
+  <br>
+  <img src="docs/images/window-duo.png" width="560" alt="An unfolded iPhone Duo in the vphone-windows window">
 </p>
 
-> **Status: 0.5.2, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.3, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -36,7 +38,8 @@ goal is the same.
 ## What works
 
 Tested on one machine: Windows 11, Intel hybrid CPU (16 P-threads used), 32 GB RAM, RTX 4080 SUPER,
-iOS 27.0.1 (iPhone17,3 image, 2x display scale).
+iOS 27.0.1 (iPhone17,3 image, 2x display scale). Since 0.5.3 an iPhone Duo (iOS 27.1) also starts,
+takes touches and folds; the speed figures below are not from it, and it is slower.
 
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
@@ -138,7 +141,7 @@ For the phone-folder button, allow 150 GiB free on one drive during creation
 [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
 not code-signed, so SmartScreen warns: choose "More info", then "Run anyway". It installs for
 the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vphone-windows`,
-and adds Start-menu shortcuts ("vphone-windows", "Choose VM folder", README, Uninstall).
+and adds Start-menu shortcuts ("vphone-windows", "Phones", README, Uninstall).
 
 **2. Make the phone folder.** Install WSL2 if it is missing: in administrator
 PowerShell, run the following, then restart Windows.
@@ -147,8 +150,8 @@ PowerShell, run the following, then restart Windows.
 wsl --install --no-distribution
 ```
 
-Open the app and click **Make a phone folder...**. Choose an empty Windows
-destination and click **Start**. The maker creates its own Ubuntu 26.04 WSL2
+Open the app and click **Make a phone folder...**. Choose iPhone 16 or
+iPhone Duo and an empty Windows destination, and click **Start**. The maker creates its own Ubuntu 26.04 WSL2
 environment, `vphone-make`; your own Linux distributions need no setup and are
 not removed. The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
 The maker stops this project's leftover USB helpers across running WSL
@@ -192,8 +195,10 @@ with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot 
 **Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** applies the
 trimmed service profile, keeping Weather and `com.apple.generativeexperiencesd`; **All** restores
 disabled services. Both apply from the next start.
-**View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use a
-different phone folder, run "Choose VM folder" from the Start menu. From a terminal:
+**View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use
+another phone, choose **Phone > Switch phone...** or run "Phones" from the Start menu; with several
+phones the app shows the list when it starts. One phone runs at a time. On an iPhone Duo,
+**Phone > Fold / Unfold** (Ctrl+F) opens and closes it. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
 
 **Move your phone.** Choose **Phone > Export phone...** and a new ZIP filename;
@@ -214,7 +219,8 @@ dialog are still untested by hand.
 
 | What you see | What to do |
 |---|---|
-| "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
+| "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Phones" from the Start menu, choose "Add a phone folder..." and pick the folder that contains those files. |
+| "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. Make the phone again with **Install iOS again** ticked; see [recovery mode](docs/guide/troubleshooting.md#recovery-mode). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
 | `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's fork](https://github.com/atomsprout/vphone-linux/tree/vphone-windows): it builds against Microsoft's kernel source when that Makefile is absent. The maker updates this project's fork and leaves an original checkout alone. |
@@ -342,7 +348,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   the host's SHA instructions. Opening an app is not noticeably faster.
 - **0.5.2, done:** frame rate of osu! in play, landscape, key mapping and multi-touch. Controller
   support is in but was not tested with hardware.
-- **Next:** 0.5.3 lets you choose the device and adds iPhone Duo, 0.5.4 tries iPad mini and more apps, 0.5.5
+- **0.5.3, done:** choose iPhone 16 or iPhone Duo when making a phone, Fold / Unfold, a list of phones, and
+  a resumed build that installs iOS again instead of ending in recovery mode.
+- **Next:** 0.5.4 makes phone creation faster and tries iPad mini and more apps, 0.5.5
   fixes everyday faults (mute, Maps, sound, location). Apple TV and OpenGL ES come after that.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

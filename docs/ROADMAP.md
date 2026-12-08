@@ -16,9 +16,9 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.2, 2026-12-07)
+## Where it stands (0.5.3, 2026-12-08)
 
-Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
+Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
 Launches are timed from the control call, without the tap animation. Earlier figures used a
 different method: from a tap, early after boot, default services and no pinning.
@@ -73,8 +73,8 @@ speed and games.
 | 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
 | 0.5.1 | The emulator core | Released: the phone starts on processors with fewer than eight usable threads; the 2.5-second aim was not reached |
 | 0.5.2 | Games | Released: one level of osu! finished by script with the mouse, frame rate published; controllers not tested with hardware |
-| 0.5.3 | Choose the device; iPhone Duo | An iPhone Duo made with the maker starts on Windows, takes touches and folds; a resumed build still boots |
-| 0.5.4 | iPad, and more apps tried | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
+| 0.5.3 | Choose the device; iPhone Duo | Released: an iPhone Duo made with the maker, in a run that was stopped and resumed, starts on Windows, takes touches and folds |
+| 0.5.4 | Faster phone creation, iPad, more apps tried | Making an iPhone Duo takes clearly less than four hours; an iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | 0.5.5 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -182,16 +182,17 @@ x86. Online games with account sign-in and integrity checks will likely refuse t
 
 What is known about other devices is in the [feasibility note](research-devices.md).
 
-- [ ] Choose the device when making a phone, with one folder per device. Firmware still comes from Apple
+- [x] Choose the device when making a phone, with one folder per device. Firmware still comes from Apple
       to the user's own machine.
-- [ ] Make an iPhone Duo (iOS 27.1, at 3x) and start it on Windows.
-- [ ] **Fold** in the Phone menu, with the window turning when the phone is open.
-- [ ] Find why a finished phone can end in iBoot's recovery mode (issue 5).
-- [ ] When resuming, check that each earlier step was really completed, and repeat a single step
+- [x] Make an iPhone Duo (iOS 27.1, at 3x) and start it on Windows.
+- [x] **Fold** in the Phone menu, with the window turning when the phone is open.
+- [x] Find why a finished phone can end in iBoot's recovery mode (issue 5): a blank or half-changed disk
+      does that. The reporter has not confirmed the cause.
+- [x] When resuming, check that each earlier step was really completed, and repeat a single step
       where that is possible.
-- [ ] When the phone is in recovery mode, say so in the window instead of showing a black picture.
+- [x] When the phone is in recovery mode, say so in the window instead of showing a black picture.
 
-## 0.5.4 — iPad, and more apps tried
+## 0.5.4 — faster phone creation, iPad, more apps tried
 
 - [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
 - [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.

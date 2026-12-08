@@ -18,6 +18,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Apps... | | List, open or remove installed apps |
 | Home | Ctrl+H | Go Home, or unlock if locked |
 | Lock / Wake | Ctrl+L | Lock the phone or wake a blanked screen |
+| Fold / Unfold | Ctrl+F | Open or close an iPhone Duo; other phones do not have this item |
 | Auto-lock > Never | | Disable automatic locking |
 | Auto-lock > After 2 minutes | | Set the delay |
 | Auto-lock > After 5 minutes | | Set the delay |
@@ -30,6 +31,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Open screenshot folder | | Open the screenshot directory in Explorer |
 | Pause | Ctrl+P | Stop the whole phone, or let it go on; see below |
 | Export phone... | | Shut down, then export to a new ZIP file |
+| Switch phone... | | Shut down, then show the list of phones |
 | Shut down | | Close through the shutdown confirmation |
 
 **Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. Shutting down or restarting Windows ends a paused phone like a power cut, so shut iOS down first.
@@ -37,6 +39,18 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound works but is quiet and has not been tuned.
 
 Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
+
+## Fold and unfold an iPhone Duo
+
+![An unfolded iPhone Duo in the Windows window](/img/window-duo.png)
+
+**Phone > Fold / Unfold** (Ctrl+F) opens or closes the phone. Open, iOS shows its wide inner display and the
+window turns with it; apps such as Settings change to two columns. Folding locks the phone, so press
+Ctrl+H to go on. A phone that was shut down open starts open.
+
+After a start, give an iPhone Duo about four minutes. Until then its Home Screen can stand still, a tap
+can be carried out late, and iOS can close an app that does not answer in time, also when you unfold
+the phone with an app open.
 
 ## View menu
 
@@ -61,6 +75,7 @@ The shell limits the size to the screen's working area. You can also drag the wi
 | Discord | Open the project Discord |
 | Telegram | Open the project Telegram |
 | Follow on X | Open the linked X page |
+| The phone does not start | Open [what to do](troubleshooting.md#recovery-mode) about a phone that stops in recovery mode |
 | Report a problem | Open GitHub issues |
 | Check for updates | Check GitHub's public release list now |
 | About | Show the app version and project information |
@@ -77,7 +92,22 @@ The window helper and iOS are separate processes. Forcibly closing the helper ca
 .\vphone.cmd -Stop
 ```
 
-Use **Choose VM folder** in the Start menu to select another phone, or run this from the install folder:
+Every phone is a folder of its own, with its own iOS, apps and data. With one phone the app starts it
+directly. With two or more it first shows the list, with the one used last selected: press Enter or
+double-click one to start it. **Phones** in the Start menu always shows the list.
+
+| Button | What it does |
+|---|---|
+| Start | Start the selected phone |
+| Make a phone... | [Make](phone-folder.md) an iPhone 16 or an iPhone Duo |
+| Add a phone folder... | Add a phone folder that is already on this PC |
+| Open an exported phone... | Unpack a phone from [another PC](move-to-another-pc.md) and add it |
+| Remove from list | Forget the phone; its files stay where they are |
+
+**Phone > Switch phone...** shuts the running phone down and shows the list. One phone runs at a time.
+A phone whose folder or drive is missing is shown as **(not found)**.
+
+From the install folder, this starts a phone and adds it to the list:
 
 ```powershell
 .\vphone.cmd -VM "C:\vphone\ios27"

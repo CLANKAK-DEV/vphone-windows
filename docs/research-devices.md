@@ -14,12 +14,15 @@ machine for each device. The work is in making the phone folder, the screen, and
 
 | Device | Tested by others | What is missing here | Outlook |
 |---|---|---|---|
-| iPhone Duo (iPhone19,4), iOS 27.1 | Linux: home screen, touch, fold and unfold | Choosing it in the maker, a Fold menu, window shape | Good |
+| iPhone Duo (iPhone19,4), iOS 27.1 | Linux: home screen, touch, fold and unfold | Nothing: works on Windows since 0.5.3 | Done |
 | iPad mini (iPad16,1), iPadOS 27.0.1 | Mac: home screen. Linux: not tested | Its screen size in the Linux maker, then a first run | Likely |
 | Apple TV HD (AppleTV5,3), tvOS 26.6 | Mac: boots. Linux: not tested | The Linux maker does not pass the `tvos` patch preset; remote control input | Possible, more work |
 | Apple Watch (Watch7,18), watchOS 26.4 | Mac: boots | Its kernel must be linked with Apple's `kmutil`, which needs a Mac | Not without a Mac |
 
 ## iPhone Duo
+
+Done in 0.5.3. The maker makes it, it starts on Windows, takes touches and folds; the
+[changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md) says what was tested. What was known before:
 
 - vphone-linux lists it as tested end to end, with its own firmware address and screen size. The
   instructions its system needs (CSSC) are in our QEMU fork, which is based on the same code.
@@ -62,7 +65,7 @@ watch with a virtual iPhone works on a Mac, with both on one network; our networ
 
 ## Suggested order
 
-1. iPhone Duo: the device choice in the maker, then make one, start it on Windows and add **Fold**.
+1. iPhone Duo: done in 0.5.3.
 2. iPad mini: the screen size, then a first run.
 3. Apple TV HD, as an experiment.
 4. Apple Watch: wait until its kernel can be linked without a Mac.

@@ -18,7 +18,7 @@ The Start menu has a **vphone-windows** folder:
 | Shortcut | Purpose |
 |---|---|
 | vphone-windows | Start the app |
-| Choose VM folder | Select another phone folder |
+| Phones | Show the list of phones: start, make, add or remove one |
 | README | Open the installed README |
 | Uninstall | Remove the installed emulator |
 
@@ -29,7 +29,7 @@ Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a pho
 environment and uses prebuilt tools; your own distributions need no setup.
 See [Move to another PC](move-to-another-pc.md) for moving your own phone.
 
-Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. Follow [First start](first-start.md) for checks and boot behavior.
+Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. You can add more phones later; see [Daily use](daily-use.md#shut-down-and-change-phones). Follow [First start](first-start.md) for checks and boot behavior.
 
 The 0.3.1 installer's first-start guide link used an old site anchor. Current source points to this install guide.
 
@@ -45,6 +45,6 @@ Keep your phone folder separate from the installed emulator. Updating the emulat
 
 ## Uninstall
 
-Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered phone-folder selection. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The maker's `vphone-make`
+Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered list of phones. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The maker's `vphone-make`
 environment is separate too; use its removal checkbox or `-RemoveDistro` after
 a successful maker run to remove it. See [Make a phone folder](phone-folder.md).

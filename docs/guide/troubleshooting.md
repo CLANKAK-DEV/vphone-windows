@@ -4,7 +4,8 @@ title: Troubleshooting
 
 | What you see | What to do |
 |---|---|
-| "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Choose VM folder" and pick the folder that contains those files. |
+| "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run **Phones** from the Start menu, choose **Add a phone folder...** and pick the folder that contains those files. |
+| "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. See [recovery mode](#recovery-mode). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
 | `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's fork of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
@@ -12,6 +13,29 @@ title: Troubleshooting
 | The window closes at once and `qemu.err.log` in the phone folder says "Insufficient system resources" | Windows has too little free memory for the phone (8 GB plus the emulator). Close other programs; `wsl --shutdown` gives back memory that WSL holds, and stops every running distribution. |
 | Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
+
+## Recovery mode
+
+The window stays black and the status bar says **Stopped in recovery mode: this phone cannot start
+iOS**. `serial.log` in the phone folder ends with `Entering recovery mode, starting command prompt`.
+The phone's boot loader ran but found no iOS it could start. Waiting or starting again does not help.
+
+An empty disk gives exactly this message, so the likely reason is that installing or changing iOS in
+WSL did not finish. One user [reported](https://github.com/atomsprout/vphone-windows/issues/5) it after
+a build that stopped part way and was resumed. The cause on that PC is not confirmed.
+
+If the phone was made with **Make a phone folder...** and its build environment is still there, iOS can
+be installed again without downloading or preparing the firmware again:
+
+1. Start **Phones** from the Start menu and choose **Make a phone...**.
+2. Choose the same phone, and a new empty folder.
+3. Tick **Install iOS again** and click **Start**.
+
+The old folder is left alone; delete it when the new phone works. Nothing is carried over from it. If
+the build environment was removed, make the phone again without the tick.
+
+Since 0.5.3 the maker does this by itself when the step that changes iOS was interrupted, and it
+checks before copying that the phone is set to start iOS by itself.
 
 ## `setup.sh` stops with "No targets specified and no makefile found"
 

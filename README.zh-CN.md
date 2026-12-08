@@ -10,9 +10,11 @@
   <img src="docs/images/window-home.png" width="260" alt="vphone-windows 窗口里的 iOS 27 主屏幕">
   <img src="docs/images/window-settings.png" width="260" alt="vphone-windows 窗口里的设置">
   <img src="docs/images/window-safari.png" width="260" alt="vphone-windows 窗口里的 Safari 打开维基百科">
+  <br>
+  <img src="docs/images/window-duo.png" width="560" alt="vphone-windows 窗口里展开的 iPhone Duo">
 </p>
 
-> **状态:0.5.2,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.3,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -29,7 +31,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 能做什么
 
-只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。
+只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。从 0.5.3 起,iPhone Duo(iOS 27.1)也能启动、触摸和折叠;下面的速度数字不是它的,它更慢。
 
 - 约 1 分钟到锁屏;启动器随后自动对时并解锁。
 - 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频。
@@ -91,7 +93,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 
 **需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;WSL2。使用制作手机目录按钮时，同一磁盘需预留 150 GiB 空间（WSL 环境 80 GiB，Windows 手机目录 70 GiB）。Windows 10 尚未验证。
 
-**1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Choose VM folder"、README、Uninstall)。
+**1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Phones"、README、Uninstall)。
 
 没有现成的手机目录可下载：里面会包含苹果的 iOS，本项目无权分发，原因见[为什么没有现成的手机](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image)（英文）。
 
@@ -101,7 +103,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 wsl --install --no-distribution
 ```
 
-打开程序，点击 **Make a phone folder...**，选择空的 Windows 目录并点击 **Start**。
+打开程序，点击 **Make a phone folder...**，选择 iPhone 16 或 iPhone Duo 和空的 Windows 目录，再点击 **Start**。
 制作工具创建独立的 Ubuntu 26.04 WSL2 环境 `vphone-make`；你自己的 Linux 发行版无需设置，
 也不会被移除。默认目标目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
 由于所有 WSL 发行版共享内核和网络，制作工具会停止各运行中发行版内本项目残留的 USB 辅助进程。
@@ -128,7 +130,7 @@ wsl --install --no-distribution
 
 **4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。0.3.3 测试（i9-14900F、NVIDIA、2026-12-07）首次启动约用 13 分钟。已测试手机的后续启动约需一分钟。
 
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换手机目录,运行开始菜单里的 "Choose VM folder"。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换另一台手机,选 **Phone > Switch phone...**,或运行开始菜单里的 "Phones";有多台手机时,程序启动会先显示列表。一次只运行一台。在 iPhone Duo 上,**Phone > Fold / Unfold**(Ctrl+F)展开或合上手机。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **搬移手机。** 选择 **Phone > Export phone...** 并指定新的 ZIP 文件名；程序先关机再导出。
 在另一台电脑安装模拟器，首次启动页面选择 **Open an exported phone...**，再选择空目录。
@@ -143,7 +145,8 @@ wsl --install --no-distribution
 
 | 现象 | 处理 |
 |---|---|
-| 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行 "Choose VM folder",选包含这些文件的那一层目录。 |
+| 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行开始菜单里的 "Phones",点 "Add a phone folder...",选包含这些文件的那一层目录。 |
+| 提示 "Stopped in recovery mode: this phone cannot start iOS" | 手机磁盘里没有能启动的 iOS。勾选 **Install iOS again** 重新制作手机;见[恢复模式](docs/guide/troubleshooting.md#recovery-mode)(英文)。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
 | `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。制作工具会更新本项目的分叉，并保留原版检出不动。 |
@@ -258,7 +261,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.0,已完成:** iOS 忙碌时窗口不再卡住,新增暂停(Ctrl+P),公布打开应用时的剖析结果,QEMU 使用 PGO 编译(未确认有提升),启动时预热图形管线。
 - **0.5.1,已完成:** 可用线程少于 8 个的处理器也能正常启动手机,SHA-256 改用宿主处理器的 SHA 指令。打开应用没有明显变快。
 - **0.5.2,已完成:** 实测 osu! 游玩帧率,加入横屏、键盘映射和多点触控。手柄支持已加入,但没有用实物测过。
-- **接下来:** 0.5.3 可以选择设备并加入 iPhone Duo,0.5.4 尝试 iPad mini 和更多应用,0.5.5 修日常问题(静音、地图、声音、定位)。Apple TV 和 OpenGL ES 排在之后。
+- **0.5.3,已完成:** 制作手机时可选 iPhone 16 或 iPhone Duo,加入折叠/展开和手机列表;中断后继续制作时会重新安装 iOS,不再停在恢复模式。
+- **接下来:** 0.5.4 加快手机制作,并尝试 iPad mini 和更多应用,0.5.5 修日常问题(静音、地图、声音、定位)。Apple TV 和 OpenGL ES 排在之后。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

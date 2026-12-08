@@ -13,7 +13,7 @@ You need the installed emulator and a complete Windows phone folder. If you have
 
 Keep the whole folder together, including `SEPStorage` and the boot ROMs. The four-file check does not replace keeping all the files produced during creation.
 
-The app remembers the choice in `%APPDATA%\vphone-windows\vm-folder.txt`. Use **Choose VM folder** from the Start menu to change it later.
+The app remembers your phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` beside it. Use **Phones** from the Start menu to see, add or change them later.
 
 To move your own phone from another PC, choose **Open an exported phone...**,
 then select its ZIP and an empty folder. See [Move to another PC](move-to-another-pc.md).

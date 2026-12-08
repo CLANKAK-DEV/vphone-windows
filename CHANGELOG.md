@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+## 0.5.3 — 2026-12-08
+
+### Added
+
+- **iPhone Duo.** The maker asks which phone to make: iPhone 16 (iOS 27.0.1) or iPhone Duo
+  (iOS 27.1). Each has its own folder. See [Which phone](docs/guide/phone-folder.md#which-phone).
+- **Phone > Fold / Unfold** (Ctrl+F) on an iPhone Duo. Open, the phone shows its wide inner display and
+  the window turns with it. Folding locks the phone, as iOS does it.
+- A list of phones. With one phone the app starts it as before; with two or more it shows the list
+  with the last one selected. **Phone > Switch phone...** shuts the running phone down and opens the
+  list. One phone runs at a time. The phone used so far is in the list by itself.
+- **Install iOS again** in the maker repeats only the part after the firmware was prepared, on a blank
+  disk.
+- **Help > The phone does not start** opens the troubleshooting page.
+
+### Fixed
+
+- A phone made in a run that was stopped and resumed could end in iOS's recovery mode with a black
+  window ([issue 5](https://github.com/atomsprout/vphone-windows/issues/5)). If the step that changes
+  iOS was interrupted, the disk is in an unknown state; the maker now installs iOS again on a blank
+  disk instead of going on with it. Before copying it checks that the phone is set to start by itself.
+  Whether this was the reporter's cause is not confirmed; a phone with a blank disk gives the same log.
+- The window says when the phone is in recovery mode and what to do, instead of staying black.
+- The maker refuses a folder that is not empty or already holds a phone before it starts, not hours later.
+
+### Changed
+
+- The window title names the phone, for example "vphone-windows: iPhone 16".
+- The Start menu entry **Phones** replaces **Choose VM folder**.
+
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
+
+- An iPhone Duo was made with the maker in two runs. The first was stopped on purpose while iOS was
+  being changed; the second installed iOS again by itself and finished. With the firmware already
+  downloaded, the second run needed 3 h 58 min to install and change iOS and 5 min 39 s to copy and
+  check. More than two hours of that went into one Duo-only change to the system cache.
+- The Duo finished its first start in about 14 minutes. Unfolding and folding worked in three cycles
+  in a row with two taps after each, all six on the right app. Settings, opened folded, stayed open
+  when unfolded and changed to two columns. Maps drew. Shut down while open, the phone came back open,
+  and the window turned by itself.
+- Switching from the Duo to an iPhone 16 and back to the list. Start from the list, a list with a
+  missing phone, an existing 0.5.2 setup with one phone, and the recovery-mode message on a phone with a blank disk.
+- Not verified: an iPhone 16 made with this version's maker, the **Install iOS again** button on a
+  finished phone, games and `.ipa` files on the iPhone Duo, and any other PC.
+
+Known: the iPhone Duo is slower after a start than the iPhone 16. Its Home Screen process answered
+after about 2 min 10 s, the iPhone 16's after about 1 min 35 s, one start each. For about two minutes
+after that the Home Screen stood still now and then; a tap in that time can be carried out late or not at
+all, and iOS can close an app that does not answer in time. About four minutes after the start a tap
+opened Settings in 4 seconds.
+
+Known: while an iPhone Duo is made, the log says that the `text_recognition_ane` patch step failed.
+The phone starts without it.
+
 ## 0.5.2 — 2026-12-07
 
 ### Added

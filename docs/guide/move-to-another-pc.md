@@ -51,7 +51,7 @@ share or publish it; see [Why there is no ready-made phone](why-no-phone-image.m
    [latest release](https://github.com/atomsprout/vphone-windows/releases/latest). It is not signed,
    so Windows may show a warning; see [Install](install.md).
 2. Open **vphone-windows** from the Start menu and click **Open an exported phone...**.
-   If another phone opens instead, run **Choose VM folder** from the Start menu first.
+   If another phone opens instead, run **Phones** from the Start menu and start the new one.
 3. Select the ZIP, then a new empty folder on an NTFS drive. The test import took about 4 minutes.
 4. Start the phone. The test phone showed the home screen after about a minute.
 

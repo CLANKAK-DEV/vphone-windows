@@ -16,11 +16,12 @@ Install WSL2 if it is missing. In an administrator PowerShell, run:
 wsl --install --no-distribution
 ```
 
-Restart Windows. Open the app and click **Make a phone folder...**. Choose an
+Restart Windows. Open the app and click **Make a phone folder...** (or, if you already have a phone,
+**Make a phone...** under **Phones** in the Start menu). Choose the [phone](#which-phone) and an
 empty Windows destination and click **Start**. The maker creates its own Ubuntu
 26.04 environment named `vphone-make`; you do not need to set up Ubuntu yourself.
 It does not install packages into or remove your own Linux distributions.
-The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
+The default destination is `%LOCALAPPDATA%\vphone-windows\phone`, or `iphone-duo` there for an iPhone Duo.
 
 The default path uses a prebuilt tools archive for Ubuntu 26.04 x86-64. Nothing
 is compiled when a matching APFS module is included. The archive includes modules
@@ -77,6 +78,30 @@ WSL2 distributions share one kernel and network. Before creation and copying,
 the maker stops this project's leftover `usbip-autoattach.sh` and
 `usbmuxd-32k` helpers in all running distributions. Other distribution contents
 are left alone by the default path; these shared USB helpers are the exception.
+
+## Which phone
+
+| | iPhone 16 | iPhone Duo |
+|---|---|---|
+| Apple's model | iPhone17,3 | iPhone19,4 |
+| iOS | 27.0.1 (24A446) | 27.1 (24A94425) |
+| Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) |
+| Firmware from Apple | 12.3 GB | 12.7 GB |
+| State | What this project is tested with | New in 0.5.3: start, touch and folding tested |
+| Time to make it (test machine) | about 2 h 10 min with downloads | about 4 hours without downloads |
+| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first four minutes after a start |
+
+Both run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
+phone cannot be turned into the other one later, but you can make both. The second one reuses the
+build environment, the tools and the cloudOS download, and needs 60 GiB more in the environment and
+70 GiB at its destination while it is made. The iPhone Duo stays at 3x: at 2x its Home Screen
+mishandles touch.
+
+## Install iOS again
+
+**Install iOS again** repeats only the part after the firmware was prepared, on a blank disk. Use it when
+a phone made here [stops in recovery mode](troubleshooting.md#recovery-mode). It needs the build
+environment of the first run and a new empty folder. The command-line equivalent is `-Reinstall`.
 
 ## Manual steps
 
