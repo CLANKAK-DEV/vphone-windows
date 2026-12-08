@@ -154,6 +154,9 @@ Only unencrypted `.ipa` files work. OpenGL ES apps failed in testing; the two SD
 
 Update WSL with `wsl --update`; it must support `--name`. If WSL is missing, run
 `wsl --install --no-distribution` in administrator PowerShell and restart.
+The maker stops at step 1 with the text `wsl --install` printed. When you report this problem,
+include that text and the output of `wsl --version` and `wsl -l -v`, after removing personal
+details such as your user name.
 You do not need to configure your own Ubuntu distribution. Allow 150 GiB free
 on one drive for the default environment and phone destination.
 

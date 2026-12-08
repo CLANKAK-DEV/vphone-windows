@@ -25,6 +25,38 @@ function Write-ProgressLine([string]$Text) {
 function Quote-Bash([string]$Text) {
     return "'" + $Text.Replace("'", ("'" + [char]34 + "'" + [char]34 + "'")) + "'"
 }
+# True when wsl.exe lists a distribution of this name. The list is UTF-16 unless WSL_UTF8 is set,
+# so NUL characters are dropped before comparing.
+function Test-WslDistro([string]$Name) {
+    $names = @()
+    try { $names = @(& wsl.exe -l -q 2>$null) } catch { }
+    return @($names | ForEach-Object { ($_ -replace "`0", '').Trim() }) -contains $Name
+}
+# Creates the isolated build environment and checks that wsl.exe did register it. The output of
+# wsl --install used to be thrown away and only its exit code read, so an install that failed
+# without a non-zero exit code showed up much later as WSL_E_DISTRO_NOT_FOUND (issue 9).
+function Install-BuildDistro {
+    $keep = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    $said = ''; $code = -1
+    # WSL_UTF8 is set, but PowerShell decodes native output with the console code page (936 on
+    # Chinese Windows), which garbles the text. There may be no console at all; then keep as is.
+    $keepEncoding = $null
+    try { $keepEncoding = [Console]::OutputEncoding; [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) } catch { $keepEncoding = $null }
+    try {
+        # Native invocation passes --location as one argument even when the path has spaces.
+        $said = (& wsl.exe --install Ubuntu-26.04 --name $Distro --location $WslFolder --no-launch 2>&1 | ForEach-Object { "$_" }) -join ' '
+        $code = $LASTEXITCODE
+    } catch { $said = $_.Exception.Message } finally {
+        $ErrorActionPreference = $keep
+        if ($keepEncoding) { try { [Console]::OutputEncoding = $keepEncoding } catch { } }
+    }
+    # Download progress makes this long; the reason for a failure is at the end.
+    $said = ($said -replace "`0", '' -replace '\s+', ' ').Trim()
+    if ($said.Length -gt 500) { $said = '...' + $said.Substring($said.Length - 500) }
+    $help = 'Run wsl --update (WSL must support --name); if WSL is not installed, run wsl --install --no-distribution in an administrator PowerShell and restart.'
+    if ($code -ne 0) { throw "Could not create ${Distro}: wsl --install exited with $code. $said $help" }
+    if (-not (Test-WslDistro $Distro)) { throw "Could not create ${Distro}: wsl --install finished but wsl -l -q does not list it. $said $help" }
+}
 function Invoke-Linux([string]$Command, [switch]$Live, [switch]$Root) {
     if ($Live) {
         $cleanup = ':'
@@ -118,8 +150,7 @@ try {
     if ($ownDistro -and $WslFolder -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local WSL folder below a drive root.' }
     $exists = $false
     if ($ownDistro) {
-        try { $names = @(& wsl.exe -l -q 2>$null) } catch { $names = @() }
-        $exists = @($names | ForEach-Object { ($_ -replace "`0", '').Trim() }) -contains $Distro
+        $exists = Test-WslDistro $Distro
     }
     # Say what is wrong with the destination now, not after hours of work.
     $copyStarted = Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started')
@@ -152,11 +183,7 @@ try {
     if ($ownDistro) {
         if (-not $exists) {
             Write-ProgressLine 'PROGRESS Installing the isolated Ubuntu build environment.'
-            # Native invocation passes --location as one argument even when the path has spaces.
-            try {
-                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --no-launch | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw 'WSL installation failed.' }
-            } catch { throw 'Could not create vphone-make. Run wsl --update (WSL must support --name); if WSL is not installed, run wsl --install --no-distribution in an administrator PowerShell and restart.' }
+            Install-BuildDistro
         }
         [void](Invoke-Linux @'
 set -e

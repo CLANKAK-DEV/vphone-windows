@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Changed
+
+- The maker now checks that `wsl --install` really created `vphone-make`. If it did not, the maker
+  stops at step 1 and shows what `wsl.exe` printed (the last 500 characters) and its exit code.
+  Before, that text was discarded and only the exit code was read, so an install that failed with exit
+  code 0 ended later with `WSL_E_DISTRO_NOT_FOUND`, as in
+  [issue 9](https://github.com/atomsprout/vphone-windows/issues/9).
+
+### Not verified
+
+- This is not confirmed as the cause in issue 9: it was not reproduced, and the reporter's WSL
+  version and the text `wsl --install` printed are not known. It was tested with a stand-in for
+  `wsl.exe` that exits with 0 without creating the distribution, on Windows PowerShell 5.1.26100;
+  the text decoding was checked with a native program that prints UTF-8 while the console code page
+  was 936. `wsl --install` itself was not run, and no phone was made.
+
 ## 0.5.4 — 2026-12-08
 
 ### Changed
