@@ -46,7 +46,8 @@ Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vph
 
 **Phone > Fold / Unfold** (Ctrl+F) opens or closes the phone. Open, iOS shows its wide inner display and the
 window turns with it; apps such as Settings change to two columns. Folding locks the phone, so press
-Ctrl+H to go on. A phone that was shut down open starts open.
+Ctrl+H to go on. A phone that was shut down open starts open. In versions after 0.5.3 the
+folded window is as high as the unfolded one and about half as wide.
 
 After a start, give an iPhone Duo about five minutes. Until then its Home Screen can stand still, a tap
 can be carried out late, and iOS can close an app that does not answer in time, also when you unfold

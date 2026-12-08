@@ -657,11 +657,14 @@ public struct RECT { public int L, T, R, B; }
     } 'Lock / Wake')
     # An open foldable phone draws its wide inner display sideways on the one panel, so the window
     # turns a quarter with it. Only a change turns it: what the user turns by hand stays.
+    # resize: closed, the window keeps its height and is about half as wide, like the phone itself.
     $followFold = {
         param([bool]$open)
         if ($open -eq $st.open) { return }
         $angle = if ($open) { 90 } else { 0 }
-        if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle }) { $st.open = $open; $st.rotation = $angle }
+        $long = [math]::Max($st.native[0], $st.native[1]) / [double][math]::Min($st.native[0], $st.native[1])
+        $resize = if ($open) { $long } else { 1 / $long }
+        if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle; resize = $resize }) { $st.open = $open; $st.rotation = $angle }
     }.GetNewClosure()
     if ($st.foldable) {
         $fold = New-Object Windows.Forms.ToolStripMenuItem('F&old / Unfold'); $fold.ShortcutKeys = $K::Control -bor $K::F
@@ -849,6 +852,8 @@ public struct RECT { public int L, T, R, B; }
     $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     $f.ClientSize = New-Object Drawing.Size(430, 1000)
     $start = [math]::Min(1.0, [math]::Min(($area.Height * 0.86 - ($f.Height - $f.ClientSize.Height) - (& $chrome)) / $st.native[1], $area.Width * 0.86 / $st.native[0]))
+    # A foldable phone starts closed: as high as it will be when it is open.
+    if ($st.foldable) { $start *= $st.native[0] / [double]$st.native[1] }
     $f.ClientSize = New-Object Drawing.Size([int]($st.native[0] * $start), ([int]($st.native[1] * $start) + (& $chrome)))
     $f.Location = New-Object Drawing.Point(($area.Left + [int](($area.Width - $f.Width) / 2)), ($area.Top + [int](($area.Height - $f.Height) / 2)))
 
@@ -877,6 +882,7 @@ public struct RECT { public int L, T, R, B; }
                 $w = [int]$Matches[1]; $h = [int]$Matches[2]
                 if ($w -gt 0 -and $h -gt 0) {
                     $scale = [math]::Min($view.ClientSize.Width / [double]$st.native[0], $view.ClientSize.Height / [double]$st.native[1])
+                    if ($request -and $request.resize) { $scale *= $request.resize }
                     $st.native = @($w, $h); $st.shown = $true
                     & $setScale $scale; & $place
                 }
