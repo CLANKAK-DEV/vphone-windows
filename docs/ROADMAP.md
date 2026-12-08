@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.0, 2026-12-07)
+## Where it stands (0.5.1, 2026-12-07)
 
 Numbers from the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -71,7 +71,7 @@ speed and games.
 | 0.3.3 | Setup that is verified | Made from nothing on fresh Ubuntu 26.04 on one machine with stops and resumes |
 | 0.4 | Setup that is short | A new user needs no compiler: tools come prebuilt; only Apple's firmware is downloaded and restored locally |
 | 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
-| 0.5.1 | The emulator core | The changes with the largest share in the profile are in, and work |
+| 0.5.1 | The emulator core | Released: the phone starts on processors with fewer than eight usable threads; the 2.5-second aim was not reached |
 | 0.5.2 | Games | One Metal game played through with keyboard and mouse, with its frame rate |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
@@ -149,9 +149,15 @@ translated shaders kept on disk between runs.
 ## 0.5.1 — the emulator core
 
 Goal: the one or two changes with the largest gain in the 0.5.0 profile. The aim is 2.5 seconds
-for opening an app again (3.3 in 0.2); whether that is reachable is not known. Candidates named
-by upstream's own profiles: atomics in generated code instead of C helpers, and address
-translation that survives a context switch. The profile decides.
+for opening an app again (3.3 in 0.2). Released on 2026-12-07; the aim was not reached.
+
+- [x] No more guest CPUs than usable host threads by default, which stalled the start (issue 3).
+- [x] SHA-256 with the host's SHA instructions. No difference in opening or installing apps.
+- [x] Idle guest CPUs that watch for work before sleeping: tried, no gain, left out.
+- [ ] Address translation that survives a context switch. All address translation together is 11%
+      of a launch, so this is worth a few tenths of a second at most. Not scheduled.
+- [ ] Better generated code. It is 58% of a launch and the only large part, and it is the
+      translation engine itself. Gains there are expected from upstream.
 
 ## 0.5.2 — games
 

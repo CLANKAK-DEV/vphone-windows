@@ -16,7 +16,7 @@ App Store files are FairPlay-encrypted and tied to an account. They do not run h
 
 ## Does it work on AMD or Intel GPUs?
 
-That remains unverified. Only NVIDIA was tested. You need Vulkan with `VK_EXT_external_memory_host`; see [Requirements](requirements.md).
+We have tested only NVIDIA. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390. AMD remains unverified. You need Vulkan with `VK_EXT_external_memory_host`; see [Requirements](requirements.md).
 
 ## Does it work on Windows 10?
 
