@@ -362,7 +362,7 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.3, done:** choose iPhone 16 or iPhone Duo when making a phone, Fold / Unfold, a list of phones, and
   a resumed build that installs iOS again instead of ending in recovery mode.
 - **0.5.4, done:** a folded iPhone Duo's window is about half as wide as the unfolded one.
-- **Next:** 0.5.5 makes phone creation faster and tries iPad mini and more apps, 0.5.6
+- **Next:** 0.5.5 works on running speed first, then on faster phone creation, iPad mini and more apps. 0.5.6
   fixes everyday faults (mute, Maps, sound, location). Apple TV and OpenGL ES come after that.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

@@ -75,7 +75,7 @@ speed and games.
 | 0.5.2 | Games | Released: one level of osu! finished by script with the mouse, frame rate published; controllers not tested with hardware |
 | 0.5.3 | Choose the device; iPhone Duo | Released: an iPhone Duo made with the maker, in a run that was stopped and resumed, starts on Windows, takes touches and folds |
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
-| 0.5.5 | Faster phone creation, iPad, more apps tried | Making an iPhone Duo takes clearly less than four hours; an iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
+| 0.5.5 | Running speed first; then faster phone creation, iPad, more apps tried | Apps open clearly faster than the 3.5–5 seconds of today, or the reason they cannot is measured and written down; the iPhone Duo's speed is published; making an iPhone Duo takes clearly less than four hours; an iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | 0.5.6 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -193,8 +193,13 @@ What is known about other devices is in the [feasibility note](research-devices.
       where that is possible.
 - [x] When the phone is in recovery mode, say so in the window instead of showing a black picture.
 
-## 0.5.5 — faster phone creation, iPad, more apps tried
+## 0.5.5 — running speed, faster phone creation, iPad, more apps tried
 
+- [ ] **Running speed, first.** Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps,
+      scrolling, and what keeps it busy in the first five minutes. Then work on the largest parts of the
+      [profile](benchmarks.md#where-the-guest-cpus-time-goes-while-opening-an-app): the translated code itself
+      (58%) and address translation (11%). Compiler settings were tried and gave little. How much can be
+      gained is not known.
 - [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
 - [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its

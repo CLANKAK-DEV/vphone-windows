@@ -276,7 +276,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.2,已完成:** 实测 osu! 游玩帧率,加入横屏、键盘映射和多点触控。手柄支持已加入,但没有用实物测过。
 - **0.5.3,已完成:** 制作手机时可选 iPhone 16 或 iPhone Duo,加入折叠/展开和手机列表;中断后继续制作时会重新安装 iOS,不再停在恢复模式。
 - **0.5.4,已完成:** iPhone Duo 折叠后,窗口宽度约为展开时的一半。
-- **接下来:** 0.5.5 加快手机制作,并尝试 iPad mini 和更多应用,0.5.6 修日常问题(静音、地图、声音、定位)。Apple TV 和 OpenGL ES 排在之后。
+- **接下来:** 0.5.5 先提升运行速度,再加快手机制作,并尝试 iPad mini 和更多应用;0.5.6 修日常问题(静音、地图、声音、定位)。Apple TV 和 OpenGL ES 排在之后。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 
