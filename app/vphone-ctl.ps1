@@ -21,6 +21,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
+. (Join-Path $PSScriptRoot 'vphone-devices.ps1')
 
 function Format-VphonedError([string]$Message) {
     if ($Message -match 'force_required') {
@@ -184,6 +185,36 @@ function Sync-VphoneClock {
     Invoke-Vphoned 'time.clock' @{ time = $now }
 }
 
+# The fold's angle in degrees, or nothing while iOS has not set the hinge yet.
+function Get-VphoneFold {
+    $o = Invoke-Vphoned 'display.orientation' @{} 10000
+    if ($o.PSObject.Properties['fold_angle'] -and $null -ne $o.fold_angle) { return [double]$o.fold_angle }
+}
+# Open a closed foldable phone, or close an open one. Closing goes through half open: straight from
+# open, iOS takes the closed hinge but stays on the inner display. Returns whether it is open now.
+function Switch-VphoneFold {
+    $angle = Get-VphoneFold
+    if ($null -ne $angle -and $angle -ge 90) {
+        [void](Invoke-Vphoned 'display.posture' @{ position = 'book' })
+        Start-Sleep -Milliseconds 1500
+        [void](Invoke-Vphoned 'display.posture' @{ position = 'closed' })
+        return $false
+    }
+    [void](Invoke-Vphoned 'display.posture' @{ position = 'open' })
+    return $true
+}
+
+# Whether the phone's boot loader gave up: its log ends at iBoot's recovery prompt.
+function Test-RecoveryMode([string]$Folder) {
+    $path = Join-Path $Folder 'serial.log'
+    if (-not [IO.File]::Exists($path)) { return $false }
+    $s = New-Object IO.FileStream($path, 'Open', 'Read', 'ReadWrite, Delete')
+    try {
+        [void]$s.Seek(-[math]::Min($s.Length, 4096), 'End')
+        return (New-Object IO.StreamReader($s)).ReadToEnd().Contains('Entering recovery mode')
+    } finally { $s.Dispose() }
+}
+
 function Get-VphoneApps {
     $rows = New-Object Collections.ArrayList
     $arguments = @{}; $seen = @{}; $pagingNote = ''
@@ -305,9 +336,15 @@ public struct RECT { public int L, T, R, B; }
 
     # ready: iOS answers. unlock: unlock attempts left after boot. native: the picture's own size.
     $st = @{ phone = [IntPtr]::Zero; ready = (-not $Wait); unlock = 0; native = @(860, 1864); closing = $false; pid = $QemuPid }
+    # Which phone this is, from its folder, and the size of its picture.
+    $info = if ($VM) { Get-PhoneInfo $VM } else { $null }
+    if ($VM -and (Test-Path -LiteralPath (Join-Path $VM 'gfx-res')) -and (Get-Content -LiteralPath (Join-Path $VM 'gfx-res') -Raw) -match '^\s*(\d+)x(\d+)') {
+        $st.native = @([int]$Matches[1], [int]$Matches[2])
+    }
+    $st.foldable = [bool]($info -and $info.Foldable); $st.open = $false; $st.recovery = $false; $st.switch = $false
 
     $f = New-Object Windows.Forms.Form
-    $f.Text = 'vphone-windows'; $f.AutoScaleMode = 'None'; $f.StartPosition = 'Manual'
+    $f.Text = 'vphone-windows' + $(if ($info) { ': ' + $info.Title }); $f.AutoScaleMode = 'None'; $f.StartPosition = 'Manual'
     $f.BackColor = [Drawing.Color]::Black
     $icoPath = Join-Path $PSScriptRoot 'vphone.ico'
     $icons = @()
@@ -380,7 +417,7 @@ public struct RECT { public int L, T, R, B; }
     # meanwhile. $later runs $what there (its own text, so it sees only its arguments and the
     # functions below), then calls $then here with the result and, if it failed, the reason.
     $iss = [Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
-    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp') {
+    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp', 'Get-VphoneFold', 'Switch-VphoneFold', 'Test-RecoveryMode') {
         $iss.Commands.Add((New-Object Management.Automation.Runspaces.SessionStateFunctionEntry($name, (Get-Item "function:$name").Definition)))
     }
     foreach ($v in @(@('Port', $Port), @('Qmp', $Qmp), @('ErrorActionPreference', 'Stop'))) {
@@ -618,6 +655,31 @@ public struct RECT { public int L, T, R, B; }
         $off = (Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.hasBlankedScreen' }).state
         [void](Invoke-Vphoned 'input.button' @{ name = $(if ($off) { 'wake' } else { 'power' }) })
     } 'Lock / Wake')
+    # An open foldable phone draws its wide inner display sideways on the one panel, so the window
+    # turns a quarter with it. Only a change turns it: what the user turns by hand stays.
+    $followFold = {
+        param([bool]$open)
+        if ($open -eq $st.open) { return }
+        $angle = if ($open) { 90 } else { 0 }
+        if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle }) { $st.open = $open; $st.rotation = $angle }
+    }.GetNewClosure()
+    if ($st.foldable) {
+        $fold = New-Object Windows.Forms.ToolStripMenuItem('F&old / Unfold'); $fold.ShortcutKeys = $K::Control -bor $K::F
+        $fold.Add_Click({
+            if (-not $st.ready) { $state.Text = 'iOS is still starting'; return }
+            if ($st.paused) { $state.Text = 'Paused: press Ctrl+P to continue'; return }
+            if ($st.folding) { return }
+            $st.folding = $true; $state.Text = 'Working...'
+            $s = $st; $label = $state; $follow = $followFold
+            & $later { Switch-VphoneFold } $null {
+                param($r, $failed)
+                $s.folding = $false
+                if ($failed) { $label.Text = "Did not work: $failed"; return }
+                & $follow ([bool]$r); $label.Text = if ($r) { 'Unfolded' } else { 'Folded' }
+            }.GetNewClosure()
+        }.GetNewClosure())
+        [void]$mPhone.DropDownItems.Add($fold)
+    }
     # The daemon's own auto-lock call does not take here. Writing the setting and restarting profiled does.
     $autoLock = {
         param([int]$seconds)
@@ -695,7 +757,7 @@ public struct RECT { public int L, T, R, B; }
             [void](Invoke-Vphoned 'system.shutdown' @{ force = $true })
         } @([bool]$st.paused) {
             param($r, $failed)
-            if ($failed) { $label.Text = "Shut down did not work: $failed"; $s.closing = $false; $s.export = $null }
+            if ($failed) { $label.Text = "Shut down did not work: $failed"; $s.closing = $false; $s.export = $null; $s.switch = $false }
         }.GetNewClosure()
         $st.paused = $false
     }.GetNewClosure()
@@ -714,6 +776,17 @@ public struct RECT { public int L, T, R, B; }
         } catch { $state.Text = $_.Exception.Message } finally { $save.Dispose() }
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($exportPhone)
+    # Shut this phone down, then show the list of phones. A development copy has no list.
+    $switch = New-Object Windows.Forms.ToolStripMenuItem; $switch.Text = 'S&witch phone...'
+    $switch.Enabled = Test-Path -LiteralPath (Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe')
+    $switch.Add_Click({
+        if ($st.closing) { return }
+        if ($st.install) { $state.Text = 'Wait until the app is installed'; return }
+        $st.switch = $true; $f.Close()
+        # Still here and not closing: the question was answered with Cancel.
+        if (-not $st.closing) { $st.switch = $false }
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($switch)
 
     # Size: the window's client area is the picture plus the two bars, at the picture's shape.
     $chrome = { $menu.Height + $bar.Height }.GetNewClosure()
@@ -749,8 +822,9 @@ public struct RECT { public int L, T, R, B; }
         [void]$mView.DropDownItems.Add($i)
     }
     $mHelp = New-Object Windows.Forms.ToolStripMenuItem; $mHelp.Text = '&Help'
+    $troubles = 'https://atomsprout.com/vphone-windows/docs/guide/troubleshooting#recovery-mode'
     foreach ($h in @(@('&Website', 'https://atomsprout.com/vphone-windows/'), @('&Discord', 'https://discord.gg/eGzEaP6TzR'),
-                     @('&Telegram', 'https://t.me/atomsprout'), @('Follow on &X', 'https://x.com/everettjf'), @('&Report a problem', 'https://github.com/atomsprout/vphone-windows/issues'))) {
+                     @('&Telegram', 'https://t.me/atomsprout'), @('Follow on &X', 'https://x.com/everettjf'), @('The phone does not &start', $troubles), @('&Report a problem', 'https://github.com/atomsprout/vphone-windows/issues'))) {
         $i = New-Object Windows.Forms.ToolStripMenuItem
         $i.Text = $h[0]; $i.Tag = $h[1]
         $i.Add_Click({ Start-Process $this.Tag })
@@ -774,8 +848,8 @@ public struct RECT { public int L, T, R, B; }
     # Start at a size that leaves some of the screen free.
     $area = [Windows.Forms.Screen]::PrimaryScreen.WorkingArea
     $f.ClientSize = New-Object Drawing.Size(430, 1000)
-    $start = [math]::Min(1.0, ($area.Height * 0.86 - ($f.Height - $f.ClientSize.Height) - (& $chrome)) / 1864.0)
-    $f.ClientSize = New-Object Drawing.Size([int](860 * $start), ([int](1864 * $start) + (& $chrome)))
+    $start = [math]::Min(1.0, [math]::Min(($area.Height * 0.86 - ($f.Height - $f.ClientSize.Height) - (& $chrome)) / $st.native[1], $area.Width * 0.86 / $st.native[0]))
+    $f.ClientSize = New-Object Drawing.Size([int]($st.native[0] * $start), ([int]($st.native[1] * $start) + (& $chrome)))
     $f.Location = New-Object Drawing.Point(($area.Left + [int](($area.Width - $f.Width) / 2)), ($area.Top + [int](($area.Height - $f.Height) / 2)))
 
     # 0x4014: no z-order change, no activation, and do not wait for the other process.
@@ -839,9 +913,16 @@ public struct RECT { public int L, T, R, B; }
         if ($position.Checked) { $st.positionText = $state.Text; $positionTimer.Start() }
         else { $positionTimer.Stop(); if ($state.Text -match '^x \d') { $state.Text = $st.positionText } }
     }.GetNewClosure())
+    $launcher = Join-Path $PSScriptRoot 'vphone.ps1'
     $f.Add_FormClosed({
         $controlTimer.Stop(); $controlTimer.Dispose(); $positionTimer.Stop(); $positionTimer.Dispose()
         if ($st.control) { $st.control.Dispose() }
+        if ($st.switch) {
+            # Not before the emulator is gone: the launcher refuses to start a second one.
+            $old = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
+            if ($old) { [void]$old.WaitForExit(15000) }
+            Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", '-Gui', '-ChooseVM')
+        }
     }.GetNewClosure())
     $view.Add_Resize($place)
     $f.Add_Move($place)
@@ -871,10 +952,11 @@ public struct RECT { public int L, T, R, B; }
     # What the window asks iOS every few seconds. It runs in the background, one round at a time.
     $ask = {
         param($p)
-        $a = @{ ready = $p.ready; first = $false; setup = $p.setup; unlock = $p.unlock; locked = $null; text = $null }
+        $a = @{ ready = $p.ready; first = $false; setup = $p.setup; unlock = $p.unlock; locked = $null; text = $null; recovery = $false; fold = $null }
         if (-not $p.ready) {
             try { $a.ready = (Invoke-VphonedHttp 'GET' '/v1/health' $null 5000 | ConvertFrom-Json).status -eq 'ok' } catch {}
             if ($a.ready) { $a.first = $true; $a.setup = 1; $a.unlock = 10 }
+            elseif ($p.folder) { try { $a.recovery = Test-RecoveryMode $p.folder } catch {} }
             return $a
         }
         if ($p.first) {
@@ -905,6 +987,7 @@ public struct RECT { public int L, T, R, B; }
         } elseif ($p.askLocked -and $a.setup -ne 1) {
             try { $a.locked = [bool](Invoke-Vphoned 'notify.state' @{ name = 'com.apple.springboard.lockstate' } 10000).state } catch {}
         }
+        if ($p.askFold) { try { $a.fold = Get-VphoneFold } catch {} }
         if ($p.askClock) { try { [void](Sync-VphoneClock) } catch {} }
         return $a
     }
@@ -915,6 +998,11 @@ public struct RECT { public int L, T, R, B; }
         if ($a.first) { $state.Text = 'Ready'; $st.setupTick = 0 }
         $st.first = $a.first; $st.ready = $a.ready; $st.setup = $a.setup; $st.unlock = $a.unlock
         if ($a.text) { $state.Text = $a.text }
+        if ($a.recovery -and -not $st.recovery) {
+            $st.recovery = $true; $state.Text = 'Stopped in recovery mode: this phone cannot start iOS'
+            if ([Windows.Forms.MessageBox]::Show($f, "This phone stopped in recovery mode: its boot loader did not find an iOS it can start. Waiting does not help.`n`nOpen the page that says what to do?", 'vphone-windows', 'YesNo', 'Warning') -eq 'Yes') { Start-Process $troubles }
+        }
+        if ($null -ne $a.fold -and -not $st.folding) { & $followFold ($a.fold -ge 90) }
         # iOS locks itself after a minute unless Auto-lock says otherwise, and a dark screen ignores
         # touches. Say how to get it back, so it is not taken for a crash.
         $hint = 'Locked: press Ctrl+H to unlock'
@@ -969,6 +1057,7 @@ public struct RECT { public int L, T, R, B; }
             ready = [bool]$st.ready; first = [bool]$st.first; setup = [int]$st.setup; unlock = [int]$st.unlock
             askSetup = ($st.ready -and $st.setup -eq 1 -and $st.setupTick % 10 -eq 1)
             askLocked = ($script:ticks % 2 -eq 0); askClock = ($st.ready -and $script:ticks % 200 -eq 0)
+            folder = $(if (-not $st.recovery) { [string]$VM }); askFold = ($st.foldable -and -not $st.folding)
         }) $answered
     }.GetNewClosure())
     $t.Start()

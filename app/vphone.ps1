@@ -11,11 +11,12 @@ param(
     [string]$BiosDir = (Join-Path $PSScriptRoot "../external/qemu-vphone/pc-bios"),
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
-    # -ChooseVM: ask for the VM folder again (installed copy only).
+    # -ChooseVM: show the list of phones even when there is only one (installed copy only).
     [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
+. (Join-Path $PSScriptRoot 'vphone-devices.ps1')
 # Resolve development defaults only; explicit paths retain their existing meaning.
 if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPath $Qemu -PathType Leaf)) {
     foreach ($relative in '..\_work\qemu-vphone\build-opt\qemu-system-aarch64.exe', '..\_work\qemu-vphone\build\qemu-system-aarch64.exe') {
@@ -28,41 +29,185 @@ function Show-Note([string]$Text, [string]$Icon = 'Information') {
     Add-Type -AssemblyName System.Windows.Forms
     [void][Windows.Forms.MessageBox]::Show($Text, 'vphone-windows', 'OK', $Icon)
 }
+# A folder for a new phone: the first that is free, or that an unfinished run left.
+function Get-NewPhoneFolder($Device) {
+    $name = if ($Device.Name -eq 'ios27') { 'phone' } else { $Device.Name }
+    for ($i = 1; $i -lt 100; $i++) {
+        $path = Join-Path $env:LOCALAPPDATA ("vphone-windows\$name" + $(if ($i -gt 1) { "-$i" }))
+        if (-not (Test-Path -LiteralPath $path)) { return $path }
+        if (Test-Path -LiteralPath (Join-Path $path '.vphone-copy-done')) { continue }
+        if ((Test-Path -LiteralPath (Join-Path $path '.vphone-copy-started')) -or -not (Get-ChildItem -LiteralPath $path -Force | Select-Object -First 1)) { return $path }
+    }
+}
+# Ask for an existing phone folder; nothing when cancelled or when it is not one.
+function Select-PhoneFolder($Owner) {
+    $dlg = New-Object Windows.Forms.FolderBrowserDialog
+    $dlg.Description = 'Choose the phone folder: the one with Disk.img directly inside.'
+    $dlg.ShowNewFolderButton = $false
+    try {
+        if ($dlg.ShowDialog($Owner) -ne 'OK') { return }
+        $missing = @($PhoneFiles | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dlg.SelectedPath $_)) })
+        if ($missing) {
+            [void][Windows.Forms.MessageBox]::Show($Owner, "That folder is not a phone folder: it has no $($missing -join ', ').`n`nChoose the folder that contains Disk.img itself, not the one above it.", 'vphone-windows', 'OK', 'Warning')
+            return
+        }
+        return $dlg.SelectedPath
+    } finally { $dlg.Dispose() }
+}
+# Ask for an exported phone and unpack it into a new folder.
+function Import-Phone($Owner) {
+    $zip = New-Object Windows.Forms.OpenFileDialog; $zip.Filter = 'Exported phone (*.zip)|*.zip'
+    $target = New-Object Windows.Forms.FolderBrowserDialog; $target.Description = 'Choose a new empty folder for the imported phone.'
+    try {
+        if ($zip.ShowDialog($Owner) -ne 'OK' -or $target.ShowDialog($Owner) -ne 'OK') { return }
+        if (Show-PhoneTransfer $Owner 'Import' $target.SelectedPath $zip.FileName) { return $target.SelectedPath }
+    } finally { $zip.Dispose(); $target.Dispose() }
+}
+# The phones this copy knows: one folder per line. The last one used is in vm-folder.txt, which
+# versions before 0.5.3 had alone.
+$phonesFile = Join-Path $env:APPDATA 'vphone-windows\phones.txt'
+$savedFile = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
+function Get-LastPhone {
+    if (Test-Path -LiteralPath $savedFile) { return ([string](Get-Content -LiteralPath $savedFile -Raw -Encoding UTF8)).Trim() }
+    return ''
+}
+function Get-Phones {
+    $seen = @{}
+    $lines = @(); if (Test-Path -LiteralPath $phonesFile) { $lines = @(Get-Content -LiteralPath $phonesFile -Encoding UTF8) }
+    else { $lines = @(Get-LastPhone) }
+    foreach ($line in $lines) {
+        $path = ([string]$line).Trim()
+        if (-not $path -or $path.IndexOfAny([IO.Path]::GetInvalidPathChars()) -ge 0) { continue }
+        # A drive root keeps its backslash.
+        if ($path.Length -gt 3) { $path = $path.TrimEnd('\') }
+        if (-not $seen.ContainsKey($path)) { $seen[$path] = $true; $path }
+    }
+}
+function Save-Phones($Folders) {
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $phonesFile -Parent))
+    Set-Content -LiteralPath $phonesFile -Value (@($Folders) -join "`r`n") -Encoding UTF8
+}
+function Add-Phone([string]$Folder) {
+    if ($Folder.Length -gt 3) { $Folder = $Folder.TrimEnd('\') }
+    $all = @(Get-Phones)
+    if ($all -notcontains $Folder) { Save-Phones ($all + $Folder) }
+    elseif (-not (Test-Path -LiteralPath $phonesFile)) { Save-Phones $all }
+}
+# The list of phones. Returns the folder of the one to start, or nothing.
+function Show-Phones {
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    [Windows.Forms.Application]::EnableVisualStyles()
+    $f = New-Object Windows.Forms.Form
+    $f.Text = 'vphone-windows: phones'; $f.StartPosition = 'CenterScreen'; $f.MinimizeBox = $false; $f.MaximizeBox = $false
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(720, 320); $f.MinimumSize = New-Object Drawing.Size(560, 260)
+    $f.Padding = New-Object Windows.Forms.Padding(12)
+    $ico = Join-Path $PSScriptRoot 'vphone.ico'
+    if (Test-Path -LiteralPath $ico) { $f.Icon = New-Object Drawing.Icon($ico) }
+    $list = New-Object Windows.Forms.ListView
+    $list.Dock = 'Fill'; $list.View = 'Details'; $list.FullRowSelect = $true; $list.MultiSelect = $false; $list.HideSelection = $false
+    $list.AccessibleName = 'Phones'
+    $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
+    foreach ($c in @(@('Phone', 130), @('iOS', 80), @('Folder', 460))) { [void]$list.Columns.Add($c[0], [int]($c[1] * $k)) }
+    $bar = New-Object Windows.Forms.FlowLayoutPanel
+    $bar.Dock = 'Bottom'; $bar.AutoSize = $true; $bar.Padding = New-Object Windows.Forms.Padding(0, 8, 0, 0)
+    $state = @{ folder = $null }
+    $button = { param($text) $b = New-Object Windows.Forms.Button; $b.Text = $text; $b.AutoSize = $true; $b }
+    $start = & $button 'Start'; $make = & $button 'Make a phone...'; $add = & $button 'Add a phone folder...'
+    $open = & $button 'Open an exported phone...'; $forget = & $button 'Remove from list'
+    $chosen = { if ($list.SelectedItems.Count) { $list.SelectedItems[0] } }
+    $buttons = {
+        $row = & $chosen
+        $start.Enabled = [bool]($row -and $row.Tag.ok); $forget.Enabled = [bool]$row
+    }
+    $fill = {
+        param([string]$select)
+        $list.Items.Clear()
+        foreach ($folder in @(Get-Phones)) {
+            $ok = Test-PhoneFolder $folder
+            $info = if ($ok) { Get-PhoneInfo $folder } else { [pscustomobject]@{ Title = '(not found)'; Ios = '' } }
+            $row = New-Object Windows.Forms.ListViewItem($info.Title)
+            [void]$row.SubItems.Add([string]$info.Ios); [void]$row.SubItems.Add($folder)
+            $row.Tag = @{ folder = $folder; ok = $ok }
+            if (-not $ok) { $row.ForeColor = [Drawing.SystemColors]::GrayText }
+            [void]$list.Items.Add($row)
+            if ($folder -eq $select) { $row.Selected = $true; $row.Focused = $true }
+        }
+        if (-not $list.SelectedItems.Count -and $list.Items.Count) { $list.Items[0].Selected = $true; $list.Items[0].Focused = $true }
+        & $buttons
+    }
+    $added = { param($folder) if ($folder) { Add-Phone $folder; & $fill $folder; $list.Select() } }
+    $go = { $row = & $chosen; if ($row -and $row.Tag.ok) { $state.folder = $row.Tag.folder; $f.Close() } }
+    $list.Add_SelectedIndexChanged({ & $buttons })
+    $list.Add_ItemActivate({ & $go })
+    $start.Add_Click({ & $go })
+    $make.Add_Click({ & $added (Show-MakePhone $f) })
+    $add.Add_Click({ & $added (Select-PhoneFolder $f) })
+    $open.Add_Click({ & $added (Import-Phone $f) })
+    $forget.Add_Click({
+        $row = & $chosen
+        if (-not $row) { return }
+        if ([Windows.Forms.MessageBox]::Show($f, "Remove this phone from the list?`n`n$($row.Tag.folder)`n`nIts files stay where they are.", 'vphone-windows', 'OKCancel', 'Question') -ne 'OK') { return }
+        Save-Phones @(@(Get-Phones) | Where-Object { $_ -ne $row.Tag.folder })
+        & $fill ''
+    })
+    $bar.Controls.AddRange(@($start, $make, $add, $open, $forget))
+    $f.Controls.Add($list); $f.Controls.Add($bar); $f.AcceptButton = $start
+    & $fill (Get-LastPhone)
+    $f.Add_Shown({ $f.Activate(); $list.Select() })
+    # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
+    $f.Show(); $f.Hide()
+    [void]$f.ShowDialog()
+    $state.folder
+}
 function Show-MakePhone($Owner) {
     $f = New-Object Windows.Forms.Form
     $f.Text = 'Make a phone folder'; $f.StartPosition = 'CenterParent'
-    $f.ClientSize = New-Object Drawing.Size(660, 440); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(660, 520); $f.AutoScaleMode = 'Dpi'
     $f.Font = New-Object Drawing.Font('Segoe UI', 10)
+    $deviceLabel = New-Object Windows.Forms.Label; $deviceLabel.Text = 'Phone:'; $deviceLabel.SetBounds(12, 15, 60, 24)
+    $device = New-Object Windows.Forms.ComboBox; $device.DropDownStyle = 'DropDownList'; $device.SetBounds(76, 12, 250, 28)
+    $device.AccessibleName = 'Phone'
+    foreach ($d in $PhoneDevices) { [void]$device.Items.Add("$($d.Title), iOS $($d.Ios)") }
     $intro = New-Object Windows.Forms.Label
-    $intro.SetBounds(12, 12, 636, 48)
-    $intro.Text = 'Needs WSL2; no Ubuntu setup needed. Needs 150 GiB free on one drive while it is made. Takes a few hours; about 13.5 GB of firmware plus tools.'
+    $intro.SetBounds(12, 46, 636, 64)
     $destination = New-Object Windows.Forms.TextBox
-    $destination.SetBounds(12, 66, 530, 28); $destination.Text = Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'
-    $browse = New-Object Windows.Forms.Button; $browse.Text = 'Browse...'; $browse.SetBounds(550, 64, 98, 30)
+    $destination.SetBounds(12, 116, 530, 28); $destination.AccessibleName = 'Phone folder'
+    $browse = New-Object Windows.Forms.Button; $browse.Text = 'Browse...'; $browse.SetBounds(550, 114, 98, 30)
+    $picked = @{ path = $false }
     $browse.Add_Click({
         $picker = New-Object Windows.Forms.FolderBrowserDialog
-        try { if ($picker.ShowDialog($f) -eq 'OK') { $destination.Text = $picker.SelectedPath } }
+        try { if ($picker.ShowDialog($f) -eq 'OK') { $destination.Text = $picker.SelectedPath; $picked.path = $true } }
         finally { $picker.Dispose() }
     })
-    $remove = New-Object Windows.Forms.CheckBox; $remove.SetBounds(12, 100, 636, 26)
+    $device.Add_SelectedIndexChanged({
+        $d = $PhoneDevices[$device.SelectedIndex]
+        $intro.Text = "$($d.Note) Needs WSL2; no Ubuntu setup needed. The first phone needs 150 GiB free on one drive while it is made. Takes a few hours; about $($d.Download) GB of firmware plus tools."
+        if (-not $picked.path) { $destination.Text = Get-NewPhoneFolder $d }
+    })
+    $device.SelectedIndex = 0
+    $remove = New-Object Windows.Forms.CheckBox; $remove.SetBounds(12, 150, 636, 26)
     $remove.Text = 'Remove the build environment afterwards (frees about 60 GB)'
-    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 130, 636, 42)
+    $again = New-Object Windows.Forms.CheckBox; $again.SetBounds(12, 178, 636, 26)
+    $again.Text = 'Install iOS again (if a phone made here stops in recovery mode)'
+    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 208, 636, 42)
     $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
-    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 176, 636, 204)
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 254, 636, 206)
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
-    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 394, 100, 32)
-    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 394, 100, 32)
+    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 474, 100, 32)
+    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 474, 100, 32)
     $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null }
     $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
     $start.Add_Click({
         try {
             $job.folder = [IO.Path]::GetFullPath($destination.Text)
             $job.log = Join-Path $env:TEMP ('vphone-make-' + [guid]::NewGuid().ToString('N') + '.log')
-            $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$maker`"", '-Destination', ('"' + $job.folder.TrimEnd('\') + '"'), '-Log', "`"$($job.log)`"")
+            $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$maker`"", '-Destination', ('"' + $job.folder.TrimEnd('\') + '"'), '-Log', "`"$($job.log)`"", '-Device', "`"$($PhoneDevices[$device.SelectedIndex].Id)`"")
             if ($remove.Checked) { $args += '-RemoveDistro' }
+            if ($again.Checked) { $args += '-Reinstall' }
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
-            $start.Enabled = $false; $browse.Enabled = $false; $destination.Enabled = $false; $remove.Enabled = $false
+            foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $false }
             $progress.Text = 'Checking WSL prerequisites...'
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
     })
@@ -100,18 +245,16 @@ function Show-MakePhone($Owner) {
             if (-not $job.process.HasExited) { return }
             $success = $job.process.ExitCode -eq 0 -and -not $job.cancel
             $job.process.Dispose(); $job.process = $null
-            if ($success) {
-                foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
-                    if (-not (Test-Path -LiteralPath (Join-Path $job.folder $name) -PathType Leaf)) { $success = $false }
-                }
-            }
+            if ($success) { $success = Test-PhoneFolder $job.folder }
             if ($success) { $f.DialogResult = 'OK'; $f.Close(); return }
             $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
             $job.folder = $null; $job.cancel = $false
-            $start.Enabled = $true; $browse.Enabled = $true; $destination.Enabled = $true; $remove.Enabled = $true
+            foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $true }
+            # Asked for once: a run that stopped after it goes on from there.
+            $again.Checked = $false
         } catch { $progress.Text = $_.Exception.Message }
     })
-    $f.Controls.AddRange(@($intro, $destination, $browse, $remove, $progress, $tail, $start, $cancel))
+    $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $again, $progress, $tail, $start, $cancel))
     $timer.Start()
     $f.Show(); $f.Hide()
     try { if ($f.ShowDialog($Owner) -eq 'OK') { return $job.folder } }
@@ -145,7 +288,7 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, use Make a phone folder below (WSL2, a few hours, about 13.5 GB of firmware). The guide also has manual steps.'
+    & $add 'If you do not have one yet, use Make a phone folder below (iPhone 16 or iPhone Duo; WSL2, a few hours, about 14 GB of firmware). The guide also has manual steps.'
     & $add 'Open the step-by-step guide' $false $guide
     & $add "Apple's firmware file this project is tested with (iPhone17,3, iOS 27.0.1, about 12 GB)" $false $ipsw
     $bar = New-Object Windows.Forms.FlowLayoutPanel
@@ -155,32 +298,14 @@ function Show-FirstStart {
     $close = New-Object Windows.Forms.Button; $close.Text = 'Close'; $close.AutoSize = $true
     $close.Add_Click({ $f.Close() })
     $pick = New-Object Windows.Forms.Button; $pick.Text = 'Choose phone folder...'; $pick.AutoSize = $true
-    $pick.Add_Click({
-        $dlg = New-Object Windows.Forms.FolderBrowserDialog
-        $dlg.Description = 'Choose the phone folder: the one with Disk.img directly inside.'
-        $dlg.ShowNewFolderButton = $false
-        if ($dlg.ShowDialog($f) -ne 'OK') { return }
-        $missing = @('Disk.img', 'nvram.bin', 'ecid', 'config.plist' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dlg.SelectedPath $_)) })
-        if ($missing) {
-            [void][Windows.Forms.MessageBox]::Show($f, "That folder is not a phone folder: it has no $($missing -join ', ').`n`nChoose the folder that contains Disk.img itself, not the one above it.", 'vphone-windows', 'OK', 'Warning')
-            return
-        }
-        $state.folder = $dlg.SelectedPath; $f.Close()
-    })
+    $pick.Add_Click({ $folder = Select-PhoneFolder $f; if ($folder) { $state.folder = $folder; $f.Close() } })
     $make = New-Object Windows.Forms.Button; $make.Text = 'Make a phone folder...'; $make.AutoSize = $true
     $make.Add_Click({
         $folder = Show-MakePhone $f
         if ($folder) { $state.folder = $folder; $f.Close() }
     })
     $open = New-Object Windows.Forms.Button; $open.Text = 'Open an exported phone...'; $open.AutoSize = $true
-    $open.Add_Click({
-        $zip = New-Object Windows.Forms.OpenFileDialog; $zip.Filter = 'Exported phone (*.zip)|*.zip'
-        $target = New-Object Windows.Forms.FolderBrowserDialog; $target.Description = 'Choose a new empty folder for the imported phone.'
-        try {
-            if ($zip.ShowDialog($f) -ne 'OK' -or $target.ShowDialog($f) -ne 'OK') { return }
-            if (Show-PhoneTransfer $f 'Import' $target.SelectedPath $zip.FileName) { $state.folder = $target.SelectedPath; $f.Close() }
-        } finally { $zip.Dispose(); $target.Dispose() }
-    })
+    $open.Add_Click({ $folder = Import-Phone $f; if ($folder) { $state.folder = $folder; $f.Close() } })
     $bar.Controls.AddRange(@($close, $make, $pick, $open))
     $f.Controls.Add($p); $f.Controls.Add($bar); $f.AcceptButton = $pick
     # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
@@ -196,23 +321,31 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
     if (-not $PSBoundParameters.ContainsKey('Qemu')) { $Qemu = $packagedQemu }
     if (-not $PSBoundParameters.ContainsKey('Dlls')) { $Dlls = Join-Path $PSScriptRoot 'bin' }
     if (-not $PSBoundParameters.ContainsKey('BiosDir')) { $BiosDir = Join-Path $PSScriptRoot 'share' }
-    # The installed copy remembers the VM folder; -VM overrides and replaces it.
-    $saved = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
+    # The installed copy remembers its phones; -VM adds one and starts it. With several phones a
+    # shortcut shows the list, and the command line starts the last one used.
     if ($PSBoundParameters.ContainsKey('VM')) {
         $VM = (Resolve-Path -LiteralPath $VM).Path
     } else {
-        $VM = if (Test-Path -LiteralPath $saved) { (Get-Content -LiteralPath $saved -Raw).Trim() } else { '' }
-        if ($ChooseVM -or -not $VM -or -not (Test-Path -LiteralPath (Join-Path $VM 'Disk.img'))) {
-            if (-not $Gui) {
-                throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).'
-            }
+        $usable = @(Get-Phones | Where-Object { Test-PhoneFolder $_ })
+        $VM = Get-LastPhone
+        if ($VM.Length -gt 3) { $VM = $VM.TrimEnd('\') }
+        if ($usable -notcontains $VM) { $VM = if ($usable.Count -eq 1) { $usable[0] } else { '' } }
+        if (-not $Gui) {
+            if (-not $VM) { throw 'A VM folder is required. Run: vphone.cmd -VM "C:\path\to\your VM folder" (containing Disk.img, nvram.bin, ecid, config.plist and the Apple boot ROMs).' }
+        } elseif (-not $usable.Count -and -not $ChooseVM) {
             $VM = Show-FirstStart
             if (-not $VM) { exit 1 }
+        } elseif ($ChooseVM -or $usable.Count -gt 1) {
+            if (-not $ChooseVM -and (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue)) {
+                Show-Note 'vphone-windows is already running. Use Phone > Switch phone in its window to start another phone.' 'Warning'; exit 1
+            }
+            $VM = Show-Phones
+            if (-not $VM) { exit 0 }
         }
     }
-    [void](New-Item -ItemType Directory -Force -Path (Split-Path $saved -Parent))
-    Set-Content -LiteralPath $saved -Value $VM -Encoding UTF8
-    if ($ChooseVM) { exit 0 }
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $savedFile -Parent))
+    Add-Phone $VM
+    Set-Content -LiteralPath $savedFile -Value $VM -Encoding UTF8
 }
 if ($Export) {
     if (Show-PhoneTransfer $null 'Export' $VM $Export) { exit 0 }
@@ -225,7 +358,7 @@ if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
 }
 $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
-foreach ($f in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
+foreach ($f in $PhoneFiles) {
     if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
 }
 $ecid = (Get-Content "$VM/ecid" -Raw).Trim()

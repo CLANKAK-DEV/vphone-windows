@@ -17,7 +17,7 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | Switch | Purpose |
 |---|---|
 | `-VM <folder>` | Choose the folder containing `Disk.img` |
-| `-ChooseVM` | Choose and remember a VM folder |
+| `-Gui -ChooseVM` | Show the list of phones and start the chosen one (installed copy only) |
 | `-Gui` | Open the graphical first-start flow |
 | `-Qemu <exe>` | Select a custom or debug QEMU executable |
 | `-AllCores` | Disable default performance-core pinning, in the launcher and in QEMU (sets `VPHONE_CPUS=all`) |
@@ -25,7 +25,7 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-Export <file.zip>` | Export the selected stopped phone to a new ZIP; does not boot it |
 | `-Stop` | Shut the phone down cleanly |
 
-The remembered folder is stored in `%APPDATA%\vphone-windows\vm-folder.txt`. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
+The installed copy keeps its list of phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` there. `-VM` adds a phone to the list; without `-VM` and `-Gui`, the last one used is started. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
 
 ## vphone-make.ps1
 
@@ -38,6 +38,8 @@ From a source checkout:
 | Option | Purpose |
 |---|---|
 | `-Destination FOLDER` | Empty Windows phone folder; default `%LOCALAPPDATA%\vphone-windows\phone` |
+| `-Device MODEL` | `iPhone17,3` (iPhone 16, the default) or `iPhone19,4` (iPhone Duo) |
+| `-Reinstall` | Install iOS again on a blank disk from firmware that is already prepared; needs an empty destination |
 | `-Log FILE` | Progress log; default `%LOCALAPPDATA%\vphone-windows\make.log` |
 | `-WslFolder FOLDER` | Location of the new `vphone-make` environment; default `vphone-make-wsl` beside the destination |
 | `-Tools FILE` | Local prebuilt tools archive; logs its SHA256 without enforcing published metadata |

@@ -10,7 +10,7 @@ title: Requirements
 | CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. |
 | RAM | 16 GB or more. The test machine has 32 GB; the launcher defaults to 8 GB of guest RAM. |
 | GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs remain unverified. |
-| Phone | The tested combination is iPhone17,3, iOS 27.0.1, at 2x display scale. Other combinations are not established here. |
+| Phone | Most testing used iPhone17,3 (iPhone 16), iOS 27.0.1, at 2x display scale. iPhone19,4 (iPhone Duo), iOS 27.1, at 3x was tested for 0.5.3: first start, touch, folding and restart. Other combinations are not established here. |
 
 `VK_EXT_external_memory_host` lets the graphics stack import host memory into Vulkan. The user guides do not establish a standalone extension-check procedure. Try starting the phone; if the window stays black for more than a few minutes, follow [Troubleshooting](troubleshooting.md) and inspect the logs.
 
@@ -24,13 +24,13 @@ These are project requirements and one-machine results, not evidence that every 
 | Existing distribution selected with `-Distro` | At least 100 GiB free in its Linux filesystem, plus 70 GiB at the Windows destination |
 | Copy it to Windows | At least 70 GiB free at the Windows destination |
 | Phone storage | `Disk.img` can be up to 64 GB; keep the rest of the phone folder with it |
-| Firmware downloads | About 13.5 GB: 12.3 GB iPhone firmware and 1.2 GB cloudOS, plus tools and sources |
+| Firmware downloads | About 13.5 GB: 12.3 GB iPhone firmware (12.7 GB for an iPhone Duo) and 1.2 GB cloudOS, plus tools and sources |
 | Earlier tools-only source setup (2026-12-06, Ubuntu 26.04, kernel 6.18.58.1) | Grew to 21 GB, including 9 GB of kernel source; this is not the prebuilt flow |
 | Optional Windows source build | About 7 GB for sources plus build, excluding tools, packaging output and the phone image |
 
 The repository does not give a separate installed-emulator disk-space requirement. The WSL and Windows allowances above are for different stages; you need room for both when making and copying a phone.
 
-Allow a few hours to make a phone. See [Make a phone folder](phone-folder.md) for setup details and the release verification record.
+Allow a few hours to make a phone. The iPhone Duo takes longer: about four hours on the test machine after the downloads. See [Make a phone folder](phone-folder.md) for setup details and the release verification record.
 
 ## WSL2 for phone creation
 

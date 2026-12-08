@@ -3,9 +3,16 @@ param(
     [string]$Log = (Join-Path $env:LOCALAPPDATA 'vphone-windows\make.log'),
     # Empty uses an isolated environment, never the user's default distro.
     [string]$Distro = '',
-    [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro
+    [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro,
+    # Which phone to make: an Id of vphone-devices.ps1.
+    [string]$Device = 'iPhone17,3',
+    # Install iOS again on a phone that was made but does not start. Needs an empty destination.
+    [switch]$Reinstall
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'vphone-devices.ps1')
+$model = $PhoneDevices | Where-Object { $_.Id -eq $Device }
+if (-not $model) { throw "Unknown device: $Device. Known: $(($PhoneDevices | ForEach-Object { $_.Id }) -join ', ')" }
 # wsl.exe does not understand a quoted distribution name.
 if ($Distro -and $Distro -notmatch '^[A-Za-z0-9._-]+$') { throw "Unexpected WSL distribution name: $Distro" }
 $ownDistro = -not $Distro
@@ -22,7 +29,7 @@ function Invoke-Linux([string]$Command, [switch]$Live, [switch]$Root) {
     if ($Live) {
         $cleanup = ':'
         if ($Command.Contains('./setup/create-vm.sh --device')) {
-            $cleanup = $script:toolPath + '; if [ -x "$VPL/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/ios27/Disk.img" ]; then "$VPL/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/ios27"; fi'
+            $cleanup = $script:toolPath + '; if [ -x "$VPL/tools/dfu-stop.sh" ] && [ -f "$HOME/vphone-setup-work/devices/VMNAME/Disk.img" ]; then "$VPL/tools/dfu-stop.sh" "$HOME/vphone-setup-work/devices/VMNAME"; fi'.Replace('VMNAME', $model.Name)
         }
         $body = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes(("set -e`n$Command").Replace("`r", '')))
         $Command = @'
@@ -101,7 +108,7 @@ function Invoke-MakeStep([int]$Number, [string]$Name, [string]$Command) {
 try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $Log -Parent))
-    Set-Content -LiteralPath $Log -Value 'PROGRESS Making a phone takes a few hours. Firmware downloads total about 13.5 GB; tools and sources need additional downloads.' -Encoding UTF8
+    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with iOS $($model.Ios) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
     if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
@@ -114,9 +121,30 @@ try {
         try { $names = @(& wsl.exe -l -q 2>$null) } catch { $names = @() }
         $exists = @($names | ForEach-Object { ($_ -replace "`0", '').Trim() }) -contains $Distro
     }
+    # Say what is wrong with the destination now, not after hours of work.
+    $copyStarted = Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started')
+    $copyDone = Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-done')
+    $used = (Test-Path -LiteralPath $Destination) -and [bool](Get-ChildItem -LiteralPath $Destination -Force | Select-Object -First 1)
+    if ($used -and -not $copyStarted) { throw 'The folder is not empty. Choose an empty folder; existing phone data will not be overwritten.' }
+    if ($copyDone) {
+        $there = Get-PhoneInfo $Destination
+        if ($Reinstall -or ($ownDistro -and -not $exists) -or $there.Id -ne $model.Id) {
+            throw "The folder already holds a finished phone ($($there.Title)). Choose an empty folder for the new one."
+        }
+    }
     $needs = @{}
-    if (-not (Test-Path -LiteralPath (Join-Path $Destination '.vphone-copy-started'))) { $needs[[IO.Path]::GetPathRoot($Destination)] = 70GB }
+    if (-not $copyStarted) { $needs[[IO.Path]::GetPathRoot($Destination)] = 70GB }
     if ($ownDistro -and -not $exists) { $root = [IO.Path]::GetPathRoot($WslFolder); $needs[$root] += 80GB }
+    elseif ($ownDistro) {
+        # A second phone in the existing environment: its firmware, restore files and disk.
+        $base = Get-ChildItem HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss -ErrorAction SilentlyContinue |
+            Get-ItemProperty | Where-Object { $_.DistributionName -eq $Distro } | Select-Object -First 1
+        $state = ''
+        try { $state = (& wsl.exe -d $Distro -- sh -c "cat ~/vphone-setup-work/devices/$($model.Name)/.create-state 2>/dev/null; true") -join ' ' } catch {}
+        if ($base -and $state -notmatch '\brestore\b') {
+            $root = [IO.Path]::GetPathRoot(($base.BasePath -replace '^\\\\\?\\', '')); $needs[$root] += 60GB
+        }
+    }
     foreach ($root in $needs.Keys) {
         $drive = New-Object IO.DriveInfo($root)
         if ($drive.AvailableFreeSpace -lt $needs[$root]) { throw ("Drive {0} needs {1} GiB free for the phone and build environment." -f $root, ($needs[$root] / 1GB)) }
@@ -179,9 +207,10 @@ case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-
 printf 'VPL=%q' "$VPL"
 '@
     }
-    $spaceCheck = if ($ownDistro) { 'sudo -n true' } else { $script:toolPath + "`n" + @'
+    $vmName = "VMNAME=$($model.Name)`n"
+    $spaceCheck = if ($ownDistro) { 'sudo -n true' } else { $vmName + $script:toolPath + "`n" + @'
 free=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
-if [ -f "$VPL/.windows-setup-done" ] && grep -qxs cfw "$HOME/vphone-setup-work/devices/ios27/.create-state" 2>/dev/null; then
+if [ -f "$VPL/.windows-setup-done" ] && grep -qxs cfw "$HOME/vphone-setup-work/devices/$VMNAME/.create-state" 2>/dev/null; then
     echo 'PROGRESS WSL tools and phone are complete; no build space needed.'
 else
     [ "$free" -ge 104857600 ] || { echo 'WSL needs at least 100 GiB free under your Linux home for sources, firmware and restore files.'; exit 1; }
@@ -189,7 +218,7 @@ fi
 sudo -n true || { echo 'sudo still asks for a password in WSL. Run the three commands of the guide by hand instead.'; exit 1; }
 '@ }
     Invoke-MakeStep 2 'Check space and sudo' $spaceCheck
-    $prefix = $script:toolPath + "`n" + @'
+    $prefix = $vmName + $script:toolPath + "`n" + @'
 export VSETUP_SRC="$VPL" VSETUP_DEVICES="$HOME/vphone-setup-work/devices" VSETUP_CACHE="$HOME/.cache/vphone"
 export VSETUP_ASSUME_YES=1 SUDO_ASKPASS=/bin/false
 sudo() { command sudo -n "$@"; }
@@ -260,18 +289,38 @@ if [ -f .windows-setup-done ] && [ "$(cat .windows-setup-done)" = "$(uname -r)" 
 else ./setup/setup.sh -y && uname -r > .windows-setup-done; fi
 '@)
     try { Stop-UsbHelpers } catch {}
-    Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + @'
-
+    $make = "./setup/create-vm.sh --device $($model.Id) --ios $($model.Ios) --scale $($model.Scale) --name $($model.Name) --no-first-boot -y"
+    $again = "reinstall=$(if ($Reinstall) { 1 } else { 0 })`n"
+    Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + "`n" + $again + @'
 cd "$VPL"
-if grep -qxs cfw "$VSETUP_DEVICES/ios27/.create-state" 2>/dev/null; then
+vm="$VSETUP_DEVICES/$VMNAME"
+state="$vm/.create-state"
+# Changing the installed system (the cfw step) starts the phone's disk in a helper system. If that
+# stopped part way, or the finished phone does not start, the disk is in an unknown state: install
+# iOS again on a blank one, from the firmware that is already prepared, and change that.
+if grep -qxs restore "$state" && { [ "$reinstall" = 1 ] || { ! grep -qxs cfw "$state" && [ -d "$vm/.runs-sshrd" ]; }; }; then
+    echo 'PROGRESS Installing iOS again on a blank disk.'
+    "$VPL/tools/dfu-stop.sh" "$vm" || true
+    if ls "$vm"/*_Restore/BuildManifest.plist.full-restore >/dev/null 2>&1; then
+        "$VPL/tools/restore-tree-mode.sh" "$VSETUP_DEVICES" "$VMNAME" full
+    fi
+    grep -vxE 'restore|cfw|booted' "$state" > "$state.new" || true
+    mv "$state.new" "$state"
+    rm -rf "$vm/.runs-sshrd"
+elif [ "$reinstall" = 1 ]; then
+    echo 'PROGRESS There is no installed phone to repeat; making it from where it stopped.'
+fi
+if grep -qxs cfw "$state" 2>/dev/null; then
     echo 'PROGRESS Phone already made; skipping creation.'
 else
     # The phone's first start is left to Windows: WSL has only a software Vulkan driver, which
     # stopped it every time, and the Windows graphics driver is faster anyway.
-    ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot -y
+    MAKECOMMAND
 fi
-./setup/start-vm.sh --stop ios27
-'@)
+./setup/start-vm.sh --stop "$VMNAME"
+# iOS starts by itself only with auto-boot set; without it the phone stops in recovery mode.
+{ grep -aq 'auto-boot=true' "$vm/nvram.bin" && ! grep -aq 'auto-boot=false' "$vm/nvram.bin"; } || { echo 'The phone was made but would stop in recovery mode (auto-boot is off). Run again with "Install iOS again".'; exit 1; }
+'@.Replace('MAKECOMMAND', $make))
     try { Stop-UsbHelpers } catch {}
     # A copy that was interrupted starts over; a finished or foreign one is left to the step below.
     $disk = Join-Path $Destination 'Disk.img'
@@ -284,9 +333,9 @@ fi
     }
     Invoke-MakeStep 6 'Copy phone to Windows and verify' ($prefix + "`n" + 'dest=' + (Quote-Bash $linuxDestination) + @'
 
-src="$VSETUP_DEVICES/ios27"
+src="$VSETUP_DEVICES/$VMNAME"
 for f in Disk.img nvram.bin ecid config.plist; do [ -s "$src/$f" ] || { echo "Missing source file: $f"; exit 1; }; done
-if [ -f "$dest/.vphone-copy-done" ] && cmp -s "$src/.create-state" "$dest/.create-state"; then
+if [ -f "$dest/.vphone-copy-done" ] && cmp -s "$src/.create-state" "$dest/.create-state" && cmp -s "$src/ecid" "$dest/ecid"; then
     valid=1
     for f in Disk.img nvram.bin ecid config.plist; do [ -s "$dest/$f" ] && [ "$(stat -c %s "$src/$f")" = "$(stat -c %s "$dest/$f")" ] || valid=0; done
     [ "$valid" = 0 ] || { echo 'PROGRESS Windows copy already complete; skipping copy.'; exit 0; }

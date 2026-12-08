@@ -94,7 +94,7 @@ try {
     # qemu-xhci, USB HID/hub, gfx-mmio and vsock devices request no other ROMs.
     # This is deliberately scoped to the launcher, not arbitrary -Extra devices.
     Copy-Item -LiteralPath (Join-Path $bios 'efi-virtio.rom') -Destination (Join-Path $Out 'share')
-    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-make.ps1', 'wsl-tools.txt', 'vphone-transfer.ps1', 'vphone-transfer-ui.ps1', 'vphone-ctl.ps1', 'vphone-window-control.cs', 'vphoned.py', 'vphone.ico', 'VERSION') {
+    foreach ($name in 'vphone.cmd', 'vphone.ps1', 'vphone-make.ps1', 'vphone-devices.ps1', 'wsl-tools.txt', 'vphone-transfer.ps1', 'vphone-transfer-ui.ps1', 'vphone-ctl.ps1', 'vphone-window-control.cs', 'vphoned.py', 'vphone.ico', 'VERSION') {
         Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $Out
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'controls') -Destination $Out -Recurse
@@ -160,8 +160,8 @@ first time takes 10-15 seconds.
 
 1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
    Click "Make a phone folder..." on first start for unattended setup with a
-   live log and resume support. Needs WSL2, Ubuntu 25.04+ as the default distro
-   and noninteractive sudo permission. Or follow the manual steps below.
+   live log and resume support: iPhone 16 or iPhone Duo. Needs WSL2 and 150 GiB
+   free; it sets up its own Ubuntu. Or follow the manual steps below.
    The emulator runs a phone image that you make yourself from firmware Apple
    publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
    vphone-linux (https://github.com/atomsprout/vphone-linux):
@@ -177,8 +177,8 @@ first time takes 10-15 seconds.
 
 2. START
    Start menu > vphone-windows. The first time it asks for the VM folder and
-   remembers it ("Choose VM folder" changes it). The iPhone window appears in
-   about a minute. Home, Lock, Volume, Screenshot and Shut down are in its
+   remembers it. With several phones it shows a list ("Phones" in the Start menu
+   always does). The iPhone window appears in about a minute. Home, Lock, Volume, Screenshot and Shut down are in its
    Phone menu.
    From a terminal instead:
      .\vphone.cmd -VM "C:\path\to\your VM folder"

@@ -62,7 +62,8 @@ Section "Install"
 
   CreateDirectory "$SMPROGRAMS\${APP}"
   CreateShortcut "$SMPROGRAMS\${APP}\${APP}.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui' "$INSTDIR\vphone.ico" 0
-  CreateShortcut "$SMPROGRAMS\${APP}\Choose VM folder.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui -ChooseVM' "$INSTDIR\vphone.ico" 0
+  CreateShortcut "$SMPROGRAMS\${APP}\Phones.lnk" "${PS}" '${PSARGS} "$INSTDIR\vphone.ps1" -Gui -ChooseVM' "$INSTDIR\vphone.ico" 0
+  Delete "$SMPROGRAMS\${APP}\Choose VM folder.lnk"
   CreateShortcut "$SMPROGRAMS\${APP}\README.lnk" "$INSTDIR\README.txt"
   CreateShortcut "$SMPROGRAMS\${APP}\Uninstall.lnk" "$INSTDIR\uninstall.exe"
 
@@ -89,6 +90,7 @@ Section "Uninstall"
   Delete "$INSTDIR\vphone.cmd"
   Delete "$INSTDIR\vphone.ps1"
   Delete "$INSTDIR\vphone-make.ps1"
+  Delete "$INSTDIR\vphone-devices.ps1"
   Delete "$INSTDIR\vphone-ctl.ps1"
   Delete "$INSTDIR\vphone-window-control.cs"
   Delete "$INSTDIR\controls\Thumb stick and buttons.txt"
