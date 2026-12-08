@@ -73,9 +73,10 @@ speed and games.
 | 0.5.0 | Find the limit, take the easy gains | Done: the profile is published, and the window no longer freezes |
 | 0.5.1 | The emulator core | Released: the phone starts on processors with fewer than eight usable threads; the 2.5-second aim was not reached |
 | 0.5.2 | Games | Released: one level of osu! finished by script with the mouse, frame rate published; controllers not tested with hardware |
-| 0.5.3 | Making a phone is more reliable | A build that was stopped and resumed still boots; when it fails, the user is told what to do next |
-| 0.5.4 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
-| 0.5.5 | More apps | It is known whether OpenGL ES can work; if it can, one such app runs |
+| 0.5.3 | Choose the device; iPhone Duo | An iPhone Duo made with the maker starts on Windows, takes touches and folds; a resumed build still boots |
+| 0.5.4 | iPad, and more apps tried | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
+| 0.5.5 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
+| Later | Apple TV, OpenGL ES | Experiments first; see below |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -177,24 +178,34 @@ Released on 2026-12-07 with one level of osu!; nobody has yet played it by hand 
 What to expect: games limited by one CPU thread, which is most 3D engines, will stay slow on
 x86. Online games with account sign-in and integrity checks will likely refuse this environment.
 
-## 0.5.3 — making a phone is more reliable
+## 0.5.3 — choose the device; iPhone Duo
 
-Goal: nobody spends hours on a phone that does not start, without being told why.
+What is known about other devices is in the [feasibility note](research-devices.md).
 
+- [ ] Choose the device when making a phone, with one folder per device. Firmware still comes from Apple
+      to the user's own machine.
+- [ ] Make an iPhone Duo (iOS 27.1, at 3x) and start it on Windows.
+- [ ] **Fold** in the Phone menu, with the window turning when the phone is open.
 - [ ] Find why a finished phone can end in iBoot's recovery mode (issue 5).
-- [ ] When resuming, check that each earlier step was really completed.
-- [ ] Repeat a single step without a full rebuild, where that is possible.
+- [ ] When resuming, check that each earlier step was really completed, and repeat a single step
+      where that is possible.
 - [ ] When the phone is in recovery mode, say so in the window instead of showing a black picture.
 
-## 0.5.4 — everyday faults
+## 0.5.4 — iPad, and more apps tried
+
+- [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
+- [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
+
+## 0.5.5 — everyday faults
 
 - [ ] **Phone > Mute** reports an error.
 - [ ] Maps is sometimes black on its first opening after a start.
 - [ ] Sound is quiet and late.
 - [ ] Location on first boot, so Weather works without manual steps.
 
-## 0.5.5 — more apps
+## After that
 
+- [ ] Apple TV HD, as an experiment. An Apple Watch needs a Mac to make its kernel, so it waits.
 - [ ] OpenGL ES: investigate whether it can work on the paravirtual GPU, or document it as a hard
       limit. Three of the ten tested apps fail because of it, and two more probably do. Injecting
       ANGLE's Metal backend or building it into apps is not possible for third-party binaries.
@@ -209,8 +220,6 @@ Version 0.6.0 waits until several other people's PCs have made a phone from noth
 
 ## Not scheduled
 
-- Other devices: iPhone Duo first, then iPad and Apple TV. See the
-  [feasibility note](research-devices.md). Where it goes in the order above is being decided.
 - Motion sensors (tilt) from the keyboard or a controller.
 - A display width that is a multiple of 32 pixels, which avoids full-screen copies on NVIDIA.
 - Graphics-card power mode: upstream, locking the GPU clocks on Linux cut guest GPU time to a
