@@ -105,6 +105,8 @@ The trimmed profile keeps Weather by default. See [Benchmarks](benchmarks.md) fo
 Battery state is set through QEMU's control socket: `qom-set /machine/battery charge 80` and `qom-set /machine/battery connected false`. Machine options `sound=off` and `audiodev=<id>` disable sound or choose a QEMU audio backend.
 
 - [tools/bench.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/bench.py): idle CPU, app launch and scrolling measurements; see [Benchmarks](benchmarks.md).
+- [tools/live-ab.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/live-ab.py): compare two ways of translating in one running phone.
+- [tools/translation-test](https://github.com/atomsprout/vphone-windows/blob/main/tools/translation-test/run.sh): run random ARM64 code with translation options off and on and compare the results.
 - [tools/thread-cpu.ps1](https://github.com/atomsprout/vphone-windows/blob/main/tools/thread-cpu.ps1): host CPU time by QEMU thread name.
 - [tools/try-app.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/try-app.py): install, open and observe an app.
 - [tools/crash-summary.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/crash-summary.py): list or summarize crash reports. See [Compatibility](compatibility.md).

@@ -218,11 +218,12 @@ What the translated code consists of, and what each idea could give, is in
 
 - [ ] Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps, scrolling, and what keeps it
       busy in the first five minutes.
-- [ ] Take two upstream branches: drop only the oldest translations when the buffer is full, and keep the
-      kernel's address translations between processes. Compare within one running phone.
+- [x] Take two upstream branches: drop only the oldest translations when the buffer is full (no gain here, off), and
+      keep the kernel's address translations between processes (on, not measured separately).
 - [ ] Try large memory pages for the translated code.
-- [ ] A prototype with larger translated blocks. It decides whether translating iOS's shared cache in
-      advance is worth trying later.
+- [x] A prototype with larger translated blocks: apps appear about 7% sooner on an iPhone 16 and about 9% on an
+      iPhone Duo ([numbers](benchmarks.md#longer-translated-blocks)). On in the next release.
+- [ ] Keep the phone's registers in x86 registers across memory accesses. Find out first how much it could give.
 
 ## 0.5.7 — faster phone creation
 

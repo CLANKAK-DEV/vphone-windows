@@ -378,7 +378,9 @@ $res = if (Test-Path "$VM/gfx-res") { (Get-Content "$VM/gfx-res" -Raw).Trim() } 
 
 # The translation-engine switches vphone-linux's run-vphone.sh sets.
 $env:VPHONE_TARGET_PAGE_BITS = '14'; $env:VPHONE_TLB_RANGE_PAGES = '1'
-$env:VPHONE_XPAGE_LINKS = '1'; $env:VPHONE_RET_PREFETCH = '2'; $env:QEMU_TLB_UNSYNCED = '2'
+$env:VPHONE_XPAGE_LINKS = '1'; $env:VPHONE_RET_PREFETCH = '0'; $env:QEMU_TLB_UNSYNCED = '2'
+# Translated blocks go on past forward branches; VPHONE_LONG_TB=0 in the environment turns it off.
+if (-not $env:VPHONE_LONG_TB) { $env:VPHONE_LONG_TB = '3' }
 $env:VPHONE_XHCI_NONREMOVABLE = '0x1fe'
 # The graphics library keeps its record of used pipelines below HOME and prepares them at the next
 # start. Windows does not set HOME for a program started from the Start menu.

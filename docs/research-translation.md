@@ -3,7 +3,7 @@ title: Can the ARM code run faster on x86?
 ---
 
 Written 2026-12-08. A measurement of the translated code, a reading of upstream's unmerged work, and two
-papers. Nothing proposed here has been built yet.
+papers. The first steps were built the same day; [what they gave](#what-the-first-steps-gave) is at the end.
 
 ## It is already translated, not interpreted
 
@@ -110,4 +110,23 @@ On Linux, QEMU asks for large memory pages for its buffer and the phone's memory
 4. Only if 3 shows a clear gain: translate iOS's shared cache once in advance with the same method.
 
 A phone that feels like a real one is not within reach on x86. A reasonable hope for steps 1 and 2 is 5–15%, most of it
-on the iPhone Duo, and for step 3 another 10–30%. These are guesses until something is measured.
+on the iPhone Duo, and for step 3 another 10–30%. These were guesses before anything was measured.
+
+## What the first steps gave
+
+2026-12-08. Conditions and numbers are in [benchmarks](benchmarks.md#longer-translated-blocks).
+
+- **Larger blocks, first form:** a block goes on past up to three forward conditional branches, and follows a forward jump
+  within its page. Apps appeared about 7% sooner on the iPhone 16 and about 9% on the iPhone Duo. It is on.
+- **Upstream's prefetch finding** holds here too: about 2% sooner without it. It is off.
+- **Dropping only the oldest translations** made no difference to opening apps on the Duo. It stays off.
+- **Condition flags:** a compare computes and stores four values that are mostly never read. Leaving them out gave
+  1–2%, which is within the noise. It stays off.
+- **One TLB check for neighbouring memory accesses** was not built. It would replace the check with a
+  shorter one, not remove it; the estimate was 3% at most.
+- Keeping the kernel's address translations between processes is included and on, not measured separately.
+- Large pages were not tried.
+
+After the change, sampled on the iPhone 16, writing registers to memory was still 22% of the translated code and TLB checks
+17%. Every memory access may fault, and the registers have to be in memory by then, so longer blocks alone do not remove
+those writes. A clearly larger gain needs registers that stay in x86 registers across memory accesses and blocks.

@@ -176,6 +176,30 @@ asleep (55% of the samples) are left out; the rest is 100%.
 More than half is the translated code itself, which work on QEMU's C code, PGO included, cannot
 make faster.
 
+## Longer translated blocks
+
+2026-12-08, i9-14900F, RTX 4080 SUPER, the emulator after 0.5.5, iOS 27.0.1 on the iPhone 16 and the iPhone Duo's
+own iOS, eight guest CPUs. Each comparison is one start of the phone in which the way of translating was switched back and
+forth. A round ends and opens Settings, Calendar and Notes once uncounted, then three times counted (four in the
+last row of the table). The first round after each start is left out. Values are medians over all counted launches.
+
+| What was switched | Phone | Launches old / new | App appears, s: old / new | CPU cycles per launch, billions: old / new |
+|---|---|---|---|---|
+| Blocks go on past forward branches (`VPHONE_LONG_TB=3`) | iPhone 16 | 36 / 36 | 3.88 / 3.59 | 31.8 / 30.0 |
+| The same | iPhone Duo | 36 / 27 | 6.46 / 5.85 | 74.2 / 68.0 |
+| Return-address prefetch off | iPhone 16 | 27 / 36 | 3.37 / 3.30 | 27.7 / 27.2 |
+| Condition flags that nothing reads are dropped (`VPHONE_FLAGS=1`) | iPhone 16 | 36 / 18 | 3.33 / 3.28 | 27.8 / 27.6 |
+| Only the oldest translations are dropped when the buffer is full (`VPHONE_TB_RECYCLE=1`) | iPhone Duo | 36 / 48 | 5.09 / 5.18 | 65.0 / 65.9 |
+
+- Rows are separate starts and cannot be compared with each other. The first two ran with the prefetch on for the
+  iPhone 16 and off for the Duo.
+- On the Duo, the medians of single rounds were 5.3 to 7.6 seconds in the second row, so 9% is a rough figure.
+- In the flags row, two early rounds are left out because another program was running.
+- The first two changes are on. The last two showed no clear gain and stay off.
+- An average block went from 18 to 32 bytes of ARM code and from 413 to about 535 bytes of x86 code on the iPhone 16.
+- The iPhone 16 reached the unlocked state 37 seconds after the start with it, measured once. It was not compared with the old way.
+- Scrolling and idle use were not measured.
+
 ## Comparing builds and profiling
 
 These Windows developer tools use Python 3's standard library and ctypes and run
@@ -210,7 +234,10 @@ run failed. The launcher uses `-NoBar` to avoid a second control client.
 python tools/ab.py --vm PHONE_FOLDER --arm name=base,qemu=BASE_EXE --arm name=pgo,qemu=PGO_EXE,env:VPHONE_RAS=0 --boots 3 --settle 240 --launches 6 --out _work/ab/comparison
 ```
 
-The output directory contains `results.json` and per-run launcher and benchmark
+`tools/live-ab.py` switches a way of translating in a running phone instead, which shows smaller
+differences than separate starts do. Its help text has the commands.
+
+The output directory of `tools/ab.py` contains `results.json` and per-run launcher and benchmark
 logs. `--resume` with the same arguments skips finished runs, including failures;
 settings and executable hashes must match. An unfinished run is attempted again,
 but a still-running QEMU is refused. Failures remain visible in JSON and the

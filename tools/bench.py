@@ -66,9 +66,11 @@ def screen_sample(q, path):
     if maximum != 255 or width <= 0 or height <= 0:
         raise ValueError("expected an 8-bit RGB screendump")
     pixels = memoryview(data)[header.end():]
-    if len(pixels) != width * height * 3:
+    # QEMU pads each row to four bytes when the width asks for it (iPhone Duo: 1398).
+    stride = (width * 3 + 3) & ~3 if len(pixels) == height * ((width * 3 + 3) & ~3) else width * 3
+    if len(pixels) != stride * height:
         raise ValueError("incomplete RGB screendump")
-    channels = tuple(b''.join(bytes(pixels[y * width * 3 + c:(y + 1) * width * 3:24])
+    channels = tuple(b''.join(bytes(pixels[y * stride + c:y * stride + width * 3:24])
                               for y in range(0, height, 8)) for c in range(3))
     return width, height, channels
 

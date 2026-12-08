@@ -2,6 +2,31 @@
 
 ## Unreleased
 
+### Changed
+
+- Apps open a little faster. QEMU used to end a piece of translated code at every branch, after 4.6 ARM
+  instructions on average; it now goes on past forward branches, which gives about 8. In one running phone,
+  switched back and forth, apps appeared about 7% sooner on an iPhone 16 (median 3.6 instead of 3.9 seconds)
+  and about 9% sooner on an iPhone Duo (5.9 instead of 6.5 seconds, with large differences between rounds).
+  `VPHONE_LONG_TB=0` in the environment turns it off.
+- The return-address prefetch is off. Upstream found that it costs more than it gives; here apps appeared about
+  2% sooner without it.
+- Upstream's change that keeps the kernel's address translations when iOS changes between processes is included
+  and on. Its effect was not measured separately.
+
+### For developers
+
+- `tools/live-ab.py` compares two ways of translating in one running phone.
+- `tools/translation-test` runs random ARM64 code with the new translation options off and on and compares the results.
+- `tools/bench.py` reads the iPhone Duo's screen, whose rows are padded.
+
+### What was checked
+
+On 2026-12-08 on the test machine (i9-14900F, RTX 4080 SUPER, Windows 11): both phones started, unlocked and
+opened Settings, Calendar and Notes repeatedly with the longer pieces. 303 random programs of 400 routines each gave
+the same registers, flags and memory with the options off and on. Games, other `.ipa` files and long use
+were not tested with it. Conditions and numbers are in [benchmarks.md](docs/benchmarks.md#longer-translated-blocks).
+
 ## 0.5.5 — 2026-12-08
 
 ### Fixed

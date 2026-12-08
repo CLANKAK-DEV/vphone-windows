@@ -21,7 +21,7 @@ Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
 | `build/build.sh` | The one build script for QEMU and the graphics library (MSYS2 CLANG64) |
 | `installer/` | NSIS script and `build.ps1`, which makes the installer and source archives |
 | `external/` | Four git submodules pinned to the `vphone-windows` branch of our forks: vphone-linux, qemu-vphone, reims-vgpu, metal2vulkan |
-| `tools/` | `bench.py`, `try-app.py`, `crash-summary.py`, `thread-cpu.ps1` |
+| `tools/` | `bench.py`, `live-ab.py`, `translation-test/`, `try-app.py`, `crash-summary.py`, `thread-cpu.ps1` |
 | `docs/` | All documentation pages (Markdown). Also the source of the site's docs |
 | `website/` | Docusaurus project: home page, blog, config, images |
 | `experiments/`, `docs/research-*.md`, `docs/experiment-log.md` | History. Do not rewrite; fix links only |
