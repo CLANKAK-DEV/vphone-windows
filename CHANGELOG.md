@@ -2,12 +2,16 @@
 
 ## Unreleased
 
+## 0.5.4 — 2026-12-08
+
 ### Changed
 
 - A folded iPhone Duo's window is as high as the unfolded one and about half as wide, so icons keep
   nearly the same size. Before, both windows were about equally large. Checked on 2026-12-08 on the test
   machine: three cycles at the starting size and one each at 50% and Fit to screen. Six of seven taps
   after folding or unfolding opened the right app; the first, about five minutes after the start, did not.
+
+The emulator is the one from 0.5.3; only the window script changed.
 
 ## 0.5.3 — 2026-12-08
 
