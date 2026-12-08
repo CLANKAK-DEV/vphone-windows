@@ -48,7 +48,7 @@ Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vph
 window turns with it; apps such as Settings change to two columns. Folding locks the phone, so press
 Ctrl+H to go on. A phone that was shut down open starts open.
 
-After a start, give an iPhone Duo about four minutes. Until then its Home Screen can stand still, a tap
+After a start, give an iPhone Duo about five minutes. Until then its Home Screen can stand still, a tap
 can be carried out late, and iOS can close an app that does not answer in time, also when you unfold
 the phone with an app open.
 

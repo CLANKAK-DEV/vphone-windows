@@ -44,14 +44,16 @@
   and the window turned by itself.
 - Switching from the Duo to an iPhone 16 and back to the list. Start from the list, a list with a
   missing phone, an existing 0.5.2 setup with one phone, and the recovery-mode message on a phone with a blank disk.
+- The installer replaced 0.5.2 and started its one phone, an iPhone 16, directly. The installed copy
+  started the iPhone Duo; folding, unfolding, taps in both positions and `-Stop` worked.
 - Not verified: an iPhone 16 made with this version's maker, the **Install iOS again** button on a
   finished phone, games and `.ipa` files on the iPhone Duo, and any other PC.
 
 Known: the iPhone Duo is slower after a start than the iPhone 16. Its Home Screen process answered
-after about 2 min 10 s, the iPhone 16's after about 1 min 35 s, one start each. For about two minutes
-after that the Home Screen stood still now and then; a tap in that time can be carried out late or not at
-all, and iOS can close an app that does not answer in time. About four minutes after the start a tap
-opened Settings in 4 seconds.
+after 2 min to 2 min 15 s in three starts, the iPhone 16's after about 1 min 35 s in two. For two to three
+minutes after that the Home Screen can stand still; a tap in that time can be carried out late or not at
+all, and iOS can close an app that does not answer in time. In three starts, about four minutes in, a tap
+opened Settings after 4 and 8 seconds and once not within 8 seconds. Give it five minutes.
 
 Known: while an iPhone Duo is made, the log says that the `text_recognition_ane` patch step failed.
 The phone starts without it.

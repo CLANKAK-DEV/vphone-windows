@@ -89,7 +89,7 @@ are left alone by the default path; these shared USB helpers are the exception.
 | Firmware from Apple | 12.3 GB | 12.7 GB |
 | State | What this project is tested with | New in 0.5.3: start, touch and folding tested |
 | Time to make it (test machine) | about 2 h 10 min with downloads | about 4 hours without downloads |
-| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first four minutes after a start |
+| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start |
 
 Both run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
 phone cannot be turned into the other one later, but you can make both. The second one reuses the
