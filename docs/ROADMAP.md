@@ -198,8 +198,6 @@ What is known about other devices is in the [feasibility note](research-devices.
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
       code is changed page by page through the emulated USB connection, which is slow. Try changing it
       on the PC before it is copied into the phone, or sending larger pieces.
-- [ ] Do the preparation that does not need the firmware while the firmware downloads, if the timing
-      shows that it saves something.
 
 ## 0.5.5 — everyday faults
 
