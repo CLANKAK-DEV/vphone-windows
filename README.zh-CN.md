@@ -2,7 +2,7 @@
 
 [English](README.md) | **简体中文**
 
-**[网站](https://atomsprout.com/vphone-windows/)** · **[文档](https://atomsprout.com/vphone-windows/docs/guide/overview)** · **[工作原理](https://atomsprout.com/vphone-windows/blog/2026/12/06/how-it-works)** · **[常见问题](https://atomsprout.com/vphone-windows/docs/guide/faq)** · **[演示视频](https://www.youtube.com/shorts/Ipp85Rp3m1o)**（网站和文档为英文）
+**[网站](https://atomsprout.com/vphone-windows/)** · **[文档](https://atomsprout.com/vphone-windows/docs/guide/overview)** · **[工作原理](https://atomsprout.com/vphone-windows/blog/2026/12/06/how-it-works)** · **[常见问题](https://atomsprout.com/vphone-windows/docs/guide/faq)** · **演示视频:[iPhone Duo](https://www.youtube.com/shorts/Vtjr6on3_A0)、[iPhone 16](https://www.youtube.com/shorts/Ipp85Rp3m1o)**（网站和文档为英文）
 
 在 x86-64 的 Windows 上,以一个普通窗口应用的形式运行完整的 iOS 27 虚拟 iPhone,画面由本机显卡渲染。
 

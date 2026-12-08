@@ -1,9 +1,11 @@
-export const video = {id: 'Ipp85Rp3m1o', title: 'Run iOS as an application on Windows'};
+export const video = {id: 'Vtjr6on3_A0', title: 'Run iPhone Duo as an app on Windows'};
+export const olderVideo = 'Ipp85Rp3m1o';
 export const messages = {
   "eyebrow": "Open source · iOS 27 on Windows",
   "headline": "A full virtual iPhone in a window, on an ordinary Windows PC.",
   "requirements": "Windows 10/11 x64 · 16 GB RAM or more · Vulkan GPU (only NVIDIA tested). Early, and slow compared with a real phone.",
   "watch": "Watch on YouTube",
+  "watchOlder": "iPhone 16 video",
   "shotsTitle": "Real iOS, in a normal window",
   "measuredSub": "An iPhone 16 on one test machine (i9-14900F, RTX 4080 SUPER). The iPhone Duo is slower and has not been measured this way.",
   "stateTitle": "Where it stands",

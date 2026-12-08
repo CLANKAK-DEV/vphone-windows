@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import Layout from '@theme/Layout';
 import Link from '@docusaurus/Link';
 import useBaseUrl from '@docusaurus/useBaseUrl';
-import {messages as m, video} from '../data/home';
+import {messages as m, olderVideo, video} from '../data/home';
 import styles from './index.module.css';
 
 function Shot({name, label}) {
@@ -79,7 +79,7 @@ export default function Home() {
               referrerPolicy="strict-origin-when-cross-origin"
               allowFullScreen />
           </div>
-          <figcaption><Link href={`https://www.youtube.com/shorts/${video.id}`}>{m.watch}</Link></figcaption>
+          <figcaption><Link href={`https://www.youtube.com/shorts/${video.id}`}>{m.watch}</Link> · <Link href={`https://www.youtube.com/shorts/${olderVideo}`}>{m.watchOlder}</Link></figcaption>
         </figure>
       </div>
     </header>
