@@ -9,7 +9,7 @@ title: Requirements
 | Windows | Windows 10/11 x64. Windows 11 was tested; Windows 10 remains unverified. |
 | CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. |
 | RAM | 16 GB or more. The test machine has 32 GB; the launcher defaults to 8 GB of guest RAM. |
-| GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs remain unverified. |
+| GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs are not known to work; one user [reported](https://github.com/atomsprout/vphone-windows/issues/6) that the emulator does not start on a Radeon 780M. |
 | Phone | Most testing used iPhone17,3 (iPhone 16), iOS 27.0.1, at 2x display scale. iPhone19,4 (iPhone Duo), iOS 27.1, at 3x was tested for 0.5.3: first start, touch, folding and restart. Other combinations are not established here. |
 
 `VK_EXT_external_memory_host` lets the graphics stack import host memory into Vulkan. The user guides do not establish a standalone extension-check procedure. Try starting the phone; if the window stays black for more than a few minutes, follow [Troubleshooting](troubleshooting.md) and inspect the logs.
@@ -34,7 +34,7 @@ Allow a few hours to make a phone. The iPhone Duo takes longer: about four hours
 
 ## WSL2 for phone creation
 
-The button needs Windows Subsystem for Linux 2 (WSL2) and creates its own
+The button needs Windows Subsystem for Linux 2 (WSL2; the WSL 3 program also works, the test PC has 3.0.5) and creates its own
 Ubuntu 26.04 x86-64 environment, `vphone-make`. Your own Linux distributions
 do not need to be prepared. Prebuilt tools avoid compilation with a matching
 APFS module; setup builds a module for other kernels. See

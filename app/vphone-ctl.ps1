@@ -204,6 +204,15 @@ function Switch-VphoneFold {
     return $true
 }
 
+# Why the emulator ended by itself, from the end of its log; nothing after a normal shutdown.
+function Get-EmulatorFailure([string]$Folder) {
+    $path = Join-Path $Folder 'qemu.err.log'
+    if (-not (Test-Path -LiteralPath $path)) { return }
+    $lines = @(Get-Content -LiteralPath $path -Tail 60 -Encoding UTF8 |
+        Where-Object { $_ -match 'fatal:|panicked at|Insufficient system resources|device creation: (stage|device)=' } | Select-Object -Last 3 |
+        ForEach-Object { if ($_.Length -gt 300) { $_.Substring(0, 300) + '...' } else { $_ } })
+    if ($lines.Count) { $lines -join "`n" }
+}
 # Whether the phone's boot loader gave up: its log ends at iBoot's recovery prompt.
 function Test-RecoveryMode([string]$Folder) {
     $path = Join-Path $Folder 'serial.log'
@@ -1019,7 +1028,17 @@ public struct RECT { public int L, T, R, B; }
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
         if ($st.pid -and -not (Get-Process -Id $st.pid -ErrorAction SilentlyContinue)) {
+            $asked = $st.closing
             $st.closing = 'now'
+            $why = $null
+            if (-not $asked -and $VM) { try { $why = Get-EmulatorFailure $VM } catch {} }
+            if ($why) {
+                $t.Stop()
+                $state.Text = 'The emulator stopped'
+                if ([Windows.Forms.MessageBox]::Show($f, "The emulator stopped because of an error:`n`n$why`n`nThe whole log is qemu.err.log in $VM. Please send it with a report.`n`nOpen the page that says what to do?", 'vphone-windows', 'YesNo', 'Error') -eq 'Yes') {
+                    Start-Process 'https://atomsprout.com/vphone-windows/docs/guide/troubleshooting#the-emulator-stopped-because-of-an-error'
+                }
+            }
             if ($st.export) {
                 $file = $st.export; $st.export = $null
                 $t.Stop()

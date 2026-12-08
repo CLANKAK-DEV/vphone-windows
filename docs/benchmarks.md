@@ -67,6 +67,14 @@ and the slowest second rose from 9-38 to 67-70. Recorded launches show no clear
 improvement, subject to the caveat above. `-AllCores` disables pinning; non-hybrid
 CPUs, multiple processor groups, and detection failures keep the existing affinity.
 
+With few performance cores, pinning all of QEMU to them starves the graphics and disk threads. reiasu2
+measured this in [pull request 7](https://github.com/atomsprout/vphone-windows/pull/7) on a Core Ultra X7 358H
+(4 performance, 8 efficiency and 4 low-power cores; Intel Arc B390; 4 guest CPUs; QEMU from 0.5.2): the
+average of three Settings scrolls was 58.6 frames/s with everything on the performance cores and 69.8 with
+only the guest CPUs and the main thread there. Single runs varied: a separate ten-second scroll gave 71.3
+and 72.1. Version 0.5.5 places threads the same way but does it inside QEMU; that version was not measured
+on such a processor. The test PC has enough performance cores and works as before.
+
 Reducing the guest to 6 or 4 CPUs is not adopted: no faster launches overall, and
 some slower. For example, Notes first launch was 5.36 s with 8 CPUs, 7.12 with 6,
 and 8.97 with 4. The default stays at 8; the launch caveat still applies.

@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.4, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.5, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -362,8 +362,11 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.3, done:** choose iPhone 16 or iPhone Duo when making a phone, Fold / Unfold, a list of phones, and
   a resumed build that installs iOS again instead of ending in recovery mode.
 - **0.5.4, done:** a folded iPhone Duo's window is about half as wide as the unfolded one.
-- **Next:** 0.5.5 works on running speed first, then on faster phone creation, iPad mini and more apps. 0.5.6
-  fixes everyday faults (mute, Maps, sound, location). Apple TV and OpenGL ES come after that.
+- **0.5.5, done:** more PCs: a start failure on PCs that hand out low memory addresses is fixed, the app says
+  why the emulator stopped, and the maker says when WSL did not install its Ubuntu. AMD graphics cards are
+  still not known to work.
+- **Next:** 0.5.6 works on running speed, 0.5.7 on faster phone creation, 0.5.8 on everyday faults (mute, Maps,
+  sound, location), 0.5.9 on iPad mini and more apps. Apple TV and OpenGL ES come after that.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

@@ -153,10 +153,27 @@ try {
         if (-not $exists) {
             Write-ProgressLine 'PROGRESS Installing the isolated Ubuntu build environment.'
             # Native invocation passes --location as one argument even when the path has spaces.
+            try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # wsl.exe writes UTF-8 here
+            $said = New-Object Collections.Generic.List[string]; $code = 1
             try {
-                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --no-launch | Out-Null
-                if ($LASTEXITCODE -ne 0) { throw 'WSL installation failed.' }
-            } catch { throw 'Could not create vphone-make. Run wsl --update (WSL must support --name); if WSL is not installed, run wsl --install --no-distribution in an administrator PowerShell and restart.' }
+                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --no-launch | ForEach-Object {
+                    $line = ($_ -replace "`0", '').Trim()
+                    if ($line -and $line -notmatch '%') { $said.Add($line) }
+                }
+                $code = $LASTEXITCODE
+            } catch { $said.Add($_.Exception.Message) }
+            if ($said.Count) { Add-Content -LiteralPath $Log -Value $said -Encoding UTF8 }
+            # While a Windows feature is missing or waits for a restart, wsl.exe can report success
+            # without creating anything, so look for the environment itself.
+            $names = @()
+            try { $names = @(& wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() }) } catch {}
+            if ($names -notcontains $Distro) {
+                throw ("WSL did not create the Ubuntu environment vphone-make (wsl.exe ended with $code). " +
+                    'If WSL was installed or updated just now, restart Windows and run this again. Otherwise run these in an administrator PowerShell, restart, and run this again: ' +
+                    'wsl --install --no-distribution, then wsl --update. WSL 2 and WSL 3 both work.' +
+                    $(if ($said.Count) { ' WSL said: ' + (@($said | Select-Object -Last 4) -join ' ') }))
+            }
+            if ($code -ne 0) { throw "WSL created vphone-make but reported an error ($code). Remove it with wsl --unregister vphone-make and run this again." }
         }
         [void](Invoke-Linux @'
 set -e

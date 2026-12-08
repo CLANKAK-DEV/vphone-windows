@@ -447,16 +447,20 @@ public static class VPhoneCores {
 # 20 minutes, and answered 19 seconds after the limit was lifted).
 # Without an explicit -Smp the default is the number of threads QEMU may use when that is lower
 # than eight, and never fewer than two. An explicit -Smp is used as given.
-if (-not $PSBoundParameters.ContainsKey('Smp')) {
-    $threads = [Environment]::ProcessorCount
-    if ($perfMask) {
-        $threads = 0
-        for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
-    }
-    if ($threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
+$threads = [Environment]::ProcessorCount
+if ($perfMask) {
+    $threads = 0
+    for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
 }
+if (-not $PSBoundParameters.ContainsKey('Smp') -and $threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
 # QEMU pins itself to the performance cores as well (os-win32.c); -AllCores must turn that off too.
 if ($AllCores) { $env:VPHONE_CPUS = 'all' }
+# With few performance cores the guest's CPUs fill them. QEMU then keeps only those threads and its
+# main thread there, and lets graphics and disk threads use the efficiency cores (pull request 7).
+# VPHONE_CPUS=tiered in the environment asks for this on any hybrid CPU.
+elseif ($perfMask -and ($threads -lt $Smp + 2 -or $env:VPHONE_CPUS -eq 'tiered')) {
+    $env:VPHONE_CPUS = 'tiered'; $perfMask = [long]0
+}
 
 $machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
            "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"

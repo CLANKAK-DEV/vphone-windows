@@ -121,7 +121,7 @@ it on the other PC. The steps are in [Move to another PC](move-to-another-pc.md)
 
 ## Performance options
 
-Wait through the first few minutes of iOS background work before judging performance. QEMU uses performance cores by default on detected hybrid CPUs. To compare all host cores, use:
+Wait through the first few minutes of iOS background work before judging performance. QEMU uses performance cores by default on detected hybrid CPUs; where there are few of them, graphics and disk work moves to the efficiency cores. To compare all host cores, use:
 
 ```powershell
 .\vphone.cmd -AllCores

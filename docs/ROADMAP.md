@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.4, 2026-12-08)
+## Where it stands (0.5.5, 2026-12-08)
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -75,8 +75,11 @@ speed and games.
 | 0.5.2 | Games | Released: one level of osu! finished by script with the mouse, frame rate published; controllers not tested with hardware |
 | 0.5.3 | Choose the device; iPhone Duo | Released: an iPhone Duo made with the maker, in a run that was stopped and resumed, starts on Windows, takes touches and folds |
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
-| 0.5.5 | Running speed first; then faster phone creation, iPad, more apps tried | Apps open clearly faster than the 3.5–5 seconds of today, or the reason they cannot is measured and written down; the iPhone Duo's speed is published; making an iPhone Duo takes clearly less than four hours; an iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
-| 0.5.6 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
+| 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
+| 0.5.6 | Running speed | Apps open clearly faster than the 3.5–5 seconds of today, or the reason they cannot is measured and written down; the iPhone Duo's speed is published |
+| 0.5.7 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
+| 0.5.8 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
+| 0.5.9 | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
 No dates are promised. Each version ships when its "done when" is true and measured.
@@ -193,25 +196,47 @@ What is known about other devices is in the [feasibility note](research-devices.
       where that is possible.
 - [x] When the phone is in recovery mode, say so in the window instead of showing a black picture.
 
-## 0.5.5 — running speed, faster phone creation, iPad, more apps tried
+## 0.5.5 — more PCs
 
-- [ ] **Running speed, first.** Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps,
+Goal: the failures other people reported are fixed, or the next report says what is wrong.
+
+- [x] The emulator ended at the start with `display.buffer.null_contents` (reported on an RTX 4060).
+      Reproduced on the test PC and fixed.
+- [x] When the graphics driver refuses the device, the log names the failed call, the GPU and the driver
+      ([issue 6](https://github.com/atomsprout/vphone-windows/issues/6), AMD Radeon 780M). The failure itself is not solved.
+- [x] The app says why the emulator stopped instead of only closing the window.
+- [x] The maker notices when WSL did not create its environment and says what to do
+      ([issue 9](https://github.com/atomsprout/vphone-windows/issues/9)).
+- [x] Processors with few performance cores: graphics and disk threads use the efficiency cores
+      ([pull request 7](https://github.com/atomsprout/vphone-windows/pull/7)). Not measured by us; the test PC is not such a PC.
+- [ ] Find and fix what the AMD driver refuses. Needs the log of 0.5.5 from such a PC.
+
+## 0.5.6 — running speed
+
+- [ ] Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps,
       scrolling, and what keeps it busy in the first five minutes. Then work on the largest parts of the
       [profile](benchmarks.md#where-the-guest-cpus-time-goes-while-opening-an-app): the translated code itself
       (58%) and address translation (11%). Compiler settings were tried and gave little. How much can be
       gained is not known.
-- [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
-- [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
+
+## 0.5.7 — faster phone creation
+
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
       code is changed page by page through the emulated USB connection, which is slow. Try changing it
       on the PC before it is copied into the phone, or sending larger pieces.
 
-## 0.5.6 — everyday faults
+## 0.5.8 — everyday faults
+
 
 - [ ] **Phone > Mute** reports an error.
 - [ ] Maps is sometimes black on its first opening after a start.
 - [ ] Sound is quiet and late.
 - [ ] Location on first boot, so Weather works without manual steps.
+
+## 0.5.9 — iPad and more apps
+
+- [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
+- [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
 
 ## After that
 

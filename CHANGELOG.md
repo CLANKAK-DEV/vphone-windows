@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+## 0.5.5 — 2026-12-08
+
+### Fixed
+
+- On some PCs the emulator ended at the start with `display.buffer.null_contents` (reported on an RTX 4060).
+  Memory below 4 GB was taken for an invalid address, a rule that holds on a Mac and not on Windows. The
+  graphics library now uses Windows' own limit, as upstream does.
+- The maker stopped with `WSL_E_DISTRO_NOT_FOUND` when `wsl.exe` reported success without installing
+  anything ([issue 9](https://github.com/atomsprout/vphone-windows/issues/9)). It now checks, says to restart
+  Windows or which commands to run, and puts what WSL said in its log.
+
+### Added
+
+- When the emulator stops because of an error, the app shows the error and where the log is. Before, the
+  window only closed.
+- When the graphics driver refuses the emulator, `qemu.err.log` names the failed Vulkan call, the graphics
+  card and the driver ([issue 6](https://github.com/atomsprout/vphone-windows/issues/6)).
+
+### Changed
+
+- On processors with few performance cores, only the guest's CPUs and QEMU's main thread stay on them;
+  graphics and disk threads may use the efficiency cores. This is the idea of
+  [pull request 7](https://github.com/atomsprout/vphone-windows/pull/7) by reiasu2, done inside QEMU. Their
+  measurements are in [benchmarks.md](docs/benchmarks.md).
+
+### What was checked
+
+On 2026-12-08 on the test machine (i9-14900F, RTX 4080 SUPER, Windows 11, WSL 3.0.5):
+
+- The start failure was reproduced by switching off high-entropy address randomization in a copy of 0.5.4's
+  emulator. With the same change, 0.5.5 started an iPhone 16 to the Home Screen and opened Settings. The
+  reporter's PC has not been tested.
+- The new error message and log lines, by starting without any Vulkan driver.
+- The maker's new check, with a stand-in for `wsl.exe` that installs nothing, and the same step with the real
+  one. No whole phone was made with this version.
+- Thread placement, by asking for it on this PC and reading every thread's setting; the iPhone 16 started.
+  Speed was not measured, and no processor with few performance cores was available. Without asking, this PC
+  uses the same cores as before.
+- The installer replaced 0.5.4. The installed copy started the iPhone Duo; folding, unfolding and taps in both
+  positions worked. The first tap after the start did nothing, as in 0.5.4.
+
+Not solved: AMD graphics. The failure on a Radeon 780M is not understood yet and will probably still happen.
+
 ## 0.5.4 — 2026-12-08
 
 ### Changed

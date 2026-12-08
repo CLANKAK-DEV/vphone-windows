@@ -6,6 +6,8 @@ title: Troubleshooting
 |---|---|
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run **Phones** from the Start menu, choose **Add a phone folder...** and pick the folder that contains those files. |
 | "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. See [recovery mode](#recovery-mode). |
+| "The emulator stopped because of an error", or the window closes at once | See [the section below](#the-emulator-stopped-because-of-an-error). |
+| "WSL did not create the Ubuntu environment vphone-make", or the maker's log says `WSL_E_DISTRO_NOT_FOUND` | Windows is usually waiting for a restart, or WSL is not completely installed. See [WSL did not create the environment](#wsl-did-not-create-the-environment). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
 | `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's fork of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
@@ -13,6 +15,39 @@ title: Troubleshooting
 | The window closes at once and `qemu.err.log` in the phone folder says "Insufficient system resources" | Windows has too little free memory for the phone (8 GB plus the emulator). Close other programs; `wsl --shutdown` gives back memory that WSL holds, and stops every running distribution. |
 | Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
+
+## The emulator stopped because of an error
+
+Since 0.5.5 the app shows the error; before, the window only closed. The same text is at the end of
+`qemu.err.log` in the phone folder. Many lines in that file that begin with `metal2vulkan:` are ordinary
+notes and also appear when the phone works. The last lines count.
+
+| The last line says | What it means |
+|---|---|
+| `display.buffer.null_contents` | A fault up to 0.5.4: memory at a low address, which Windows may hand out, was taken for an error. Install 0.5.5 or later. On older versions it happens when **High-entropy ASLR** is off in Windows Security under **App & browser control > Exploit protection settings**; its normal setting is on. |
+| `MTLCreateSystemDefaultDevice(): the Vulkan runtime refused it` or `no such Metal device` | The graphics driver refused something the emulator needs. Since 0.5.5 the lines before it begin with `metal2vulkan: device creation:` and name the failed call. Update the graphics driver first. If that does not help, send those lines: [issue 6](https://github.com/atomsprout/vphone-windows/issues/6) collects such a case on an AMD Radeon 780M. It is not solved. |
+| `Insufficient system resources` | Windows has too little free memory. See the table above. |
+
+## WSL did not create the environment
+
+The first step installs a separate Ubuntu named `vphone-make`. If a Windows feature that WSL needs was
+missing, `wsl.exe` can switch it on, report success and install nothing until Windows is restarted.
+One user [reported](https://github.com/atomsprout/vphone-windows/issues/9) the resulting `WSL_E_DISTRO_NOT_FOUND`; whether
+this was the cause on that PC is not confirmed.
+
+1. Restart Windows and click **Start** again.
+2. If it fails again, run these in an administrator PowerShell, one after the other, and restart:
+
+```powershell
+wsl --install --no-distribution
+```
+
+```powershell
+wsl --update
+```
+
+Since 0.5.5 the maker's log also contains what `wsl.exe` said. The version of the WSL program is not the
+problem: the test PC has WSL 3.0.5, and distributions there are still listed as version 2 by `wsl -l -v`.
 
 ## Recovery mode
 
