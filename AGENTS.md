@@ -78,7 +78,8 @@ There is no automated test suite. Verification means running the thing: boot the
   with `README.md` (same facts, numbers, steps and limits) whenever `README.md` changes.
 - Do not rename or move existing pages under `docs/`: the released app and other sites link to
   them. A new page needs an entry in `website/sidebars.js` and in `docs/README.md`.
-- The blog has two posts by decision (the story so far, and how it works). Update them or ask
+- The blog has three posts by decision (the story to 0.3.1, how it works, and 0.3.2 to 0.5.2). Update
+  them or ask
   before adding more.
 - User-visible changes go under "Unreleased" in `CHANGELOG.md`.
 
