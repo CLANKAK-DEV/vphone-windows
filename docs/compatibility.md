@@ -25,6 +25,15 @@ first.
 | [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | OpenGL ES | yes | no | no | Aborts on an assertion while its first view loads. |
 | [Delta](https://github.com/rileytestut/Delta) | 1.6 | OpenGL ES | yes | no | no | Traps in `GameView.init` while its first view loads. |
 
+## On the iPhone Duo
+
+2026-12-08, installed version 0.5.3, iOS 27.1 at 3x, same PC. Two apps were tried; no game was played.
+
+| App | What happens |
+|---|---|
+| osu! | Installs (269 MB) in about 19 seconds. On its first start the picture stayed black for about two minutes, until it was ended. Started again, it drew its first-run screen: sideways when folded, as on the iPhone 16, and upright across the whole window when unfolded. |
+| iSH | Installs and opens. Unfolded, it is shown in a phone-shaped area in the middle. After 20 seconds its terminal was still empty; it was not watched for longer. |
+
 ## What stops them
 
 1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: two crash where they

@@ -46,8 +46,16 @@
   missing phone, an existing 0.5.2 setup with one phone, and the recovery-mode message on a phone with a blank disk.
 - The installer replaced 0.5.2 and started its one phone, an iPhone 16, directly. The installed copy
   started the iPhone Duo; folding, unfolding, taps in both positions and `-Stop` worked.
-- Not verified: an iPhone 16 made with this version's maker, the **Install iOS again** button on a
-  finished phone, games and `.ipa` files on the iPhone Duo, and any other PC.
+- After the release, with the installed 0.5.3 (2026-12-08): an iPhone 16 made as the second phone in an
+  existing build environment took 1 h 55 min including its firmware download, plus 3 min 40 s to copy
+  and check. Installing iOS again from that finished phone into a new folder, with `-Reinstall`, took
+  1 h 33 min plus 5 min. Each phone was started once: Settings opened and the phone shut down. The
+  second one had Settings open 13 to 14 minutes after its first start. The PC was locked, so both were
+  checked with the phone's own screenshots, not with the mouse.
+- Also after the release: two `.ipa` files on the iPhone Duo, see
+  [compatibility](docs/compatibility.md#on-the-iphone-duo).
+- Not verified: the **Install iOS again** box in the maker's window on a finished phone (the command line
+  was used), playing a game on the iPhone Duo, and any other PC.
 
 Known: the iPhone Duo is slower after a start than the iPhone 16. Its Home Screen process answered
 after 2 min to 2 min 15 s in three starts, the iPhone 16's after about 1 min 35 s in two. For two to three

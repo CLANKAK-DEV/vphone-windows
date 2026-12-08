@@ -102,6 +102,8 @@ mishandles touch.
 **Install iOS again** repeats only the part after the firmware was prepared, on a blank disk. Use it when
 a phone made here [stops in recovery mode](troubleshooting.md#recovery-mode). It needs the build
 environment of the first run and a new empty folder. The command-line equivalent is `-Reinstall`.
+On the test machine this took about 1 h 40 min for an iPhone 16 with 0.5.3 (2026-12-08, from the command
+line), and the phone started.
 
 ## Manual steps
 
