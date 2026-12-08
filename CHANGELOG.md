@@ -4,25 +4,48 @@
 
 ## 0.5.1 — 2026-12-07
 
+### Fixed
+
+- The phone starts on processors with fewer than eight usable threads. The launcher gave it eight
+  guest CPUs in every case; with fewer host threads than that, iOS stood on a black screen for ten
+  minutes and more ([issue 3](https://github.com/atomsprout/vphone-windows/issues/3), an Intel Core
+  Ultra with four performance cores). Without `-Smp`, the default is now the number of threads QEMU
+  may use when that is lower than eight, and never fewer than two: performance-core threads on a
+  hybrid processor (contributed in
+  [pull request 4](https://github.com/atomsprout/vphone-windows/pull/4)), otherwise all threads.
+- `-AllCores` now also turns off QEMU's own placement on performance cores (`VPHONE_CPUS=all`).
+
+Reproduced on the i9-14900F by holding QEMU to four performance cores without their second threads:
+with four guest CPUs the phone was unlocked after 35 and 33 seconds in two starts; with eight, in one
+start, it was not up after 20 minutes, and answered 19 seconds after the limit was lifted.
+
 ### Changed
 
 - The emulator computes SHA-256, which iOS uses to check signatures and data, with the host
   processor's SHA instructions where it has them. One round instruction took 4.8 ns instead of
-  8.7 ns, and the results matched QEMU's C code for one million random inputs. Processors without
-  these instructions use the C code as before.
-- Installing osu! (a 269 MB `.ipa`) over itself took 15.7 and 15.6 seconds, against 20.5 and 17.2
-  with 0.5.0's emulator: two installs after one start each, so an indication only.
+  8.7 ns, and the results matched QEMU's C code for one million random inputs. Nothing a person
+  notices became faster: installing osu! over itself took 21.3 and 18.5 seconds, and 20.5 and 17.2
+  with 0.5.0.
 
 ### Tried and left out
 
 - Letting an idle guest CPU watch for work for 50 microseconds before it sleeps. Opening apps was
   not faster and the idle phone used more of the host processor.
 
-Opening an app is not noticeably faster. In the 0.5.0 profile the emulator's own code has no single
-large item left: address translation is 11%, spread over many functions, and the translated iOS code
-itself is 58%. The aim of 2.5 seconds for opening an app again was not reached.
+Opening an app is not faster on the test machine. In the 0.5.0 profile the emulator's own code has no
+single large item left: address translation is 11%, spread over many functions, and the translated
+iOS code itself is 58%. The aim of 2.5 seconds for opening an app again was not reached.
 
-@@VERIFIED@@
+### Verified (one machine, i9-14900F, NVIDIA, Windows 11)
+
+- The installer replaced 0.5.0 and started an existing phone with eight guest CPUs as before; the
+  control service answered after 28 seconds.
+- Settings, Safari and Calendar opened and drew. Chosen in the menu: screenshot, pause and continue,
+  Home. During 10 seconds after the start the window answered within 33 ms.
+- With four guest CPUs on four cores, Settings, Safari and Calendar opened and drew too.
+- Not repeated for this release: making a phone, export and import.
+- Not verified: a machine that really has fewer than eight usable threads, and the start with fewer
+  than four guest CPUs.
 
 ## 0.5.0 — 2026-12-07
 

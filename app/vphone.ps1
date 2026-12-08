@@ -2,7 +2,7 @@
 # iPhone screen in a window. Double-click vphone.cmd, or:
 #   powershell -ExecutionPolicy Bypass -File app\vphone.ps1 [-VM <folder>] [-Qmp 4455]
 # Hybrid processors use performance cores by default; -AllCores disables this pinning.
-# -Smp defaults to 8, or to the number of performance-core threads when that is lower.
+# -Smp defaults to 8, or to the number of host threads QEMU may use when that is lower.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
@@ -302,15 +302,18 @@ public static class VPhoneCores {
         $perfMask = [VPhoneCores]::Performance()
     } catch { }
 }
-# Eight guest CPUs on fewer performance-core threads than that stalled boot in issue 3 (four
-# performance cores without hyper-threading; -Smp 4 booted). The cause suggested there, guest
-# CPUs preempting each other's lock holders, was not tested.
-# Without an explicit -Smp the default is the number of those threads when that is lower, and
-# never fewer than two. An explicit -Smp is used as given.
-if ($perfMask -and -not $PSBoundParameters.ContainsKey('Smp')) {
-    $perfThreads = 0
-    for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $perfThreads++ } }
-    if ($perfThreads -lt $Smp) { $Smp = [Math]::Max(2, $perfThreads) }
+# More guest CPUs than host threads stall the start: iOS spins on locks whose holders are not
+# running (issue 3; with eight guest CPUs held to four host threads the phone was not up after
+# 20 minutes, and answered 19 seconds after the limit was lifted).
+# Without an explicit -Smp the default is the number of threads QEMU may use when that is lower
+# than eight, and never fewer than two. An explicit -Smp is used as given.
+if (-not $PSBoundParameters.ContainsKey('Smp')) {
+    $threads = [Environment]::ProcessorCount
+    if ($perfMask) {
+        $threads = 0
+        for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
+    }
+    if ($threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
 }
 # QEMU pins itself to the performance cores as well (os-win32.c); -AllCores must turn that off too.
 if ($AllCores) { $env:VPHONE_CPUS = 'all' }

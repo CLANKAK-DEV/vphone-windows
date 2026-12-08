@@ -9,7 +9,7 @@ title: Requirements
 | Windows | Windows 10/11 x64. Windows 11 was tested; Windows 10 remains unverified. |
 | CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. |
 | RAM | 16 GB or more. The test machine has 32 GB; the launcher defaults to 8 GB of guest RAM. |
-| GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. AMD and Intel GPUs remain unverified. |
+| GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs remain unverified. |
 | Phone | The tested combination is iPhone17,3, iOS 27.0.1, at 2x display scale. Other combinations are not established here. |
 
 `VK_EXT_external_memory_host` lets the graphics stack import host memory into Vulkan. The user guides do not establish a standalone extension-check procedure. Try starting the phone; if the window stays black for more than a few minutes, follow [Troubleshooting](troubleshooting.md) and inspect the logs.
