@@ -11,7 +11,13 @@
   machine: three cycles at the starting size and one each at 50% and Fit to screen. Six of seven taps
   after folding or unfolding opened the right app; the first, about five minutes after the start, did not.
 
-The emulator is the one from 0.5.3; only the window script changed.
+The installer replaced 0.5.3 and the installed copy started the iPhone Duo. Folding, unfolding and folding
+again gave the right sizes, and taps opened Settings, except the first one, four to five minutes after the
+start. In both starts the first tap after folding did nothing within nine seconds and the same place
+worked later; this is the known slowness after a start (see 0.5.3).
+
+The emulator is the one from 0.5.3; only the window script changed. An iPhone 16 was not started with
+this version.
 
 ## 0.5.3 — 2026-12-08
 
