@@ -24,6 +24,7 @@ User guides are published in English at [atomsprout.com/vphone-windows](https://
 - [How it works](how-it-works.md)
 - [Can the phone be made on Windows without WSL?](research-no-wsl.md)
 - [Other devices: iPhone Duo, iPad, Apple TV, Apple Watch](research-devices.md)
+- [Can the ARM code run faster on x86?](research-translation.md)
 - [Forks and upstreams](forks.md)
 
 ## Reference
@@ -41,6 +42,6 @@ User guides are published in English at [atomsprout.com/vphone-windows](https://
 
 ## Internal history (GitHub only)
 
-The [experiment log](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md) records methods and conclusions from the feasibility experiments. Except for the published source-only notes on [making a phone without WSL](research-no-wsl.md) and [other devices](research-devices.md), the `research-*.md` files were written on 2026-12-04 and record what project pages and READMEs said then; they were not independently reproduced. Those earlier notes are kept in the repository and excluded from the published site.
+The [experiment log](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md) records methods and conclusions from the feasibility experiments. Except for the published source-only notes on [making a phone without WSL](research-no-wsl.md), [other devices](research-devices.md) and [translated code](research-translation.md), the `research-*.md` files were written on 2026-12-04 and record what project pages and READMEs said then; they were not independently reproduced. Those earlier notes are kept in the repository and excluded from the published site.
 
 The Docusaurus app lives in `website/`. Markdown stays here for GitHub readers; `images/` remains for repository READMEs. Published images are in `website/static/img/`.

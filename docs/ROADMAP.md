@@ -213,11 +213,16 @@ Goal: the failures other people reported are fixed, or the next report says what
 
 ## 0.5.6 — running speed
 
-- [ ] Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps,
-      scrolling, and what keeps it busy in the first five minutes. Then work on the largest parts of the
-      [profile](benchmarks.md#where-the-guest-cpus-time-goes-while-opening-an-app): the translated code itself
-      (58%) and address translation (11%). Compiler settings were tried and gave little. How much can be
-      gained is not known.
+What the translated code consists of, and what each idea could give, is in
+[Can the ARM code run faster on x86?](research-translation.md).
+
+- [ ] Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps, scrolling, and what keeps it
+      busy in the first five minutes.
+- [ ] Take two upstream branches: drop only the oldest translations when the buffer is full, and keep the
+      kernel's address translations between processes. Compare within one running phone.
+- [ ] Try large memory pages for the translated code.
+- [ ] A prototype with larger translated blocks. It decides whether translating iOS's shared cache in
+      advance is worth trying later.
 
 ## 0.5.7 — faster phone creation
 
