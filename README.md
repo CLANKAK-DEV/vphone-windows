@@ -341,7 +341,9 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.1, done:** the phone starts on processors with fewer than eight usable threads, and SHA-256 uses
   the host's SHA instructions. Opening an app is not noticeably faster.
 - **0.5.2, done:** frame rate of osu! in play, landscape, key mapping and multi-touch. Controller
-  support is in but was not tested with hardware. OpenGL ES games are not scheduled.
+  support is in but was not tested with hardware.
+- **Next:** 0.5.3 makes building a phone more reliable, 0.5.4 fixes everyday faults (mute, Maps, sound,
+  location), 0.5.5 investigates OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
