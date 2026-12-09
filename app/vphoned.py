@@ -184,6 +184,11 @@ def main(a):
         out = http("GET", "/v1/health")[1]
     elif c == "methods":
         out = [m["name"] for m in rpc("methods.list")["methods"]]
+    elif c == "button" and a[1] == "mute":
+        # The ring/silent switch: each press switches Silent Mode (iOS refuses vphoned's "mute").
+        rpc("input.hid", {"page": 11, "usage": 45, "down": True})
+        time.sleep(0.1)
+        out = rpc("input.hid", {"page": 11, "usage": 45, "down": False})
     elif c == "button":
         out = rpc("input.button", {"name": a[1]})
     elif c == "unlock":

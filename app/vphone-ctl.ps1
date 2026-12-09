@@ -136,6 +136,14 @@ function Invoke-Vphoned([string]$Name, $Arguments = @{}, [int]$TimeoutMs = 40000
     if ($r.PSObject.Properties['result']) { return $r.result }
     return $r
 }
+# The phone's ring/silent switch (an iPhone 16's Action button set to Silent Mode): HID telephony
+# page 11, usage 45. Each press switches Silent Mode, as on the phone. iOS refuses vphoned's own
+# "mute" button, which mutes the media volume instead.
+function Switch-SilentMode {
+    [void](Invoke-Vphoned 'input.hid' @{ page = 11; usage = 45; down = $true })
+    Start-Sleep -Milliseconds 100
+    [void](Invoke-Vphoned 'input.hid' @{ page = 11; usage = 45; down = $false })
+}
 
 function Install-VphoneApp([string]$Path, [string]$Launch) {
     $full = (Get-Item -LiteralPath $Path).FullName
@@ -722,7 +730,7 @@ public struct RECT { public int L, T, R, B; }
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) $vol 'Volume up' @('volume-up'))
     [void](& $item $mPhone 'Volume &down' ($K::Control -bor $K::Down) $vol 'Volume down' @('volume-down'))
-    [void](& $item $mPhone '&Mute' ($K::Control -bor $K::M) { [void](Invoke-Vphoned 'input.button' @{ name = 'mute' }) } 'Mute switched')
+    [void](& $item $mPhone '&Mute' ($K::Control -bor $K::M) { Switch-SilentMode } 'Mute switched')
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     [void](& $item $mPhone '&Screenshot' ($K::Control -bor $K::S) {
         $dir = Join-Path ([Environment]::GetFolderPath('MyPictures')) 'vphone'
@@ -1145,6 +1153,7 @@ elseif ($Attend -or $Bar) {
     catch { "$(Get-Date -Format s) $_`n$($_.ScriptStackTrace)" | Add-Content -LiteralPath $log; exit 1 }
     finally { if ($DropFile) { Remove-Item -LiteralPath $DropFile -ErrorAction SilentlyContinue } }
 }
+elseif ($Button -eq 'mute') { Switch-SilentMode; '{"button":"mute","silent_mode":"switched"}' }
 elseif ($Button) { Invoke-Vphoned 'input.button' @{ name = $Button } | ConvertTo-Json -Compress }
 elseif ($Unlock) { Invoke-Vphoned 'screen.unlock' | ConvertTo-Json -Compress }
 elseif ($Clock) { Sync-VphoneClock | ConvertTo-Json -Compress }

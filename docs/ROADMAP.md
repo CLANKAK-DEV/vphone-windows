@@ -247,7 +247,7 @@ everyday use are fixed or explained.
 - [ ] The maker checks memory before it starts (it already checks disk space), and collects the logs when it fails.
 - [ ] iPhone Duo: iOS's crash report service crashed twice on invalid memory addresses in the first minutes after a start
       of 0.5.6. Compare 0.5.5 and 0.5.6; if it does not come back, record that and go on.
-- [ ] **Phone > Mute** reports an error.
+- [x] **Phone > Mute** reported an error: it now presses the ring/silent switch, which switches Silent Mode.
 - [ ] Maps is sometimes black on its first opening after a start.
 - [ ] Sound is quiet and late.
 - [ ] Location on first boot, so Weather works without manual steps.

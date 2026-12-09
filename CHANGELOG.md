@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+### Fixed
+
+- **AMD graphics cards.** The driver of an RX 9070 refused one call of an optional Vulkan extension
+  (`VK_EXT_device_generated_commands`) while the graphics device was being made, so the phone did not
+  start ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). The device is now made
+  again without that extension, and `qemu.err.log` says so. Checked on an RTX 4080 SUPER by making
+  that call fail on purpose (`METAL2VULKAN_FAIL_GENERATED_COMMANDS=1`): the phone reached its home
+  screen. Not yet tried on an AMD card.
+- **Phone > Mute** reported an error. It now presses the ring/silent switch, which switches Silent Mode
+  as on the phone; the status bar shows the bell. iOS ignores a second press within about a second.
+
+### Changed
+
+- **Making a phone** stops at step 2 when WSL has less than 10 GB of memory, and says what to put in
+  `.wslconfig`: the phone being made uses 8 GB. When `/dev/shm` is smaller than 9 GB it is enlarged for
+  the run. A failed run writes `make.report.txt` beside `make.log` (memory, drives, WSL's
+  out-of-memory lines, the helper system's logs, with the Windows user name and the phone's ECID
+  replaced) and names it, to attach to an issue.
+
 ## 0.5.6 — 2026-12-08
 
 ### Changed

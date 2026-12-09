@@ -26,7 +26,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Background services > All | | Restore disabled services from the next start |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
-| Mute | Ctrl+M | Switch mute |
+| Mute | Ctrl+M | Switch Silent Mode on or off, as the ring/silent switch does; iOS ignores a second press within about a second |
 | Screenshot | Ctrl+S | Save a JPEG screenshot |
 | Open screenshot folder | | Open the screenshot directory in Explorer |
 | Pause | Ctrl+P | Stop the whole phone, or let it go on; see below |
