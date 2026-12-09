@@ -26,7 +26,8 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 DEST=$STAGE/vphone-wsl-tools
 mkdir -p "$DEST"
-git archive "HEAD:$(git rev-parse --show-prefix)" | tar -x -C "$DEST"
+# Only the vphone-linux folder; git archive limits itself to the current folder, so run it from the top.
+git -C "$(git rev-parse --show-toplevel)" archive "HEAD:$(git rev-parse --show-prefix)" | tar -x -C "$DEST"
 # Exclude guest material even if a future revision accidentally tracks it.
 prune() {
   python3 - "$1" <<'PY'
