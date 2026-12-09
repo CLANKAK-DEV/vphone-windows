@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.6, 2026-12-08)
+## Where it stands (0.5.7, 2026-12-09)
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -77,7 +77,7 @@ speed and games.
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
 | 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
-| 0.5.7 | More PCs, and everyday faults | The phone starts on an AMD graphics card, confirmed by someone who has one, or the next obstacle is known; a failed phone creation says what to send; the iPhone Duo's memory crash is found, or recorded as not reproduced; mute, Maps, sound and location are each fixed, or the cause is known and written down |
+| 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
 | 0.5.8 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
@@ -252,7 +252,7 @@ everyday use are fixed or explained.
       2026-12-08: seven runs of about six minutes of heavy use (0.5.5 three times, 0.5.6 twice, 0.5.6 with
       `VPHONE_ASID_NG=0` twice) had no memory crash.
 - [x] **Phone > Mute** reported an error: it now presses the ring/silent switch, which switches Silent Mode.
-- [x] Maps is sometimes black on its first opening after a start. Not seen on 2026-12-09: on an iPhone 16 with the
+- [x] Maps is sometimes black on its first opening after a start. Not seen on 2026-12-08: on an iPhone 16 with the
       0.5.7 build, Maps drew within 10 seconds on its first opening after each of five starts. Recorded as not
       reproduced.
 - [x] Sound is quiet and late. iOS plays a lock click at about -26 dBFS at full volume (recorded through QEMU's

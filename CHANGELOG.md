@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.7 — 2026-12-09
+
 ### Fixed
 
 - **AMD graphics cards.** The driver of an RX 9070 refused one call of an optional Vulkan extension

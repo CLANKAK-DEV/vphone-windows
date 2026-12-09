@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.6, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.7, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -368,8 +368,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   still not known to work.
 - **0.5.6, done:** translated code comes in longer pieces: apps open about 7% sooner on an iPhone 16 and about
   9% on an iPhone Duo, on the test machine.
-- **Next:** 0.5.7 works on AMD graphics cards, failed phone creation, the iPhone Duo's stability and everyday faults
-  (mute, Maps, sound, location), 0.5.8 on faster phone creation. iPad mini and more apps follow in a later
+- **0.5.7, done:** AMD graphics cards should start (not yet confirmed on one); making a phone checks WSL's
+  memory and writes a report when it fails; Mute switches Silent Mode; Phone > Set location...; louder sound.
+- **Next:** 0.5.8 works on faster phone creation. iPad mini and more apps follow in a later
   0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
