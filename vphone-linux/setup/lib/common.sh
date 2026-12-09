@@ -58,6 +58,9 @@ ensure_vphone_cli_source() {
     [ "${origin%.git}" = "${selected_origin%.git}" ] || die "source origin differs from VPHONE_CLI_REPO: $src"
     [ -z "$(git -C "$src" status --porcelain)" ] ||
       die "source checkout has local changes: $src; preserve them before building a pinned ref"
+    # A first fetch that failed (for example a network timeout) leaves a checkout with no
+    # commit: treat it as new, so running setup again finishes it.
+    git -C "$src" rev-parse --verify --quiet HEAD >/dev/null || fresh=1
   else
     mkdir -p "$(dirname "$src")" || die "cannot create source parent: $src"
     mkdir "$src" || die "cannot create source directory: $src"

@@ -1,0 +1,240 @@
+import Foundation
+
+#if os(Linux)
+import ArgumentParser
+import Glibc
+import FirmwarePatcher
+import VPhoneCoreKit
+
+/// Keep random cache I/O off SSHFS. The original patcher and undo format are
+/// unchanged; only complete, successfully patched local files reach copy-back.
+enum VPhoneLinuxCacheStage {
+    static let recoveryMarker = "KEEP-CACHE-RECOVERY"
+    private static let blockSize = 1 << 20
+
+    struct RollbackFailure: Error, CustomStringConvertible {
+        let description: String
+    }
+
+    private struct Block: Codable {
+        let name: String
+        let offset: UInt64
+        let length: Int
+    }
+
+    static func run(
+        cache: VPhoneConfinedDirectory, work: VPhoneConfinedDirectory,
+        workURL: URL, undoLeaf: String,
+        operation: (String, String) throws -> Void
+    ) throws {
+        let folder = "x1-cache-" + UUID().uuidString
+        let root = try work.directory(folder, create: true, mode: 0o700)
+        let original = try root.directory("original", create: true, mode: 0o700)
+        let patched = try root.directory("patched", create: true, mode: 0o700)
+        let rootURL = workURL.appendingPathComponent(folder)
+        let patchedURL = rootURL.appendingPathComponent("patched")
+        var retain = false
+        defer { if !retain { try? work.removeItem(folder) } }
+        let timer = VPhoneCFWPhaseTimer("cache download")
+        defer { timer.finish() }
+        let chunks = try DyldSharedCacheChunkSet(directory: URL(fileURLWithPath: cache.path))
+        let names = chunks.chunkURLs.map(\.lastPathComponent)
+        let logs = [DyldSharedCacheUndoLog.wordsPath(forLog: undoLeaf), undoLeaf]
+        var bytes: Int64 = 0
+        for name in names + logs {
+            guard let metadata = try cache.status(name) else { continue }
+            // Copies are bounded streams; no multi-GB Data buffer or remote mmap.
+            try cache.copyFile(from: name, to: name, in: original)
+            try original.copyFile(from: name, to: name, in: patched)
+            guard try original.openRegularFile(name).size == metadata.st_size,
+                  try patched.openRegularFile(name).size == metadata.st_size else {
+                throw ValidationError("Short copy while staging X1 cache: \(name)")
+            }
+            bytes += Int64(metadata.st_size)
+            print("  [.] X1 stage \(name): \(metadata.st_size) bytes")
+        }
+        print("  [*] X1 local cache: \(names.count) chunks, \(bytes) bytes; two local copies")
+        timer.next("cache local patch")
+        try operation(patchedURL.path, patchedURL.appendingPathComponent(undoLeaf).path)
+
+        timer.next("cache diff")
+        var blocks: [Block] = []
+        for name in names {
+            let before = try original.openRegularFile(name)
+            let after = try patched.openRegularFile(name)
+            guard before.size == after.size else {
+                throw ValidationError("X1 cache patch changed the size of \(name)")
+            }
+            let input = try handle(original, name)
+            let output = try handle(patched, name)
+            defer { try? input.close(); try? output.close() }
+            var offset: UInt64 = 0
+            while offset < UInt64(before.size) {
+                let count = Int(min(UInt64(blockSize), UInt64(before.size) - offset))
+                if try read(input, count) != read(output, count) {
+                    blocks.append(Block(name: name, offset: offset, length: count))
+                }
+                offset += UInt64(count)
+            }
+        }
+        // Persist recovery copies and a block manifest before the first guest write.
+        for name in names + logs where try original.exists(name) {
+            let file = try handle(original, name)
+            try file.synchronize()
+            try file.close()
+        }
+        try root.writeFile("blocks.json", contents: JSONEncoder().encode(blocks), mode: 0o600)
+        try root.writeFile("cache-path.txt", contents: Data((try cache.path + "\n").utf8), mode: 0o600)
+        try work.writeFile(recoveryMarker, contents: Data((rootURL.path + "\n").utf8), mode: 0o600)
+        retain = true
+        timer.next("cache upload and verify")
+        var touched: [Block] = []
+        var touchedLogs: [String] = []
+        do {
+            // Keep chunk inodes, permissions and extended attributes intact.
+            // Record even the currently attempted block: a write can fail midway.
+            for name in names {
+                let changes = blocks.filter { $0.name == name }
+                guard !changes.isEmpty else { continue }
+                let guest = try handle(cache, name, updating: true)
+                let local = try handle(patched, name)
+                defer { try? guest.close(); try? local.close() }
+                for block in changes {
+                    touched.append(block)
+                    try transfer(block, from: local, to: guest)
+                }
+                try guest.synchronize()
+                for block in changes { try verify(block, local: local, guest: guest) }
+            }
+            // Preserve the upstream words-before-JSON publication order.
+            for name in logs {
+                touchedLogs.append(name)
+                try publish(name, from: patched, to: cache, sourceURL: patchedURL)
+            }
+            print("  [+] X1 cache copy-back: \(blocks.count) changed blocks, \(blocks.reduce(0) { $0 + $1.length }) bytes, read-back verified")
+        } catch {
+            let failure = error
+            timer.next("cache rollback")
+            var errors: [String] = []
+            // Attempt every restore, including after a preceding restore failed.
+            for name in names {
+                let changes = touched.filter { $0.name == name }
+                guard !changes.isEmpty else { continue }
+                do {
+                    let guest = try handle(cache, name, updating: true)
+                    let local = try handle(original, name)
+                    defer { try? guest.close(); try? local.close() }
+                    for block in changes {
+                        do { try transfer(block, from: local, to: guest) }
+                        catch { errors.append("\(name) at \(block.offset): \(error)") }
+                    }
+                    do { try guest.synchronize() }
+                    catch { errors.append("\(name) sync: \(error)") }
+                    for block in changes {
+                        do { try verify(block, local: local, guest: guest) }
+                        catch { errors.append("\(name) verify at \(block.offset): \(error)") }
+                    }
+                } catch { errors.append("\(name): \(error)") }
+            }
+            for name in touchedLogs {
+                do {
+                    try publish(name, from: original, to: cache,
+                                sourceURL: rootURL.appendingPathComponent("original"))
+                } catch { errors.append("\(name): \(error)") }
+            }
+            guard errors.isEmpty else {
+                throw RollbackFailure(description: "X1 cache copy-back failed: \(failure); rollback failed: \(errors.joined(separator: "; ")). Recovery copies and blocks.json retained at \(rootURL.path). Stop and recover before booting or retrying.")
+            }
+            try? work.removeItem(recoveryMarker)
+            retain = (try? work.exists(recoveryMarker)) != false
+            throw failure
+        }
+        try? work.removeItem(recoveryMarker)
+        retain = (try? work.exists(recoveryMarker)) != false
+    }
+
+    private static func handle(_ directory: VPhoneConfinedDirectory, _ name: String, updating: Bool = false) throws -> FileHandle {
+        let fd = openat(directory.descriptor, name,
+                        (updating ? O_RDWR : O_RDONLY) | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        guard fd >= 0 else { throw VPhoneConfinedDirectoryError.system(name, errno) }
+        var metadata = stat()
+        guard fstat(fd, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFREG,
+              metadata.st_nlink == 1, metadata.st_dev == directory.device else {
+            close(fd)
+            throw ValidationError("X1 cache staging requires a plain single-link file: \(name)")
+        }
+        return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+    }
+
+    private static func read(_ file: FileHandle, _ count: Int) throws -> Data {
+        var data = Data()
+        while data.count < count {
+            let part = try file.read(upToCount: count - data.count) ?? Data()
+            guard !part.isEmpty else { throw ValidationError("Short read during X1 cache staging") }
+            data.append(part)
+        }
+        return data
+    }
+
+    private static func transfer(_ block: Block, from local: FileHandle, to guest: FileHandle) throws {
+        try local.seek(toOffset: block.offset)
+        let data = try read(local, block.length)
+        try guest.seek(toOffset: block.offset)
+        try guest.write(contentsOf: data)
+    }
+
+    private static func verify(_ block: Block, local: FileHandle, guest: FileHandle) throws {
+        try local.seek(toOffset: block.offset)
+        try guest.seek(toOffset: block.offset)
+        guard try read(local, block.length) == read(guest, block.length) else {
+            throw ValidationError("X1 cache read-back mismatch: \(block.name) at \(block.offset)")
+        }
+    }
+
+    private static func publish(_ name: String, from local: VPhoneConfinedDirectory,
+                                to guest: VPhoneConfinedDirectory, sourceURL: URL) throws {
+        guard let metadata = try local.status(name) else {
+            try guest.removeItem(name)
+            guard try !guest.exists(name) else { throw ValidationError("X1 undo removal failed: \(name)") }
+            return
+        }
+        try guest.replaceFile(name, fromFileAt: sourceURL.appendingPathComponent(name),
+                              mode: metadata.st_mode & 0o7777,
+                              owner: (metadata.st_uid, metadata.st_gid))
+        let input = try handle(local, name)
+        let output = try handle(guest, name)
+        defer { try? input.close(); try? output.close() }
+        guard try guest.openRegularFile(name).size == metadata.st_size else {
+            throw ValidationError("X1 undo size mismatch: \(name)")
+        }
+        var remaining = Int64(metadata.st_size)
+        while remaining > 0 {
+            let count = Int(min(Int64(blockSize), remaining))
+            guard try read(input, count) == read(output, count) else {
+                throw ValidationError("X1 undo read-back mismatch: \(name)")
+            }
+            remaining -= Int64(count)
+        }
+    }
+}
+#endif
+
+/// Monotonic phase timings, including the unfinished phase on a thrown error.
+final class VPhoneCFWPhaseTimer {
+    private var label: String?
+    private var start = ProcessInfo.processInfo.systemUptime
+
+    init(_ label: String) { self.label = label }
+
+    func next(_ label: String) {
+        finish()
+        self.label = label
+        start = ProcessInfo.processInfo.systemUptime
+    }
+
+    func finish() {
+        guard let label else { return }
+        print(String(format: "[time] %@ %.1f s", label, ProcessInfo.processInfo.systemUptime - start))
+        self.label = nil
+    }
+}

@@ -145,9 +145,11 @@ step() {
   if done_step "$key"; then log "  • $key  (already done)"; return 0; fi
   log "▶ $key"
   CURRENT_STEP=$key
+  local started=$SECONDS
   "$@"
   CURRENT_STEP=
   mark "$key"
+  log "  $key took $(( (SECONDS - started) / 60 )) min $(( (SECONDS - started) % 60 )) s"
 }
 
 log "Device:  $DEVICE ($DEVICE_NAME)"

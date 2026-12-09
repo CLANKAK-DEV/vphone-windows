@@ -133,13 +133,21 @@ extension VPhoneCustomFirmwareInstaller {
         invokingUser: VPhoneInvokingUser?,
         callerUID: uid_t?,
     ) throws {
+        let timing = VPhoneCFWPhaseTimer("Linux guest setup and mounts")
+        defer { timing.finish() }
         _ = bundlePath
         _ = receipt
         let env = ProcessInfo.processInfo.environment
         let connection = try VPhoneLinuxGuestConnection(
             bundleConfiguration: bundleDirectory.readData("config.plist"), environment: env)
         let work = try makeWorkDirectory()
-        defer { try? removeWorkDirectory(work) }
+        defer {
+            if (try? work.directory.exists(VPhoneLinuxCacheStage.recoveryMarker)) == false {
+                try? removeWorkDirectory(work)
+            } else {
+                print("[!] Retained CFW recovery workspace at \(work.url.path)")
+            }
+        }
         let askpass = work.file("ssh-askpass.sh")
         try work.directory.writeFile(
             "ssh-askpass.sh", contents: Data("#!/bin/sh\necho alpine\n".utf8), mode: 0o700)
@@ -180,6 +188,7 @@ extension VPhoneCustomFirmwareInstaller {
         var liveGuest = Set<String>()
         // Filled by applyGuestPatches too (patches the guest has nothing for).
         var notApplicableGuest = Set<String>()
+        timing.next("guest patches")
         switch mode {
         case .kernelUpdate:
             return
@@ -227,6 +236,7 @@ extension VPhoneCustomFirmwareInstaller {
             )
         }
 
+        timing.next("preboot patches")
         let buildVersion = plan?.parameters[FirmwareGuestSystemPatchSet.buildVersionParameter]
         let boardDeviceTree = try stageBoardDeviceTree(
             in: bundleDirectory,
@@ -278,6 +288,7 @@ extension VPhoneCustomFirmwareInstaller {
         }
         notApplicableGuest.subtract(liveGuest)
 
+        timing.next("daemon copy and receipt")
         // As the macOS path: a serial-only research selection can leave vphoned
         // off, and its host copy exists only after installVphoned staged it.
         if try work.directory.isRegularFile("vphoned") {

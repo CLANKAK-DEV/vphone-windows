@@ -140,6 +140,8 @@ struct VPhoneCustomFirmwareInstaller {
     // MARK: - Install
 
     func run() throws {
+        let totalTiming = VPhoneCFWPhaseTimer("cfw install total")
+        defer { totalTiming.finish() }
         guard geteuid() == 0 else {
             throw ValidationError("\(mode.summary.capitalized) needs root. Run this command with sudo.")
         }
@@ -1419,6 +1421,8 @@ struct VPhoneCustomFirmwareInstaller {
         environmentOnly: Bool,
         strict: Bool = false,
     ) throws -> Set<String> {
+        let timing = VPhoneCFWPhaseTimer("userland and cryptex installation")
+        defer { timing.finish() }
         var live = Set<String>()
         var failures: [String] = []
         var skippedGLES = Set<String>()
@@ -1569,6 +1573,7 @@ struct VPhoneCustomFirmwareInstaller {
             }
         }
 
+        timing.next("X1 standalone images")
         if version.hasPrefix("27.") || priorGuest.contains(FirmwareGuestSystemPatchSet.arm64eX1DyldBootstrap) {
             machO(FirmwareGuestSystemPatchSet.arm64eX1DyldBootstrap, path: "usr/lib/dyld",
                   verbs: ["patch-arm64e-x1"], preserveEntitlements: true)
@@ -1622,6 +1627,8 @@ struct VPhoneCustomFirmwareInstaller {
         // Inspect the actual image after cryptex installation; older arm64e
         // libraries must not be backed up or re-signed.
         for image in FirmwareGuestSystemPatchSet.arm64eX1OptionalImages {
+            let imageTiming = VPhoneCFWPhaseTimer(image.identifier)
+            defer { imageTiming.finish() }
             let enabled = plan == nil ? guestDevice.family == .iPhone : on(image.identifier)
             do {
                 let outcome = try CustomFirmwareArm64eX1Installation.update(
@@ -1644,6 +1651,7 @@ struct VPhoneCustomFirmwareInstaller {
             }
         }
 
+        timing.next("guest preflight and environment deployment")
         // 0. A cache whose span alone overruns the guest kernel's shared region
         //    maps at no slide, and the guest panics on first boot. Refuse before
         //    the redeploy and the cache patches. A header this check cannot read
@@ -2054,6 +2062,7 @@ struct VPhoneCustomFirmwareInstaller {
             }
         }
 
+        timing.next("dyld patches")
         // 2. The dyld shared cache. The version branches and the declarations'
         //    applicability say the same thing; this is what a VM with no plan
         //    still follows.
@@ -2205,10 +2214,11 @@ struct VPhoneCustomFirmwareInstaller {
         }
         try applyDyldPatches(
             dyld.filter { !preservedGLES.contains($0.id) },
-            dsc: dsc, cacheRelative: cacheRelative, system: system, plan: plan, priorGuest: priorGuest,
+            dsc: dsc, cacheRelative: cacheRelative, system: system, work: work, plan: plan, priorGuest: priorGuest,
             disabled: skippedGLES,
             live: &live, failures: &failures,
         )
+        timing.next("remaining guest patches")
         try requireX1Bootstrap()
 
         guard on(depthClip) == live.contains(depthClip), !failures.contains(depthClip) else {
@@ -3053,6 +3063,7 @@ struct VPhoneCustomFirmwareInstaller {
         dsc: String,
         cacheRelative: String,
         system: VPhoneConfinedDirectory,
+        work: WorkDirectory,
         plan: VPhoneVirtualMachinePatchPlan?,
         priorGuest: Set<String>,
         disabled: Set<String> = [],
@@ -3074,12 +3085,32 @@ struct VPhoneCustomFirmwareInstaller {
             return plan?.isEnabled(id) ?? !FirmwareGuestSystemPatchSet.settingsRowPatches.contains(id)
         }
         func requireBootstrap(_ id: String, error: any Error) throws {
+            #if os(Linux)
+            if error is VPhoneLinuxCacheStage.RollbackFailure { throw error }
+            #endif
             if id == FirmwareGuestSystemPatchSet.arm64eX1CacheBootstrap {
                 throw ValidationError("Required X1 boot patch \(id) failed; installation stopped before setup boot: \(error)")
             }
         }
         let undoAbsolute = (dsc as NSString).appendingPathComponent(Self.dscUndoLogLeaf)
         let undoRelative = "\(cacheRelative)/\(Self.dscUndoLogLeaf)"
+        func apply(_ entry: (id: String, verb: String, args: [String])) throws {
+            #if os(Linux)
+            if DyldSharedCacheArm64eX1BootstrapPatcher.wordUndoPatchIDs.contains(entry.id),
+               DyldSharedCacheChunkSet.mainCacheURL(in: URL(fileURLWithPath: dsc))
+                   .lastPathComponent.hasSuffix("arm64e_x1") {
+                try VPhoneLinuxCacheStage.run(
+                    cache: system.directory(cacheRelative), work: work.directory,
+                    workURL: work.url, undoLeaf: Self.dscUndoLogLeaf
+                ) { local, undo in
+                    let args = entry.args.map { $0 == dsc ? local : $0 }
+                    try patch(entry.verb, args + ["--undo-log", undo, "--undo-id", entry.id])
+                }
+                return
+            }
+            #endif
+            try patch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+        }
         // A log from 2.15.0 or earlier keeps the X1 lowering as gigabytes of
         // page runs; convert it once, before anything here decodes it.
         if dyld.contains(where: { DyldSharedCacheArm64eX1BootstrapPatcher.wordUndoPatchIDs.contains($0.id) }),
@@ -3100,6 +3131,8 @@ struct VPhoneCustomFirmwareInstaller {
 
         var revertable: [String] = []
         for entry in dyld {
+            let timing = VPhoneCFWPhaseTimer("dyld " + entry.verb)
+            defer { timing.finish() }
             let want = enabled(entry.id)
             let had = priorGuest.contains(entry.id)
             switch (want, had) {
@@ -3109,7 +3142,7 @@ struct VPhoneCustomFirmwareInstaller {
                 // the originals back and apply the current one, in this run.
                 if Self.dyldPatchesRerunWhenLive.contains(entry.id) {
                     do {
-                        try patch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+                        try apply(entry)
                     } catch {
                         failures.append(entry.id)
                         print("  [!] \(entry.id): re-running the applied patch failed, left as it was: \(error)")
@@ -3127,7 +3160,7 @@ struct VPhoneCustomFirmwareInstaller {
                         continue
                     }
                     do {
-                        try patch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+                        try apply(entry)
                     } catch {
                         failures.append(entry.id)
                         print("  [!] \(entry.id): the earlier implementation was reverted but the current one failed; the cache is unpatched for it: \(error)")
@@ -3138,7 +3171,7 @@ struct VPhoneCustomFirmwareInstaller {
                 live.insert(entry.id)
             case (true, false):
                 do {
-                    try patch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+                    try apply(entry)
                     live.insert(entry.id)
                 } catch {
                     failures.append(entry.id)
@@ -3289,9 +3322,9 @@ struct VPhoneCustomFirmwareInstaller {
         return plan
     }
 
-    /// The dsc verbs patch a multi-gigabyte folder in place, too large to
-    /// stage. Open it without following any link, require plain single-link
-    /// files in it, and hand the tools that verified path. The path is
+    /// The dsc verbs patch a multi-gigabyte folder. Linux stages X1 verbs
+    /// locally before copy-back. Open it without following any link, require
+    /// plain single-link files in it, and hand the tools that verified path. The path is
     /// stable: the volume is mounted inside the root-only work folder and
     /// nothing else writes to it during the install.
     private func verifiedDyldCacheDirectory(system: VPhoneConfinedDirectory, relative: String) throws -> String {
@@ -5288,7 +5321,9 @@ struct VPhoneCustomFirmwareInstaller {
 
     @discardableResult
     private func patch(_ verb: String, _ arguments: [String]) throws -> String {
-        try tool(executable.path, ["cfw", verb] + arguments)
+        let timing = VPhoneCFWPhaseTimer(verb)
+        defer { timing.finish() }
+        return try tool(executable.path, ["cfw", verb] + arguments)
     }
 
     @discardableResult

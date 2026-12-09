@@ -72,6 +72,24 @@ selection: it must reject an absent or ambiguous match rather than try another a
 `VPHONE_GUEST_SYSTEM`, `VPHONE_GUEST_XART`, and `VPHONE_GUEST_PREBOOT` select absolute guest
 mount paths, passed as literal arguments. Askpass helpers are private to each run.
 
+Linux `cfw install` stages the two X1 shared-cache patch verbs under its existing private
+work directory (`/var/tmp` by default). Each verb downloads the cache chunks, keeps an
+original and a patched local copy, and copies changed 1 MiB blocks back over SSHFS.
+Allow space for two copies of the cache and its undo files on that local filesystem.
+The patcher, re-attestation and word undo format are unchanged. Copy-back synchronizes
+each changed chunk and compares the written blocks with a mounted-volume read-back;
+undo files are published in words-then-JSON order and read back too. A copy-back error
+restores and verifies the attempted blocks and undo files. A failed rollback aborts
+installation and retains the work directory, originals and `blocks.json` for recovery.
+Do not boot or retry over that failure before recovering the guest. No automatic
+recovery after process termination or power loss is provided.
+
+`[time] <phase> <seconds> s` lines use a monotonic clock and include failed phases.
+They cover mounts, guest deployment, standalone X1 images, dyld patches, Preboot and
+receipt work, with separate cache download, local patch, diff, upload and rollback
+times. Nested phase times overlap; do not add them together. This staging path has
+not yet been compiled or verified against a running guest.
+
 Guest-free transport checks need Swift 6.4.1, Python 3.12 or later with `uv`, OpenSSH,
 and the FUSE 3 userspace library:
 
