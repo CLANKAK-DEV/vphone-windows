@@ -79,6 +79,7 @@ speed and games.
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
 | 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
 | 0.5.8 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
+| 0.5.9 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -265,6 +266,18 @@ everyday use are fixed or explained.
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
       code is changed page by page through the emulated USB connection, which is slow. Try changing it
       on the PC before it is copied into the phone, or sending larger pieces.
+
+## 0.5.9 — change iOS before it is installed
+
+Decided on 2026-12-09. In 0.5.8 every byte the maker changes in the installed iOS still travels through
+the emulated phone: sshfs, ssh, the emulated USB connection and the guest's own file system, all run
+by translated ARM code, at about 8 MB/s. Copying in larger pieces helps but does not remove that path.
+
+- [ ] Find where the system volume and the dyld shared cache come from in the firmware, and whether
+      the changes can be made there, before restore, with the seal and signatures still accepted.
+- [ ] Make the iPhone Duo's X1 cache rewrite and the userland and cryptex installation (about 24 minutes
+      in 0.5.8) on the PC, then restore.
+- [ ] Measure a whole Duo and iPhone 16 creation, and boot both on Windows.
 
 ## Later 0.5.x — iPad and more apps
 
