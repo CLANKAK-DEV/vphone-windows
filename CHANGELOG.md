@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### Fixed
+
+- **`vphoned.py get` emptied or overwrote the target before the download succeeded.** A refused (404) or cut-short
+  download left an existing file empty or half written. It now writes `<target>.part` and moves it into place only when
+  the whole body has arrived.
+- **`vphoned.py install --launch` stopped at once if unlocking failed**, and `tools/bench.py` ended the whole run on
+  any error reply from the phone: both caught `SystemExit`, which `vphoned.rpc` never raises (it raises `RuntimeError`).
+  The install now goes on to launch the app, and a failed benchmark step is recorded as an error.
+- **`tools/profile-cpu.py` counted `address_space_*` functions as pointer authentication** (its pattern `pac` matches
+  "space"), and left `helper_autia` out of that group. **`tools/crash-summary.py`** stopped with a `KeyError` on a frame
+  without `imageIndex`.
+  All four are covered by `python tools/test_tools.py`, which runs the real code against a fake guest; on the code
+  before this change 7 of its 9 checks fail, and after it all 9 pass (Windows, Python 3.x). Not run against a phone.
+
 ### Changed
 
 - **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the

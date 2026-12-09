@@ -136,9 +136,20 @@ def put(local, guest):
 
 
 def get(guest, local):
-    with connect(120) as s, open(local, "wb") as target:
-        s.sendall(("GET %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" % content_path(guest)).encode())
-        response(s, target)
+    # Write beside the target and move it into place only when the whole body has arrived, so a
+    # refused or cut-short download leaves an existing file as it was.
+    part = local + ".part"
+    try:
+        with connect(120) as s, open(part, "wb") as target:
+            s.sendall(("GET %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n" % content_path(guest)).encode())
+            response(s, target)
+        os.replace(part, local)
+    except BaseException:
+        try:
+            os.remove(part)
+        except OSError:
+            pass
+        raise
     return {"saved": local}
 
 
@@ -248,7 +259,7 @@ def main(a):
         if args.launch:
             try:  # iOS refuses to open an app while locked, and it locks itself when idle
                 rpc("screen.unlock", {}); time.sleep(2)
-            except SystemExit:
+            except RuntimeError:
                 pass
             out = rpc("apps.launch", {"bundle_id": args.launch})
         else:
