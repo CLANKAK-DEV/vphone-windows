@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Installer and release build:**
+  - The uninstaller left `wsl-tools.txt`, `vphone-transfer.ps1` and `vphone-transfer-ui.ps1` in the
+    install folder, so the folder itself stayed on disk, and it left `phones.txt` in
+    `%APPDATA%\vphone-windows`. It now deletes them.
+  - `installer\build.ps1` made a nearly empty source archive (no error) when a submodule folder had
+    not been initialised, because git then answered with the commit of the repository around it. It
+    now stops and says to run `git submodule update --init`.
+  Checked: `app/tests/installer-files.ps1` compares the file list of `package.ps1` with the
+  uninstaller's `Delete` lines (4 files fail on the old script, none now), and
+  `app/tests/build-source-commit.ps1` runs the real `Get-SourceCommit` on throwaway git repositories.
+  Not verified: compiling the installer with `makensis` (not installed here), running the installer
+  or the uninstaller, and a full `build.ps1` run.
+
 ### Changed
 
 - **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the
