@@ -35,7 +35,7 @@ for p in $(pgrep -f -- "$VMDIR/vm/Disk.img"); do
 done
 (WINDOW=${WINDOW:-1} REIMS_VGPU_LOG=${REIMS_VGPU_LOG:-info} GFX=1 CID=$CID SMP=${SMP:-8} \
   DFLAGS=guest_errors LOG=$R/qemu.log timeout 14400 \
-  ./run-vphone.sh "$PWD/$VMDIR/vm" -qmp unix:$R/qmp.sock,server,nowait "$@" \
+  ./run-vphone.sh "$PWD/$VMDIR/vm" -qmp "unix:$R/qmp.sock,server,nowait" "$@" \
   >"$R/serial.log" 2>"$R/stderr.log" &)
 start=$SECONDS
 up=

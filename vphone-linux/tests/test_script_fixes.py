@@ -159,6 +159,40 @@ class ScriptFixTests(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertTrue((self.dir / "tree" / "vms" / "myphone" / "ecid").exists())
 
+    # ---- stuck.sh: with only a VM argument the VM path must not reach QEMU a second time ----
+    def test_stuck_with_only_the_vm_argument(self):
+        tree = self.dir / "tree"
+        write(tree / "tools" / "stuck.sh", (ROOT / "tools" / "stuck.sh").read_text())
+        write(tree / "run-vphone.sh", '#!/bin/bash\necho "$@" > "$(dirname "$0")/args.txt"\n')
+        vm = self.dir / "vm"
+        vm.mkdir()
+        run(["bash", str(tree / "tools" / "stuck.sh"), str(vm)], tree, self.env(), timeout=20)
+        args = (tree / "args.txt").read_text().split()
+        self.assertEqual(args.count(str(vm)), 1, "the VM path was passed twice: %r" % args)
+
+    # ---- dfu-diagnose.sh: the exporter that dfu-up.sh starts (absolute path) is "running" ----
+    def test_dfu_diagnose_sees_the_exporter_started_with_an_absolute_path(self):
+        exporter = self.dir / "tools" / "vusb-usbip.py"
+        exporter.parent.mkdir(exist_ok=True)
+        proc = subprocess.Popen(["bash", "-c", "sleep 30; true", "--", str(exporter)])  # cmdline names the exporter ("; true": no exec)
+        self.addCleanup(proc.kill)
+        tree = self.dir / "tree"
+        write(tree / "tools" / "dfu-diagnose.sh", (ROOT / "tools" / "dfu-diagnose.sh").read_text())
+        code, out = run(["bash", str(tree / "tools" / "dfu-diagnose.sh")], tree, os.environ.copy(), timeout=30)
+        self.assertIn("USB/IP exporter: running", out)
+
+    # ---- boot-test.sh: a run directory with a space reaches QEMU as one -qmp argument ----
+    def test_boot_test_with_a_space_in_the_directory(self):
+        tree = self.dir / "my tree"
+        write(tree / "tools" / "boot-test.sh", (ROOT / "tools" / "boot-test.sh").read_text())
+        write(tree / "run-vphone.sh", '#!/bin/bash\nprintf "%s\\n" "$@" > "$(dirname "$0")/args.txt"\n')
+        write(tree / "tools" / "vphoned.sh", "#!/bin/bash\nexit 1\n")
+        run(["bash", str(tree / "tools" / "boot-test.sh"), "t1", "3"], tree, self.env(VMDIR="vms/x"), timeout=20)
+        args = (tree / "args.txt").read_text().splitlines()
+        qmp = [a for a in args if a.startswith("unix:")]
+        self.assertEqual(len(qmp), 1, "the -qmp value was split: %r" % args)
+        self.assertTrue(qmp[0].endswith("qmp.sock,server,nowait"), qmp)
+
     @unittest.skipUnless(shutil.which("rsync"), "needs rsync")
     def test_import_vm_works_without_sepstorage(self):
         code, out = self.import_vm(self.make_source(with_sep=False))

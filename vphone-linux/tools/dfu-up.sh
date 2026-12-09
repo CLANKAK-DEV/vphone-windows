@@ -59,7 +59,7 @@ rm -f "$SOCK"
 (QEMU=${QEMU:-$PWD/qemu/build/qemu-system-aarch64} CID=0 SMP=${SMP:-8} \
   GFX=${GFX:-0} WINDOW=${WINDOW:-0} \
   DFLAGS=guest_errors LOG=$R/qemu.log timeout ${DFU_TIMEOUT:-43200} \
-  ./run-vphone.sh "$VM" -chardev socket,id=vusb,path=$SOCK,server=on,wait=off \
+  ./run-vphone.sh "$VM" -chardev "socket,id=vusb,path=$SOCK,server=on,wait=off" \
   -global vresearch-vusb.chardev=vusb > "$R/serial.log" 2> "$R/stderr.log" &)
 for _ in $(seq 1 30); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "QEMU did not start; see $R/stderr.log" >&2; exit 1; }

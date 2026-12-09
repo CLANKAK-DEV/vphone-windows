@@ -18,8 +18,14 @@
   - `tools/import-vm.sh`: a failed or interrupted copy left `vms/NAME`, so the retry said "already
     exists"; it copies to `vms/NAME.partial` and moves it at the end. A source without `SEPStorage`
     (optional for `run-vphone.sh`) made the import fail with rsync code 23; it is now skipped.
+  - `tools/stuck.sh`: with only the VM argument, `shift 2` failed and the VM path reached QEMU twice.
+  - `tools/dfu-diagnose.sh`: it said "USB/IP exporter: NOT running" while it ran, because `dfu-up.sh`
+    starts it with an absolute path and the pattern expected `tools/vusb-usbip.py`.
+  - `tools/boot-test.sh`, `tools/dfu-up.sh`: a space in the directory split the `-qmp` and
+    `-chardev` values into two arguments (the `boot-test.sh` case was run; `dfu-up.sh` got the same
+    quoting but was not run, because it needs QEMU and USB/IP).
   Checked: `vphone-linux/tests/test_script_fixes.py` runs the real scripts in WSL (Ubuntu) with fake
-  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 7 of its 9 tests fail on the old scripts, all
+  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 10 of its 12 tests fail on the old scripts, all
   pass now (the other two guard that a download that makes progress and a good boot still succeed).
   Not verified: a real download, a real VM boot, a real ssh import, and `screen-changed.py` itself
   (only compiled; it needs Pillow and a running QEMU).
