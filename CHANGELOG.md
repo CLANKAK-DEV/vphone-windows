@@ -36,6 +36,13 @@
 
 ### What was checked
 
+On 2026-12-08 and 2026-12-09 on the test machine (i9-14900F, RTX 4080 SUPER, Windows 11):
+
+- With the installed 0.5.7, an iPhone 16 reached its home screen in 41 seconds; Mute switched Silent Mode;
+  `vphoned.py location` turned Location Services on from off and set the position in about 5 seconds; Settings
+  opened. The menu item was not clicked by hand; it makes the same calls.
+- The memory check and the failure report were run on their own, not in a real failed phone creation.
+- Not checked: an AMD card, the iPhone Duo with 0.5.7, folding, and other PCs.
 - Maps, reported as black on its first opening after a start: on an iPhone 16 with this build it drew within
   10 seconds on its first opening after each of five starts. Not reproduced.
 - The iPhone Duo's two crash reports on invalid memory addresses after 0.5.6 started: not reproduced in seven
