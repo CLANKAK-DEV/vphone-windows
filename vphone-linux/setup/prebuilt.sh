@@ -167,8 +167,8 @@ for dir in "$HOME"/.cargo/registry/src/*/apple-codesign-*; do licenses apple-cod
 {
   echo format=1
   echo "commit=$(git rev-parse HEAD)"
-  for name in qemu reims-vgpu metal2vulkan; do
-    echo "$name=$(git rev-parse "HEAD:$name")"
+  for pair in "${EMULATOR_SOURCES[@]}"; do
+    echo "${pair%%:*}=$(git rev-parse --verify "HEAD:external/${pair#*:}")"
   done
   echo "vphone_cli_ref=$VPHONE_CLI_REF"
   echo "vphone_cli_commit=$(git -C "$cli_source" rev-parse HEAD)"

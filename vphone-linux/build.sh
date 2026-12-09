@@ -6,7 +6,13 @@ cd "$(dirname "$0")"
 # Use the system clang/lld, not the copies in a swiftly Swift toolchain on PATH.
 PATH=$(printf '%s' "$PATH" | tr ':' '\n' | grep -v -e '/swiftly/bin$' -e '/swiftly/toolchains/' | paste -sd:)
 
-git submodule update --init qemu reims-vgpu metal2vulkan   # not --recursive
+# The sources are the vphone-windows submodules in ../external; qemu, reims-vgpu and
+# metal2vulkan here are links to them.
+git -C .. submodule update --init --depth 1 external/qemu-vphone external/reims-vgpu external/metal2vulkan   # not --recursive
+VSETUP_SRC=$PWD
+# shellcheck disable=SC1091
+source setup/lib/common.sh
+link_sources
 git -C qemu submodule update --init util/mlib
 
 echo "== reims-vgpu (the first build takes a while)"

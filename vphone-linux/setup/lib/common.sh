@@ -7,9 +7,10 @@
 set -Eeuo pipefail
 
 VSETUP_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-# This setup lives IN the vphone-linux checkout it builds: the sources are
-# this repo, unless a second checkout is asked for with --src.
-VSETUP_SRC=${VSETUP_SRC:-$VSETUP_ROOT/..}                      # git checkout + submodules
+# This setup lives in the vphone-linux folder of a vphone-windows checkout. The
+# emulator sources are that checkout's submodules in ../external; qemu,
+# reims-vgpu and metal2vulkan here are links to them (see link_sources).
+VSETUP_SRC=${VSETUP_SRC:-$VSETUP_ROOT/..}                      # vphone-linux folder
 VSETUP_RELEASE=${VSETUP_RELEASE:-$HOME/vphone-setup-work/vphone-release}  # vphone-cli release zip tree
 VSETUP_DEVICES=${VSETUP_DEVICES:-$HOME/vphone-setup-work/devices}         # created VM bundles ("library")
 VSETUP_CACHE=${VSETUP_CACHE:-$HOME/.cache/vphone}              # firmware and GPU-driver cache
@@ -21,7 +22,6 @@ VPHONE_CLI_VERSION=${VPHONE_CLI_VERSION:-2.17.1}
 VPHONE_CLI_PUBLIC=${VPHONE_CLI_PUBLIC:-2.17.1}                 # public guest resources
 VPHONE_CLI_REPO=${VPHONE_CLI_REPO:-https://github.com/atomsprout/vphone-cli.git}
 VPHONE_CLI_REF=${VPHONE_CLI_REF:-$VPHONE_CLI_VERSION}           # source tag, branch or commit
-VPHONE_LINUX_BRANCH=${VPHONE_LINUX_BRANCH:-development}        # the branch the sources clone checks out
 
 log()  { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33mWARN\033[0m %s\n' "$*" >&2; }
