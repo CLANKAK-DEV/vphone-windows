@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+### Fixed
+
+- **Export and import of a phone** (`app/vphone-transfer.ps1`):
+  - Export left out the phone's `controls` folder, so game-control profiles made with
+    **Phone > Game controls > Edit...** were gone after import. It is now exported.
+  - Import to a network folder (`\\server\share\...`) failed with "Object must be a root directory".
+    The free-space check now asks the nearest existing folder, which also works for a share.
+  - A `.part` file left by an export that was killed made every later export to the same name fail
+    with "already exists". It is now replaced.
+  - A ZIP with folders marked by a backslash (what `Compress-Archive` writes in Windows PowerShell 5.1)
+    made empty files instead of empty folders.
+  Checked: `app/tests/transfer.ps1` runs the real script on small fake phones; the four checks fail on
+  the old script and pass now. Not verified: a real phone, a share on another PC (the test uses
+  `\\localhost\C$`), and that the "not enough free space" error still fires.
+
 ### Changed
 
 - **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the
