@@ -278,7 +278,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.4,已完成:** iPhone Duo 折叠后,窗口宽度约为展开时的一半。
 - **0.5.5,已完成:** 支持更多电脑:修复在会分配低位内存地址的电脑上一启动就退出的问题;模拟器停止时窗口会说明原因;WSL 没有装好 Ubuntu 时,制作工具会给出提示。AMD 显卡仍不确定能用。
 - **0.5.6,已完成:** 翻译后的代码连成更长的段:在测试电脑上,iPhone 16 打开应用快约 7%,iPhone Duo 快约 9%。
-- **接下来:** 0.5.7 处理 AMD 显卡、手机制作失败和 iPhone Duo 的稳定性,0.5.8 加快手机制作,0.5.9 修日常问题(静音、地图、声音、定位)。之后的 0.5.x 版本尝试 iPad mini 和更多应用,再往后是 Apple TV 和 OpenGL ES。
+- **接下来:** 0.5.7 处理 AMD 显卡、手机制作失败、iPhone Duo 的稳定性和日常问题(静音、地图、声音、定位),0.5.8 加快手机制作。之后的 0.5.x 版本尝试 iPad mini 和更多应用,再往后是 Apple TV 和 OpenGL ES。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

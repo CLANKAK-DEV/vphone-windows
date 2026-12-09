@@ -77,14 +77,16 @@ speed and games.
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
 | 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
-| 0.5.7 | More PCs, again | The phone starts on an AMD graphics card, confirmed by someone who has one, or the next obstacle is known; a failed phone creation says what to send; the iPhone Duo's memory crash is found, or recorded as not reproduced |
+| 0.5.7 | More PCs, and everyday faults | The phone starts on an AMD graphics card, confirmed by someone who has one, or the next obstacle is known; a failed phone creation says what to send; the iPhone Duo's memory crash is found, or recorded as not reproduced; mute, Maps, sound and location are each fixed, or the cause is known and written down |
 | 0.5.8 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
-| 0.5.9 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
-cannot be made or do not start, not about speed.
+cannot be made or do not start, not about speed. The same day the everyday faults were moved into 0.5.7, before
+faster creation: a phone is made once, but these faults come up every day. A test build with the AMD change goes to
+issue 12 as soon as it is ready, without waiting for the rest of 0.5.7. A fault that turns out to need much more work
+moves to a later version instead of holding the release.
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -231,9 +233,10 @@ What the translated code consists of, and what each idea could give, is in
 Moved to later, without a version: large memory pages for the translated code, and keeping the phone's registers in x86
 registers across memory accesses (find out first how much it could give).
 
-## 0.5.7 — more PCs, again
+## 0.5.7 — more PCs, and everyday faults
 
-Goal: people who could not make or start a phone can, or the next report says why.
+Goal: people who could not make or start a phone can, or the next report says why; and the faults met in
+everyday use are fixed or explained.
 
 - [ ] AMD graphics. On an RX 9070 the driver answers `vkCreateIndirectCommandsLayoutEXT` with
       `VK_ERROR_UNKNOWN` ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). It belongs to an optional
@@ -244,19 +247,16 @@ Goal: people who could not make or start a phone can, or the next report says wh
 - [ ] The maker checks memory before it starts (it already checks disk space), and collects the logs when it fails.
 - [ ] iPhone Duo: iOS's crash report service crashed twice on invalid memory addresses in the first minutes after a start
       of 0.5.6. Compare 0.5.5 and 0.5.6; if it does not come back, record that and go on.
+- [ ] **Phone > Mute** reports an error.
+- [ ] Maps is sometimes black on its first opening after a start.
+- [ ] Sound is quiet and late.
+- [ ] Location on first boot, so Weather works without manual steps.
 
 ## 0.5.8 — faster phone creation
 
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
       code is changed page by page through the emulated USB connection, which is slow. Try changing it
       on the PC before it is copied into the phone, or sending larger pieces.
-
-## 0.5.9 — everyday faults
-
-- [ ] **Phone > Mute** reports an error.
-- [ ] Maps is sometimes black on its first opening after a start.
-- [ ] Sound is quiet and late.
-- [ ] Location on first boot, so Weather works without manual steps.
 
 ## Later 0.5.x — iPad and more apps
 
