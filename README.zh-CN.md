@@ -38,11 +38,11 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 - 约 1 分钟到锁屏;启动器随后自动对时并解锁。
 - 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频。
-- 声音:iOS 通过 virtio 声卡出声。音量偏小,还没调。
+- 声音:iOS 通过 virtio 声卡出声。从 0.5.7 起在电脑这边放大 4 倍。
 - 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
 - 状态栏电池电量:来自模拟的电池,运行中可以改电量和是否接电。
 - 一个带图标的窗口:上面是菜单栏,中间是 iPhone 画面,下面是状态栏。
-  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Volume down(音量减,Ctrl+Down)、Mute(静音,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Pause(暂停/继续,Ctrl+P)、Shut down(关机)。
+  - **Phone** 菜单:Home(Ctrl+H)、Lock / Wake(锁屏/唤醒,Ctrl+L)、Volume up(音量加,Ctrl+Up)、Set location...(设置位置)、Volume down(音量减,Ctrl+Down)、Mute(静音模式,Ctrl+M)、Screenshot(截图,Ctrl+S)、Open screenshot folder(打开截图目录)、Pause(暂停/继续,Ctrl+P)、Shut down(关机)。
     **Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟。
   - **View** 菜单:Actual size(原始大小)、75%、50%、Fit to screen(适应屏幕)。窗口也可以拖动边框调整大小,画面跟着缩放。窗口打开时的大小会给屏幕留出一部分空间。
   - **Help** 菜单:Website、Discord、Telegram、Report a problem(报告问题)、Check for updates(检查更新)、About。
@@ -79,10 +79,10 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 
 ## 已知限制
 
-- **声音偏小。** 音量还没调。机器选项 `sound=off` 可以关掉声卡,`audiodev=<id>` 指定 QEMU 的音频后端。
+- **声音可能有延迟。** 从 0.5.7 起声音放大 4 倍(`VPHONE_SOUND_GAIN`,1 到 16),因为 iOS 输出的音量只有满幅的约二十分之一;延迟还没测过。机器选项 `sound=off` 可以关掉声卡,`audiodev=<id>` 指定 QEMU 的音频后端。
 - **相机能打开,但没有画面。** 还没有给它送图像。
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
-- **新镜像里定位服务是关的。** 天气需要打开定位并设置一个位置(见 `app/vphoned.py location`),再点一次它弹出的授权。
+- **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置,之后天气会弹一次授权。
 - **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做镜像仍然需要 WSL2 和几个小时。
 - **安装包只在一台机器上测过。**
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。

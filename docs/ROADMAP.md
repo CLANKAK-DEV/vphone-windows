@@ -238,19 +238,27 @@ registers across memory accesses (find out first how much it could give).
 Goal: people who could not make or start a phone can, or the next report says why; and the faults met in
 everyday use are fixed or explained.
 
-- [ ] AMD graphics. On an RX 9070 the driver answers `vkCreateIndirectCommandsLayoutEXT` with
+- [x] AMD graphics. On an RX 9070 the driver answers `vkCreateIndirectCommandsLayoutEXT` with
       `VK_ERROR_UNKNOWN` ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). It belongs to an optional
       Vulkan extension: go on without it when that call fails. We have no AMD card, so somebody who has one must
-      try it, and other obstacles may follow.
+      try it, and other obstacles may follow. Done in 0.5.7: the device is made again without the extension. Tried
+      on an RTX 4080 SUPER by failing the call on purpose; not yet on an AMD card.
 - [ ] Find why making a phone stopped while the installed system was being changed
       ([issue 13](https://github.com/atomsprout/vphone-windows/issues/13)). Waits for logs from the reporter.
-- [ ] The maker checks memory before it starts (it already checks disk space), and collects the logs when it fails.
-- [ ] iPhone Duo: iOS's crash report service crashed twice on invalid memory addresses in the first minutes after a start
-      of 0.5.6. Compare 0.5.5 and 0.5.6; if it does not come back, record that and go on.
+- [x] The maker checks memory before it starts (it already checks disk space), and collects the logs when it fails.
+      WSL needs 10 GB; `/dev/shm` is enlarged to 9 GB for the run; a failed run writes `make.report.txt`.
+- [x] iPhone Duo: iOS's crash report service crashed twice on invalid memory addresses in the first minutes after a start
+      of 0.5.6. Compare 0.5.5 and 0.5.6; if it does not come back, record that and go on. Not reproduced on
+      2026-12-08: seven runs of about six minutes of heavy use (0.5.5 three times, 0.5.6 twice, 0.5.6 with
+      `VPHONE_ASID_NG=0` twice) had no memory crash.
 - [x] **Phone > Mute** reported an error: it now presses the ring/silent switch, which switches Silent Mode.
-- [ ] Maps is sometimes black on its first opening after a start.
-- [ ] Sound is quiet and late.
-- [ ] Location on first boot, so Weather works without manual steps.
+- [x] Maps is sometimes black on its first opening after a start. Not seen on 2026-12-09: on an iPhone 16 with the
+      0.5.7 build, Maps drew within 10 seconds on its first opening after each of five starts. Recorded as not
+      reproduced.
+- [x] Sound is quiet and late. iOS plays a lock click at about -26 dBFS at full volume (recorded through QEMU's
+      `wav` backend); the emulator now raises it four times. How late it comes is not measured: moved to later.
+- [x] Location on first boot, so Weather works without manual steps. Done as **Phone > Set location...**, which
+      turns Location Services on and sets the position typed; iOS's own default (off) is kept.
 
 ## 0.5.8 — faster phone creation
 

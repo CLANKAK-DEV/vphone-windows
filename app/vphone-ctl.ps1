@@ -726,6 +726,30 @@ public struct RECT { public int L, T, R, B; }
     [void](& $item $mServices '&Fewer (no Siri, Wallet, Find My, App Store...)' $null $services 'Background services: fewer, from the next start' @('trimmed'))
     [void](& $item $mServices '&All' $null $services 'Background services: all, from the next start' @('none'))
     [void]$mPhone.DropDownItems.Add($mServices)
+    # A new phone has Location Services off and no position (it has no GPS). This turns them on and
+    # sets the position the user types, as Settings and a simulated location would; nothing is
+    # changed without asking. Weather still asks for its permission once, as on a phone.
+    $setLocation = {
+        param([double]$lat, [double]$lon)
+        [void](Invoke-Vphoned 'location.services' @{ enabled = $true } 60000)
+        [void](Invoke-Vphoned 'location.set' @{ latitude = $lat; longitude = $lon } 60000)
+        'Location: {0}, {1}' -f $lat.ToString([Globalization.CultureInfo]::InvariantCulture), $lon.ToString([Globalization.CultureInfo]::InvariantCulture)
+    }
+    $locationItem = New-Object Windows.Forms.ToolStripMenuItem; $locationItem.Text = 'Set &location...'
+    $locationGo = $run
+    $locationItem.Add_Click({
+        Add-Type -AssemblyName Microsoft.VisualBasic
+        $text = [Microsoft.VisualBasic.Interaction]::InputBox('Latitude and longitude in degrees, for example 37.3349, -122.0090. Location Services are turned on.', 'Phone location', '37.3349, -122.0090')
+        if (-not $text) { return }
+        $parts = @($text -split '[,;\s]+' | Where-Object { $_ })
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $lat = 0.0; $lon = 0.0
+        if ($parts.Count -ne 2 -or -not [double]::TryParse($parts[0], [Globalization.NumberStyles]::Float, $inv, [ref]$lat) -or
+            -not [double]::TryParse($parts[1], [Globalization.NumberStyles]::Float, $inv, [ref]$lon) -or
+            [math]::Abs($lat) -gt 90 -or [math]::Abs($lon) -gt 180) { $state.Text = 'Location not set: type two numbers, latitude then longitude'; return }
+        & $locationGo $setLocation 'Location set' @($lat, $lon)
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($locationItem)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) $vol 'Volume up' @('volume-up'))

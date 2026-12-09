@@ -47,13 +47,13 @@ takes touches and folds; the speed figures below are not from it, and it is slow
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
   video playback in Safari.
-- Sound: iOS plays through a virtio sound device. It is quiet; the volume is not tuned yet.
+- Sound: iOS plays through a virtio sound device. Since 0.5.7 it is raised four times on the PC side.
 - Touch (tap, swipe, long press) with the mouse on the window, and keyboard input.
 - Battery level in the status bar, from an emulated battery that can be changed while running.
 - One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
-  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Volume up (Ctrl+Up), Volume down
-    (Ctrl+Down), Mute (Ctrl+M), Screenshot (Ctrl+S), Open screenshot folder, Pause (Ctrl+P),
-    Shut down.
+  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Set location..., Volume up (Ctrl+Up),
+    Volume down (Ctrl+Down), Mute (Ctrl+M, Silent Mode), Screenshot (Ctrl+S), Open screenshot
+    folder, Pause (Ctrl+P), Shut down.
     **Phone > Auto-lock** offers Never / 2 / 5 minutes.
   - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
     dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
@@ -103,13 +103,14 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 
 ## Known limits
 
-- **Sound is quiet.** The volume is not tuned yet. `sound=off` on the machine turns the sound
-  device off; `audiodev=<id>` picks a QEMU audio backend.
+- **Sound may come late.** Since 0.5.7 it is raised four times (`VPHONE_SOUND_GAIN`, 1 to 16), as
+  iOS plays at about a twentieth of full scale; the delay has not been measured. `sound=off` on the
+  machine turns the sound device off; `audiodev=<id>` picks a QEMU audio backend.
 - **Camera opens but shows no picture.** Nothing feeds it frames yet.
 - **Slow for a few minutes after boot.** iOS background services keep several cores busy; frame
   rates are roughly a third lower until they finish.
-- **Location Services are off in a fresh image.** Weather needs them on and a location set (see
-  `app/vphoned.py location`), then its permission prompts answered once.
+- **Location Services are off in a fresh image.** The phone has no GPS. **Phone > Set location...**
+  turns them on and sets a position; Weather then asks for its permission once.
 - **The installer has no phone image.** It contains the emulator, not iOS. Making the image still
   needs WSL2 and a few hours.
 - **The installer was tested on one machine only.**

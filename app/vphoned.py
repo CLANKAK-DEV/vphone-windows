@@ -198,6 +198,7 @@ def main(a):
     elif c == "shutdown":
         out = rpc("system.shutdown", {"force": True})
     elif c == "location":
+        rpc("location.services", {"enabled": True})
         out = rpc("location.set", {"latitude": float(a[1]), "longitude": float(a[2])})
     elif c == "screenshot":
         r = rpc("screen.screenshot", {})

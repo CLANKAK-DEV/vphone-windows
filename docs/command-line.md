@@ -93,7 +93,7 @@ python vphoned.py methods
 | `install APP.ipa [--launch BUNDLE_ID]` | Upload and install an unencrypted app, optionally launch it |
 | `apps`, `uninstall BUNDLE_ID` | List or remove installed apps |
 | `put LOCAL GUEST`, `get GUEST LOCAL` | Transfer files |
-| `location LAT LON` | Set location; enable Location Services and answer permissions separately |
+| `location LAT LON` | Turn Location Services on and set the location; answer apps' permission prompts on the phone |
 | `top 8` | Sample the busiest iOS processes |
 | `methods`, `rpc METHOD [JSON]` | Discover or call daemon methods |
 | `services trimmed`, `services none` | Apply or undo the trimmed service profile; reboot for it to take effect |

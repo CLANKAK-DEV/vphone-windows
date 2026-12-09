@@ -13,6 +13,17 @@
 - **Phone > Mute** reported an error. It now presses the ring/silent switch, which switches Silent Mode
   as on the phone; the status bar shows the bell. iOS ignores a second press within about a second.
 
+- **Sound was quiet.** iOS plays to the emulated sound device at about -26 dBFS at full volume (a lock click,
+  recorded through QEMU's `wav` backend). The emulator now raises it four times, held to full scale; the same
+  click then peaked at about -14 dBFS. `VPHONE_SOUND_GAIN` (1 to 16, set before the phone starts) changes
+  the factor. How late the sound comes has not been measured.
+
+### Added
+
+- **Phone > Set location...** turns Location Services on and sets the phone's position to the latitude and
+  longitude typed; the phone has no GPS. Weather then asks for its permission once. Checked on an iPhone 16:
+  the location arrow showed and Weather opened. `vphoned.py location` now turns Location Services on too.
+
 ### Changed
 
 - **Making a phone** stops at step 2 when WSL has less than 10 GB of memory, and says what to put in
@@ -20,6 +31,13 @@
   the run. A failed run writes `make.report.txt` beside `make.log` (memory, drives, WSL's
   out-of-memory lines, the helper system's logs, with the Windows user name and the phone's ECID
   replaced) and names it, to attach to an issue.
+
+### What was checked
+
+- Maps, reported as black on its first opening after a start: on an iPhone 16 with this build it drew within
+  10 seconds on its first opening after each of five starts. Not reproduced.
+- The iPhone Duo's two crash reports on invalid memory addresses after 0.5.6 started: not reproduced in seven
+  runs of about six minutes of heavy use (0.5.5, 0.5.6, and 0.5.6 with `VPHONE_ASID_NG=0`).
 
 ## 0.5.6 — 2026-12-08
 

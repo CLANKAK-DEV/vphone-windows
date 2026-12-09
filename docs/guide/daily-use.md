@@ -24,6 +24,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Auto-lock > After 5 minutes | | Set the delay |
 | Background services > Fewer (no Siri, Wallet, Find My, App Store...) | | Apply the trimmed service profile from the next start |
 | Background services > All | | Restore disabled services from the next start |
+| Set location... | | Turn Location Services on and set the phone's position to the latitude and longitude you type |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
 | Mute | Ctrl+M | Switch Silent Mode on or off, as the ring/silent switch does; iOS ignores a second press within about a second |
@@ -36,7 +37,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 
 **Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. Shutting down or restarting Windows ends a paused phone like a power cut, so shut iOS down first.
 
-Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound works but is quiet and has not been tuned.
+Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound is raised four times on the PC side, because iOS plays to the emulated sound device at about a twentieth of full scale; `VPHONE_SOUND_GAIN` (1 to 16) changes that before the phone starts. How late it comes has not been measured.
 
 Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
 
