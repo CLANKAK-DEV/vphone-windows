@@ -24,8 +24,17 @@
   - `tools/boot-test.sh`, `tools/dfu-up.sh`: a space in the directory split the `-qmp` and
     `-chardev` values into two arguments (the `boot-test.sh` case was run; `dfu-up.sh` got the same
     quoting but was not run, because it needs QEMU and USB/IP).
+  - `tools/install-ipa.py`: the upload path was not percent-encoded, so an IPA named `My App.ipa`
+    sent a malformed request line and `Fish&Chips.ipa` was cut at the `&`. (What vphoned does with
+    such a request was not tested; the test checks the request the tool sends.)
+  - `setup/lib/make-bundle.py`: `ZERO_DISK=1` (documented as "skip the placeholders") did the
+    opposite of its docstring: only `ZERO_DISK=0` skipped them. `=1` skips them now.
+  - `setup/lib/get-firmware.py`: the cache file name for a cloudOS image with an unrecognised name
+    used Python's `hash()`, which changes with every run, so an interrupted 1 GB download could not
+    be resumed. It is now `zlib.crc32` of the URL.
+  - `vphone-linux/docs/SETUP.md` said creating a VM needs about 45 GB; the setup checks for 60 GB.
   Checked: `vphone-linux/tests/test_script_fixes.py` runs the real scripts in WSL (Ubuntu) with fake
-  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 10 of its 12 tests fail on the old scripts, all
+  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 13 of its 15 tests fail on the old scripts, all
   pass now (the other two guard that a download that makes progress and a good boot still succeed).
   Not verified: a real download, a real VM boot, a real ssh import, and `screen-changed.py` itself
   (only compiled; it needs Pillow and a running QEMU).

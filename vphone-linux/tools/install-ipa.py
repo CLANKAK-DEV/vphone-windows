@@ -14,6 +14,7 @@ import os
 import socket
 import sys
 import time
+from urllib.parse import quote
 
 PORT = 1339
 
@@ -72,7 +73,7 @@ def main():
     guest_path = f"/var/root/Library/Caches/{os.path.basename(args.ipa)}"
     t0 = time.time()
     status, body = request(args.cid,
-                           f"PUT /v1/files/content?path={guest_path} HTTP/1.1\r\nHost: localhost\r\n"
+                           f"PUT /v1/files/content?path={quote(guest_path, safe='/')} HTTP/1.1\r\nHost: localhost\r\n"
                            "Content-Type: application/octet-stream\r\n"
                            f"Content-Length: {len(data)}\r\n\r\n", data)
     if " 200" not in status:

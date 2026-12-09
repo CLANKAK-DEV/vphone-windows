@@ -193,6 +193,74 @@ class ScriptFixTests(unittest.TestCase):
         self.assertEqual(len(qmp), 1, "the -qmp value was split: %r" % args)
         self.assertTrue(qmp[0].endswith("qmp.sock,server,nowait"), qmp)
 
+    # ---- install-ipa.py: the upload path in the URL must be percent-encoded ----
+    def test_install_ipa_encodes_the_upload_path(self):
+        import importlib.util
+        import sys as _sys
+        spec = importlib.util.spec_from_file_location("install_ipa", ROOT / "tools" / "install-ipa.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sent = []
+
+        class FakeSocket:
+            def __init__(self):
+                self.buf = b""
+
+            def sendall(self, data):
+                self.buf += data
+                sent.append(data)
+
+            def recv(self, n):
+                return b'HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\n{"result":{}}'
+
+            def close(self):
+                pass
+
+        mod.connect = lambda cid: FakeSocket()
+        for name in ("My App.ipa", "Fish&Chips.ipa"):
+            sent.clear()
+            ipa = self.dir / name
+            ipa.write_bytes(b"ipa")
+            old = _sys.argv
+            _sys.argv = ["install-ipa.py", str(ipa)]
+            try:
+                with self.subTest(name=name):
+                    mod.main()
+                    line = sent[0].split(b"\r\n", 1)[0].decode()
+                    self.assertTrue(line.startswith("PUT /v1/files/content?path="), line)
+                    target = line[len("PUT /v1/files/content?path="):-len(" HTTP/1.1")]
+                    self.assertNotIn(" ", target, line)       # a space ends the request target
+                    self.assertNotIn("&", target, line)       # an & would start another query parameter
+                    from urllib.parse import unquote
+                    self.assertEqual(unquote(target), "/var/root/Library/Caches/" + name)
+            finally:
+                _sys.argv = old
+
+    # ---- make-bundle.py: ZERO_DISK=1 skips the placeholders, as its docstring says ----
+    def test_make_bundle_zero_disk_skips_the_placeholders(self):
+        for value, expect_disk in (("1", False), ("", True)):
+            vm = self.dir / f"bundle-{value or 'unset'}"
+            vm.mkdir()
+            env = self.env(**({"ZERO_DISK": value} if value else {}))
+            env.pop("ZERO_DISK", None) if not value else None
+            code, out = run(["python3", "-I", str(ROOT / "setup" / "lib" / "make-bundle.py"), str(vm)], self.dir, env, timeout=30)
+            self.assertEqual(code, 0, out)
+            self.assertEqual((vm / "Disk.img").exists(), expect_disk, f"ZERO_DISK={value!r}: {out}")
+
+    # ---- get-firmware.py: the cache name of an unrecognised cloudOS must not change per run ----
+    def test_get_firmware_cache_name_is_stable(self):
+        catalog = ('{"device": "iPhone17,3", "pairings": [{"ios": {"name": "iOS 27.0.1", "url": '
+                   '"https://example.invalid/iPhone17,3_27.0.1_24A446_Restore.ipsw", "size": 1}, '
+                   '"recommendedCloudOS": {"name": "something odd", "url": "https://example.invalid/opaque-hash-123", "size": 2}}]}')
+        write(self.bin / "vc", "#!/bin/bash\necho '" + catalog + "'\n")
+        names = set()
+        for seed in ("1", "2", "3"):
+            code, out = run(["python3", "-I", str(ROOT / "setup" / "lib" / "get-firmware.py"), str(self.bin / "vc"),
+                             "iPhone17,3", "27.0.1"], self.dir, self.env(PYTHONHASHSEED=seed), timeout=30)
+            self.assertEqual(code, 0, out)
+            names.add([l for l in out.splitlines() if "cloudOS-unknown" in l][0].split("\t")[0])
+        self.assertEqual(len(names), 1, "the cache name changes with every run: %r" % names)
+
     @unittest.skipUnless(shutil.which("rsync"), "needs rsync")
     def test_import_vm_works_without_sepstorage(self):
         code, out = self.import_vm(self.make_source(with_sep=False))

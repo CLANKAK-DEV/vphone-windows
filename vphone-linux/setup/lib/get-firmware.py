@@ -14,6 +14,7 @@ import json
 import re
 import subprocess
 import sys
+import zlib
 
 # Restores the catalog does not list (vphone-cli's catalog is iPhone17,3's alone): the device and
 # iOS version -> the restore's name, URL and size. Their cloudOS is the catalog's for the same
@@ -94,7 +95,7 @@ def main() -> int:
             elif plain:
                 fname = "cloudOS-%s.ipsw" % plain.group(1)
             else:
-                fname = "cloudOS-unknown-%d.ipsw" % (abs(hash(url)) % 10**8)
+                fname = "cloudOS-unknown-%d.ipsw" % (zlib.crc32(url.encode()) % 10**8)   # hash() changes with every run
         out.append(f"{fname}\t{url}\t{size}")
     print("\n".join(out))
     return 0
