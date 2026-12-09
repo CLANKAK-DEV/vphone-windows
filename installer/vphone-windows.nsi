@@ -35,6 +35,7 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT (launcher); QEMU and bundled libraries under their own licences"
 
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 !define MUI_ICON "..\app\vphone.ico"
 !define MUI_UNICON "..\app\vphone.ico"
 !define MUI_ABORTWARNING
@@ -51,6 +52,14 @@ VIAddVersionKey "LegalCopyright" "MIT (launcher); QEMU and bundled libraries und
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install"
+  ; A folder that holds other files and no uninstall.exe is not ours (for example D:\Tools, or a
+  ; checkout of the sources). The clean-up below and the uninstaller remove bin, share, licenses
+  ; and docs there, so install into a subfolder instead of touching the user's own files.
+  IfFileExists "$INSTDIR\uninstall.exe" ours 0
+  ${DirState} "$INSTDIR" $0
+  StrCmp $0 "1" 0 ours
+  StrCpy $INSTDIR "$INSTDIR\${APP}"
+  ours:
   SetOutPath "$INSTDIR"
   ; Clear the parts an older version may have left different files in.
   RMDir /r "$INSTDIR\bin"

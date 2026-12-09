@@ -11,11 +11,19 @@
   - `installer\build.ps1` made a nearly empty source archive (no error) when a submodule folder had
     not been initialised, because git then answered with the commit of the repository around it. It
     now stops and says to run `git submodule update --init`.
-  Checked: `app/tests/installer-files.ps1` compares the file list of `package.ps1` with the
+  - The installer deleted `bin`, `share`, `licenses` and `docs` inside whatever folder was typed on
+    the directory page, so installing into a folder such as `D:\Tools` destroyed the user's own
+    `D:\Tools\bin`. A folder that holds other files and has no `uninstall.exe` is now not used
+    directly: the program goes into a `vphone-windows` subfolder of it. An empty folder, a new
+    folder and an upgrade over an earlier install work as before.
+  Checked: `installer/test-install.ps1` compiles the script with NSIS 3.11 and runs the real installer
+  and uninstaller silently on a small fake package (17 checks; the folder with the user's files fails
+  on the old script). `app/tests/installer-files.ps1` compares the file list of `package.ps1` with the
   uninstaller's `Delete` lines (4 files fail on the old script, none now), and
   `app/tests/build-source-commit.ps1` runs the real `Get-SourceCommit` on throwaway git repositories.
-  Not verified: compiling the installer with `makensis` (not installed here), running the installer
-  or the uninstaller, and a full `build.ps1` run.
+  Not verified: a full `build.ps1` run, an installer with the real package (the test uses a few fake
+  files), the directory page of the installer wizard (only silent installs with `/D=` were run), and
+  a PC that already had vphone-windows installed.
 
 ### Changed
 
