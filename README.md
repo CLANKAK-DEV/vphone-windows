@@ -367,8 +367,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   still not known to work.
 - **0.5.6, done:** translated code comes in longer pieces: apps open about 7% sooner on an iPhone 16 and about
   9% on an iPhone Duo, on the test machine.
-- **Next:** 0.5.7 works on faster phone creation, 0.5.8 on everyday faults (mute, Maps,
-  sound, location), 0.5.9 on iPad mini and more apps. Apple TV and OpenGL ES come after that.
+- **Next:** 0.5.7 works on AMD graphics cards, failed phone creation and the iPhone Duo's stability, 0.5.8 on faster
+  phone creation, 0.5.9 on everyday faults (mute, Maps, sound, location). iPad mini and more apps follow in a later
+  0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

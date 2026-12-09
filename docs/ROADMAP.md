@@ -77,10 +77,14 @@ speed and games.
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
 | 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
-| 0.5.7 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
-| 0.5.8 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
-| 0.5.9 | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
+| 0.5.7 | More PCs, again | The phone starts on an AMD graphics card, confirmed by someone who has one, or the next obstacle is known; a failed phone creation says what to send; the iPhone Duo's memory crash is found, or recorded as not reproduced |
+| 0.5.8 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
+| 0.5.9 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
+| Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
+
+On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
+cannot be made or do not start, not about speed.
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -209,7 +213,8 @@ Goal: the failures other people reported are fixed, or the next report says what
       ([issue 9](https://github.com/atomsprout/vphone-windows/issues/9)).
 - [x] Processors with few performance cores: graphics and disk threads use the efficiency cores
       ([pull request 7](https://github.com/atomsprout/vphone-windows/pull/7)). Not measured by us; the test PC is not such a PC.
-- [ ] Find and fix what the AMD driver refuses. Needs the log of 0.5.5 from such a PC.
+
+What the AMD driver refuses is known from a log since then; the fix is in 0.5.7.
 
 ## 0.5.6 — running speed
 
@@ -226,21 +231,34 @@ What the translated code consists of, and what each idea could give, is in
 Moved to later, without a version: large memory pages for the translated code, and keeping the phone's registers in x86
 registers across memory accesses (find out first how much it could give).
 
-## 0.5.7 — faster phone creation
+## 0.5.7 — more PCs, again
+
+Goal: people who could not make or start a phone can, or the next report says why.
+
+- [ ] AMD graphics. On an RX 9070 the driver answers `vkCreateIndirectCommandsLayoutEXT` with
+      `VK_ERROR_UNKNOWN` ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). It belongs to an optional
+      Vulkan extension: go on without it when that call fails. We have no AMD card, so somebody who has one must
+      try it, and other obstacles may follow.
+- [ ] Find why making a phone stopped while the installed system was being changed
+      ([issue 13](https://github.com/atomsprout/vphone-windows/issues/13)). Waits for logs from the reporter.
+- [ ] The maker checks memory before it starts (it already checks disk space), and collects the logs when it fails.
+- [ ] iPhone Duo: iOS's crash report service crashed twice on invalid memory addresses in the first minutes after a start
+      of 0.5.6. Compare 0.5.5 and 0.5.6; if it does not come back, record that and go on.
+
+## 0.5.8 — faster phone creation
 
 - [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
       code is changed page by page through the emulated USB connection, which is slow. Try changing it
       on the PC before it is copied into the phone, or sending larger pieces.
 
-## 0.5.8 — everyday faults
-
+## 0.5.9 — everyday faults
 
 - [ ] **Phone > Mute** reports an error.
 - [ ] Maps is sometimes black on its first opening after a start.
 - [ ] Sound is quiet and late.
 - [ ] Location on first boot, so Weather works without manual steps.
 
-## 0.5.9 — iPad and more apps
+## Later 0.5.x — iPad and more apps
 
 - [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
 - [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
