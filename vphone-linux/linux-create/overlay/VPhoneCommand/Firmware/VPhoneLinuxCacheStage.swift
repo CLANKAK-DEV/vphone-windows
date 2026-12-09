@@ -7,7 +7,7 @@ import FirmwarePatcher
 import VPhoneCoreKit
 
 /// Keep random cache I/O off SSHFS. The original patcher and undo format are
-/// unchanged; only complete, successfully patched local files reach copy-back.
+/// unchanged; publish the final local state after all optional verbs have run.
 enum VPhoneLinuxCacheStage {
     static let recoveryMarker = "KEEP-CACHE-RECOVERY"
     private static let blockSize = 1 << 20
@@ -22,40 +22,55 @@ enum VPhoneLinuxCacheStage {
         let length: Int
     }
 
+    /// False means preparation failed before any verb ran; later errors propagate.
     static func run(
-        cache: VPhoneConfinedDirectory, work: VPhoneConfinedDirectory,
+        cache source: () throws -> VPhoneConfinedDirectory, work: VPhoneConfinedDirectory,
         workURL: URL, undoLeaf: String,
-        operation: (String, String) throws -> Void
-    ) throws {
-        let folder = "x1-cache-" + UUID().uuidString
-        let root = try work.directory(folder, create: true, mode: 0o700)
-        let original = try root.directory("original", create: true, mode: 0o700)
-        let patched = try root.directory("patched", create: true, mode: 0o700)
+        operation: (String, VPhoneConfinedDirectory) throws -> Void
+    ) throws -> Bool {
+        let total = VPhoneCFWPhaseTimer("cache stage total")
+        defer { total.finish() }
+        let folder = "dyld-cache-" + UUID().uuidString
         let rootURL = workURL.appendingPathComponent(folder)
         let patchedURL = rootURL.appendingPathComponent("patched")
         var retain = false
         defer { if !retain { try? work.removeItem(folder) } }
         let timer = VPhoneCFWPhaseTimer("cache download")
         defer { timer.finish() }
-        let chunks = try DyldSharedCacheChunkSet(directory: URL(fileURLWithPath: cache.path))
-        let names = chunks.chunkURLs.map(\.lastPathComponent)
+        let cache: VPhoneConfinedDirectory
+        let root: VPhoneConfinedDirectory
+        let original: VPhoneConfinedDirectory
+        let patched: VPhoneConfinedDirectory
+        let names: [String]
         let logs = [DyldSharedCacheUndoLog.wordsPath(forLog: undoLeaf), undoLeaf]
         var bytes: Int64 = 0
-        for name in names + logs {
-            guard let metadata = try cache.status(name) else { continue }
-            // Copies are bounded streams; no multi-GB Data buffer or remote mmap.
-            try cache.copyFile(from: name, to: name, in: original)
-            try original.copyFile(from: name, to: name, in: patched)
-            guard try original.openRegularFile(name).size == metadata.st_size,
-                  try patched.openRegularFile(name).size == metadata.st_size else {
-                throw ValidationError("Short copy while staging X1 cache: \(name)")
+        do {
+            cache = try source()
+            root = try work.directory(folder, create: true, mode: 0o700)
+            original = try root.directory("original", create: true, mode: 0o700)
+            patched = try root.directory("patched", create: true, mode: 0o700)
+            let chunks = try DyldSharedCacheChunkSet(directory: URL(fileURLWithPath: cache.path))
+            names = chunks.chunkURLs.map(\.lastPathComponent)
+            for name in names + logs {
+                guard let metadata = try cache.status(name) else { continue }
+                // Copies are bounded streams; no multi-GB Data buffer or remote mmap.
+                try cache.copyFile(from: name, to: name, in: original)
+                try original.copyFile(from: name, to: name, in: patched)
+                guard try original.openRegularFile(name).size == metadata.st_size,
+                      try patched.openRegularFile(name).size == metadata.st_size else {
+                    throw ValidationError("Short copy while staging cache: \(name)")
+                }
+                bytes += Int64(metadata.st_size)
+                print("  [.] Cache stage \(name): \(metadata.st_size) bytes")
             }
-            bytes += Int64(metadata.st_size)
-            print("  [.] X1 stage \(name): \(metadata.st_size) bytes")
+        } catch {
+            // No verb or guest write has run. Only preparation may fall back.
+            print("  [!] Cache staging unavailable; using mounted cache: \(error)")
+            return false
         }
-        print("  [*] X1 local cache: \(names.count) chunks, \(bytes) bytes; two local copies")
+        print("  [*] Local cache: \(names.count) chunks, \(bytes) bytes; two local copies")
         timer.next("cache local patch")
-        try operation(patchedURL.path, patchedURL.appendingPathComponent(undoLeaf).path)
+        try operation(patchedURL.path, patched)
 
         timer.next("cache diff")
         var blocks: [Block] = []
@@ -63,7 +78,7 @@ enum VPhoneLinuxCacheStage {
             let before = try original.openRegularFile(name)
             let after = try patched.openRegularFile(name)
             guard before.size == after.size else {
-                throw ValidationError("X1 cache patch changed the size of \(name)")
+                throw ValidationError("Dyld cache patch changed the size of \(name)")
             }
             let input = try handle(original, name)
             let output = try handle(patched, name)
@@ -111,7 +126,7 @@ enum VPhoneLinuxCacheStage {
                 touchedLogs.append(name)
                 try publish(name, from: patched, to: cache, sourceURL: patchedURL)
             }
-            print("  [+] X1 cache copy-back: \(blocks.count) changed blocks, \(blocks.reduce(0) { $0 + $1.length }) bytes, read-back verified")
+            print("  [+] Dyld cache copy-back: \(blocks.count) changed blocks, \(blocks.reduce(0) { $0 + $1.length }) bytes, read-back verified")
         } catch {
             let failure = error
             timer.next("cache rollback")
@@ -143,7 +158,7 @@ enum VPhoneLinuxCacheStage {
                 } catch { errors.append("\(name): \(error)") }
             }
             guard errors.isEmpty else {
-                throw RollbackFailure(description: "X1 cache copy-back failed: \(failure); rollback failed: \(errors.joined(separator: "; ")). Recovery copies and blocks.json retained at \(rootURL.path). Stop and recover before booting or retrying.")
+                throw RollbackFailure(description: "Dyld cache copy-back failed: \(failure); rollback failed: \(errors.joined(separator: "; ")). Recovery copies and blocks.json retained at \(rootURL.path). Stop and recover before booting or retrying.")
             }
             try? work.removeItem(recoveryMarker)
             retain = (try? work.exists(recoveryMarker)) != false
@@ -151,6 +166,7 @@ enum VPhoneLinuxCacheStage {
         }
         try? work.removeItem(recoveryMarker)
         retain = (try? work.exists(recoveryMarker)) != false
+        return true
     }
 
     private static func handle(_ directory: VPhoneConfinedDirectory, _ name: String, updating: Bool = false) throws -> FileHandle {
@@ -161,7 +177,7 @@ enum VPhoneLinuxCacheStage {
         guard fstat(fd, &metadata) == 0, metadata.st_mode & S_IFMT == S_IFREG,
               metadata.st_nlink == 1, metadata.st_dev == directory.device else {
             close(fd)
-            throw ValidationError("X1 cache staging requires a plain single-link file: \(name)")
+            throw ValidationError("Dyld cache staging requires a plain single-link file: \(name)")
         }
         return FileHandle(fileDescriptor: fd, closeOnDealloc: true)
     }
@@ -170,7 +186,7 @@ enum VPhoneLinuxCacheStage {
         var data = Data()
         while data.count < count {
             let part = try file.read(upToCount: count - data.count) ?? Data()
-            guard !part.isEmpty else { throw ValidationError("Short read during X1 cache staging") }
+            guard !part.isEmpty else { throw ValidationError("Short read during Dyld cache staging") }
             data.append(part)
         }
         return data
@@ -187,7 +203,7 @@ enum VPhoneLinuxCacheStage {
         try local.seek(toOffset: block.offset)
         try guest.seek(toOffset: block.offset)
         guard try read(local, block.length) == read(guest, block.length) else {
-            throw ValidationError("X1 cache read-back mismatch: \(block.name) at \(block.offset)")
+            throw ValidationError("Dyld cache read-back mismatch: \(block.name) at \(block.offset)")
         }
     }
 
@@ -195,7 +211,7 @@ enum VPhoneLinuxCacheStage {
                                 to guest: VPhoneConfinedDirectory, sourceURL: URL) throws {
         guard let metadata = try local.status(name) else {
             try guest.removeItem(name)
-            guard try !guest.exists(name) else { throw ValidationError("X1 undo removal failed: \(name)") }
+            guard try !guest.exists(name) else { throw ValidationError("Dyld undo removal failed: \(name)") }
             return
         }
         try guest.replaceFile(name, fromFileAt: sourceURL.appendingPathComponent(name),
@@ -205,13 +221,13 @@ enum VPhoneLinuxCacheStage {
         let output = try handle(guest, name)
         defer { try? input.close(); try? output.close() }
         guard try guest.openRegularFile(name).size == metadata.st_size else {
-            throw ValidationError("X1 undo size mismatch: \(name)")
+            throw ValidationError("Dyld undo size mismatch: \(name)")
         }
         var remaining = Int64(metadata.st_size)
         while remaining > 0 {
             let count = Int(min(Int64(blockSize), remaining))
             guard try read(input, count) == read(output, count) else {
-                throw ValidationError("X1 undo read-back mismatch: \(name)")
+                throw ValidationError("Dyld undo read-back mismatch: \(name)")
             }
             remaining -= Int64(count)
         }
