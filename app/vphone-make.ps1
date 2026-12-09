@@ -105,9 +105,53 @@ function Invoke-MakeStep([int]$Number, [string]$Name, [string]$Command) {
     [void](Invoke-Linux $Command -Live)
     Write-ProgressLine ("PROGRESS Step $Number finished in {0:h\:mm\:ss}." -f $watch.Elapsed)
 }
+# What a report about a failed run needs, gathered while WSL still has it: the end of the log, the
+# memory Windows and WSL have, the kernel's out-of-memory lines and the helper system's logs. The
+# user name is replaced, so the file can be attached to a public issue as it is.
+function Save-FailureReport([string]$Reason) {
+    $report = [IO.Path]::ChangeExtension($Log, '.report.txt')
+    $lines = New-Object Collections.Generic.List[string]
+    $lines.Add("vphone-windows $((Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -ErrorAction SilentlyContinue) -join '') phone maker failure report")
+    $lines.Add("Device: $($model.Id)  Failed: $Reason")
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $lines.Add(("Windows: {0}, memory {1:N1} GB, free {2:N1} GB" -f $os.Version, ($os.TotalVisibleMemorySize / 1MB), ($os.FreePhysicalMemory / 1MB)))
+        $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+        $lines.Add("CPU: $($cpu.Name.Trim())")
+    } catch {}
+    $config = Join-Path $env:USERPROFILE '.wslconfig'
+    if (Test-Path -LiteralPath $config) {
+        $lines.Add('.wslconfig: ' + ((Get-Content -LiteralPath $config | Where-Object { $_ -match '^\s*(\[|memory|swap|processors)' }) -join '; '))
+    } else { $lines.Add('.wslconfig: none') }
+    foreach ($drive in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
+        $lines.Add(("Drive {0} {1}: {2:N0} GB free of {3:N0}" -f $drive.Name, $drive.DriveFormat, ($drive.AvailableFreeSpace / 1GB), ($drive.TotalSize / 1GB)))
+    }
+    $script = "VMNAME=$($model.Name)`n" + @'
+vm="$HOME/vphone-setup-work/devices/$VMNAME"
+echo "== WSL"; uname -r; . /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"
+echo "== memory"; free -h; df -h / /dev/shm "$HOME" 2>/dev/null
+echo "== state"; cat "$vm/.create-state" 2>/dev/null
+echo "== kernel: out of memory and kills"
+{ sudo -n dmesg 2>/dev/null || dmesg 2>/dev/null; } | grep -iE 'out of memory|oom|killed process|sigbus|hung task' | tail -n 30
+for f in "$vm"/.runs-sshrd/*.log; do [ -f "$f" ] || continue; echo "== $f (last 60 lines)"; tail -n 60 "$f"; done
+'@
+    try {
+        $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script.Replace("`r", '')))
+        $out = & wsl.exe @wslDistro -- bash -c "echo $encoded | base64 -d | bash" 2>&1
+        foreach ($line in $out) { $lines.Add([string]$line) }
+    } catch { $lines.Add("WSL could not be asked: $($_.Exception.Message)") }
+    $lines.Add('== make.log (last 150 lines)')
+    try { foreach ($line in (Get-Content -LiteralPath $Log -Tail 150)) { $lines.Add($line) } } catch {}
+    $text = ($lines -join "`r`n")
+    if ($env:USERNAME) { $text = $text -replace [regex]::Escape($env:USERNAME), '<user>' }
+    $text = $text -replace '(?i)(ECID:?\s*)(0x)?[0-9a-f]{6,}', '$1<ecid>'
+    Set-Content -LiteralPath $report -Value $text -Encoding UTF8
+    return $report
+}
 try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $Log -Parent))
+    Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($Log, '.report.txt')) -Force -ErrorAction SilentlyContinue
     Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with iOS $($model.Ios) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
@@ -225,7 +269,19 @@ printf 'VPL=%q' "$VPL"
 '@
     }
     $vmName = "VMNAME=$($model.Name)`n"
-    $spaceCheck = if ($ownDistro) { 'sudo -n true' } else { $vmName + $script:toolPath + "`n" + @'
+    # The phone being made runs in WSL with 8 GB of memory in /dev/shm. WSL gets half of Windows'
+    # memory by default, so a 16 GB PC gives it too little.
+    $memoryCheck = $vmName + @'
+if ! grep -qxs cfw "$HOME/vphone-setup-work/devices/$VMNAME/.create-state" 2>/dev/null; then
+    mem=$(awk '/^MemTotal:/ {printf "%d", $2 / 1048576 + 0.5}' /proc/meminfo)
+    if [ "$mem" -lt 10 ]; then
+        echo "WSL has $mem GB of memory; making a phone needs 10 GB or more, because the phone being made uses 8 GB. In the file .wslconfig in your Windows user folder, put memory=12GB under a line [wsl2] (Windows needs 16 GB or more), run wsl --shutdown, and run this again."
+        exit 1
+    fi
+    echo "PROGRESS WSL has $mem GB of memory."
+fi
+'@
+    $spaceCheck = if ($ownDistro) { $memoryCheck + "`nsudo -n true" } else { $memoryCheck + "`n" + $vmName + $script:toolPath + "`n" + @'
 free=$(df -Pk "$HOME" | awk 'NR==2 {print $4}')
 if [ -f "$VPL/.windows-setup-done" ] && grep -qxs cfw "$HOME/vphone-setup-work/devices/$VMNAME/.create-state" 2>/dev/null; then
     echo 'PROGRESS WSL tools and phone are complete; no build space needed.'
@@ -330,6 +386,10 @@ fi
 if grep -qxs cfw "$state" 2>/dev/null; then
     echo 'PROGRESS Phone already made; skipping creation.'
 else
+    # The phone's RAM (8 GB) lives in /dev/shm, which WSL makes half its memory: on 10 to 16 GB
+    # that is too small, and QEMU would stop.
+    shm=$(df -Pk /dev/shm | awk 'NR==2 {print $2}')
+    if [ "$shm" -lt 9437184 ]; then echo 'PROGRESS Enlarging /dev/shm to 9 GB for the phone being made.'; sudo mount -o remount,size=9G /dev/shm; fi
     # The phone's first start is left to Windows: WSL has only a software Vulkan driver, which
     # stopped it every time, and the Windows graphics driver is faster anyway.
     MAKECOMMAND
@@ -411,6 +471,9 @@ touch "$dest/.vphone-copy-done"
     Write-ProgressLine "DONE $Destination"
 } catch {
     $reason = $_.Exception.Message
+    if ($reason -notmatch '^Cancelled') {
+        try { $reason += " Details for a problem report: $(Save-FailureReport $reason)" } catch {}
+    }
     try { Write-ProgressLine "FAILED $reason" } catch {}
     exit 1
 } finally {

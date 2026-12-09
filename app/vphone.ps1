@@ -248,6 +248,10 @@ function Show-MakePhone($Owner) {
             if ($success) { $success = Test-PhoneFolder $job.folder }
             if ($success) { $f.DialogResult = 'OK'; $f.Close(); return }
             $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
+            $report = [IO.Path]::ChangeExtension($job.log, '.report.txt')
+            if (Test-Path -LiteralPath $report) {
+                $progress.Text = "Stopped. Start again to resume. To report it, attach $report to a new issue at github.com/atomsprout/vphone-windows/issues."
+            }
             $job.folder = $null; $job.cancel = $false
             foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $true }
             # Asked for once: a run that stopped after it goes on from there.
