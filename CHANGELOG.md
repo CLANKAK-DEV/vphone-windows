@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.6 — 2026-12-08
+
 ### Changed
 
 - Apps open a little faster. QEMU used to end a piece of translated code at every branch, after 4.6 ARM
@@ -22,10 +24,25 @@
 
 ### What was checked
 
-On 2026-12-08 on the test machine (i9-14900F, RTX 4080 SUPER, Windows 11): both phones started, unlocked and
-opened Settings, Calendar and Notes repeatedly with the longer pieces. 303 random programs of 400 routines each gave
-the same registers, flags and memory with the options off and on. Games, other `.ipa` files and long use
-were not tested with it. Conditions and numbers are in [benchmarks.md](docs/benchmarks.md#longer-translated-blocks).
+On 2026-12-08 on the test machine (i9-14900F, RTX 4080 SUPER, Windows 11), with the installed 0.5.6:
+
+- An iPhone 16 was used by a script for 45 minutes: 243 times one of 20 of iOS's own apps was opened and scrolled, some
+  were ended. No launch failed and the emulator reported no error.
+- osu!, iSH, Dolphin and Mini vMac were installed, opened and stayed open. osu!'s menu ran at 50–60 frames per second; no level
+  was played. Its first start after installing shows a black screen for about 50 seconds, with the old way of translating too.
+  Delta ends at its start, as before.
+- Idle use was about 0.5 cores with the old and the new way. Scrolling in Settings was not slower
+  (four rounds each, averages of 71–89 frames per second new and 46–76 old, with large differences between rounds).
+- 303 random programs of 400 routines each gave the same registers, flags and memory with the options off and on.
+- The iPhone Duo got only a short test. It started and opened apps. In the first minutes after the start News was refused once
+  (three later tries worked), iOS ended Files because it did not answer in time, and iOS's crash report service crashed twice in the same
+  second on invalid memory addresses. The cause is not known, and it is not known whether 0.5.6 brought it: 0.5.5 was
+  run for 6 minutes for comparison, had two refused launches out of 21 and no such crash. Folding was not checked again. If a Duo is
+  less stable than with 0.5.5, set `VPHONE_LONG_TB=0` and `VPHONE_ASID_NG=0` before the start and report whether that helps.
+- Other PCs were not tested. Conditions and numbers are in [benchmarks.md](docs/benchmarks.md#longer-translated-blocks).
+
+Not solved: AMD graphics. A report from an RX 9070 now names the Vulkan call that fails at the start
+([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)).
 
 ## 0.5.5 — 2026-12-08
 

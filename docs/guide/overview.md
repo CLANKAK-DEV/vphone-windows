@@ -6,7 +6,7 @@ vphone-windows runs a full iOS 27 virtual iPhone in a normal window on x86-64 Wi
 
 You get an installer for the emulator, a window with phone controls, and tools for installing unencrypted apps. iOS is not included. WSL2 is needed to make the phone folder; the phone then runs natively on Windows.
 
-Release 0.5.5 (2026-12-08) is the current version; it fixes a start failure on some PCs and says why when the emulator stops. Release 0.5.4 made a folded iPhone Duo's window half as wide. Release 0.5.3 added the iPhone Duo and a list of phones.
+Release 0.5.6 (2026-12-08) is the current version; apps open about 7–9% sooner on the test machine. Release 0.5.5 fixed a start failure on some PCs and says why when the emulator stops. Release 0.5.4 made a folded iPhone Duo's window half as wide. Release 0.5.3 added the iPhone Duo and a list of phones.
 Release 0.5.2 added game controls, rotation and multi-touch. Release 0.5.1 starts on processors with fewer than eight usable threads.
 Release 0.5.0 stopped the window from freezing while iOS is busy and added Pause. Release 0.4.1 left Auto-lock as iOS has it. Release 0.4.0 (2026-12-07) added a separate `vphone-make` WSL environment,
 prebuilt tools and phone export/import. Your own Linux distributions need no

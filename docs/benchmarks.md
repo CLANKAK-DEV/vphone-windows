@@ -197,8 +197,9 @@ last row of the table). The first round after each start is left out. Values are
 - In the flags row, two early rounds are left out because another program was running.
 - The first two changes are on. The last two showed no clear gain and stay off.
 - An average block went from 18 to 32 bytes of ARM code and from 413 to about 535 bytes of x86 code on the iPhone 16.
-- The iPhone 16 reached the unlocked state 37 seconds after the start with it, measured once. It was not compared with the old way.
-- Scrolling and idle use were not measured.
+- Idle and scrolling, installed 0.5.6, iPhone 16, one start, four rounds each: idle 0.5–0.6 cores new, 0.5–2.2 old (the
+  two high values came right after the switch, when the phone was probably still busy). Settings scrolled at 71, 88, 89 and 75 frames per second new,
+  and 46, 74, 76 and 74 old (each the average of three scrolling runs).
 
 ## Comparing builds and profiling
 

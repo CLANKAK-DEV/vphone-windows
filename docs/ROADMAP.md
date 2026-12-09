@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.5, 2026-12-08)
+## Where it stands (0.5.6, 2026-12-08)
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -76,7 +76,7 @@ speed and games.
 | 0.5.3 | Choose the device; iPhone Duo | Released: an iPhone Duo made with the maker, in a run that was stopped and resumed, starts on Windows, takes touches and folds |
 | 0.5.4 | Folded window | Released: a folded iPhone Duo's window is as high as the unfolded one and about half as wide |
 | 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
-| 0.5.6 | Running speed | Apps open clearly faster than the 3.5–5 seconds of today, or the reason they cannot is measured and written down; the iPhone Duo's speed is published |
+| 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
 | 0.5.7 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
 | 0.5.8 | Everyday faults | Mute, Maps, sound and location are each fixed, or the cause is known and written down |
 | 0.5.9 | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
@@ -216,14 +216,15 @@ Goal: the failures other people reported are fixed, or the next report says what
 What the translated code consists of, and what each idea could give, is in
 [Can the ARM code run faster on x86?](research-translation.md).
 
-- [ ] Measure the iPhone Duo as the iPhone 16 was measured: start, opening apps, scrolling, and what keeps it
-      busy in the first five minutes.
+- [x] Publish how long the iPhone Duo takes to open apps. Moved to later: its start, scrolling, and what keeps it busy in
+      the first five minutes.
 - [x] Take two upstream branches: drop only the oldest translations when the buffer is full (no gain here, off), and
       keep the kernel's address translations between processes (on, not measured separately).
-- [ ] Try large memory pages for the translated code.
 - [x] A prototype with larger translated blocks: apps appear about 7% sooner on an iPhone 16 and about 9% on an
-      iPhone Duo ([numbers](benchmarks.md#longer-translated-blocks)). On in the next release.
-- [ ] Keep the phone's registers in x86 registers across memory accesses. Find out first how much it could give.
+      iPhone Duo ([numbers](benchmarks.md#longer-translated-blocks)). On.
+
+Moved to later, without a version: large memory pages for the translated code, and keeping the phone's registers in x86
+registers across memory accesses (find out first how much it could give).
 
 ## 0.5.7 — faster phone creation
 
