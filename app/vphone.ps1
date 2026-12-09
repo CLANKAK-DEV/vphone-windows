@@ -60,6 +60,11 @@ function Import-Phone($Owner) {
     $target = New-Object Windows.Forms.FolderBrowserDialog; $target.Description = 'Choose a new empty folder for the imported phone.'
     try {
         if ($zip.ShowDialog($Owner) -ne 'OK' -or $target.ShowDialog($Owner) -ne 'OK') { return }
+        # The phone could not be started from such a folder (see the check before the emulator starts); refuse before the copy.
+        if ($target.SelectedPath.IndexOfAny([char[]]'[]') -ge 0) {
+            [void][Windows.Forms.MessageBox]::Show($Owner, "Choose a folder whose path has no [ or ]: the phone could not be started from $($target.SelectedPath).", 'vphone-windows', 'OK', 'Warning')
+            return
+        }
         if (Show-PhoneTransfer $Owner 'Import' $target.SelectedPath $zip.FileName) { return $target.SelectedPath }
     } finally { $zip.Dispose(); $target.Dispose() }
 }
@@ -361,6 +366,11 @@ if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
     exit 1
 }
 $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
+# Start-Process below reads [ and ] in a log file's path as a wildcard and stops with a message that
+# does not name the folder. Say what is wrong instead.
+if ($VM.IndexOfAny([char[]]'[]') -ge 0) {
+    throw "The path of the phone folder has [ or ] in it: $VM. Windows PowerShell cannot write the emulator's log files to such a folder. Move the folder, or rename it so that its path has no [ or ], and start again."
+}
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
 foreach ($f in $PhoneFiles) {
     if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
