@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+### Fixed
+
+- **WSL scripts in `vphone-linux`** (each one reproduced by running the real script with fakes):
+  - `setup/create-vm.sh`: the firmware download retried for ever when the URL was dead or expired
+    (HTTP 404 or 403). It now stops after 30 tries in a row that added no bytes (about five
+    minutes) and says to re-run; a slow download that keeps growing is never stopped.
+  - `tools/boot-test.sh`: it printed "vphoned up" even when vphoned never came up, and exited 0 when
+    the phone never unlocked. It now says "vphoned not up" and exits 1 in both cases.
+  - `tools/scroll-measure.sh`, `tools/screen-changed.py`: no more `awk: division by zero` when there
+    is no frame or CPU data, and the screen dumps go to a private temp directory instead of the
+    hard-coded `/tmp/claude-1000`, which nothing created.
+  - `run-vphone.sh`: a missing or unreadable `config.plist` ended the script silently (exit 1, no
+    output) before the fallback ROM names could apply. The fallback now works.
+  - `tools/import-vm.sh`: a failed or interrupted copy left `vms/NAME`, so the retry said "already
+    exists"; it copies to `vms/NAME.partial` and moves it at the end. A source without `SEPStorage`
+    (optional for `run-vphone.sh`) made the import fail with rsync code 23; it is now skipped.
+  Checked: `vphone-linux/tests/test_script_fixes.py` runs the real scripts in WSL (Ubuntu) with fake
+  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 7 of its 9 tests fail on the old scripts, all
+  pass now (the other two guard that a download that makes progress and a good boot still succeed).
+  Not verified: a real download, a real VM boot, a real ssh import, and `screen-changed.py` itself
+  (only compiled; it needs Pillow and a running QEMU).
+
 ### Changed
 
 - **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the

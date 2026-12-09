@@ -35,8 +35,8 @@ ecid=$(tr -d ' \n' < "$VM/ecid")
 
 # The ROM files a machine boots: config.plist's romImages (OpenAVB/OpenSEP for
 # machines made by vphone-cli 2.10+) or Apple's Virtualization.framework names.
-rom_name=$(python3 -c "import plistlib,sys;print((plistlib.load(open(sys.argv[1],'rb')).get('romImages') or {}).get('avpBooter',''))" "$VM/config.plist" 2>/dev/null)
-seprom_name=$(python3 -c "import plistlib,sys;print((plistlib.load(open(sys.argv[1],'rb')).get('romImages') or {}).get('avpSEPBooter',''))" "$VM/config.plist" 2>/dev/null)
+rom_name=$(python3 -c "import plistlib,sys;print((plistlib.load(open(sys.argv[1],'rb')).get('romImages') or {}).get('avpBooter',''))" "$VM/config.plist" 2>/dev/null || true)
+seprom_name=$(python3 -c "import plistlib,sys;print((plistlib.load(open(sys.argv[1],'rb')).get('romImages') or {}).get('avpSEPBooter',''))" "$VM/config.plist" 2>/dev/null || true)
 [ -n "$rom_name" ] || rom_name=AVPBooter.vresearch1.bin
 [ -n "$seprom_name" ] || seprom_name=AVPSEPBooter.vresearch1.bin
 machine="vresearch101,ecid=$ecid,sep-rom=$VM/$seprom_name"
