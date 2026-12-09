@@ -164,9 +164,9 @@ first time takes 10-15 seconds.
    free; it sets up its own Ubuntu. Or follow the manual steps below.
    The emulator runs a phone image that you make yourself from firmware Apple
    publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
-   vphone-linux (https://github.com/atomsprout/vphone-linux):
-     git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git
-     cd vphone-linux
+   the vphone-linux folder of this project's sources:
+     git clone --depth 1 https://github.com/atomsprout/vphone-windows.git
+     cd vphone-windows/vphone-linux
      ./setup/setup.sh
      ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
    It downloads the firmware from Apple (about 13.5 GB) and takes a few hours.

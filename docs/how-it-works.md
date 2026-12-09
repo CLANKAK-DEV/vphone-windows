@@ -118,7 +118,7 @@ The default maker creates its own Ubuntu 26.04 WSL2 environment, `vphone-make`.
 It downloads prebuilt tools instead of compiling on Ubuntu 26.04 x86-64 with a
 matching APFS module. Setup builds a module for other kernels; `-Build` compiles
 tools instead. The archive contains no Apple software and is built by
-`setup/prebuilt.sh` in the vphone-linux fork.
+`setup/prebuilt.sh` in this project's `vphone-linux` folder.
 
 `create-vm.sh` downloads Apple firmware, restores and patches the disk, then
 leaves first boot to Windows. The maker stops the phone and copies it to Windows.

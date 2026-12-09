@@ -8,7 +8,7 @@ is in [README.md](README.md) and on the [site](https://atomsprout.com/vphone-win
 vphone-windows runs iOS 27 in a window on x86-64 Windows: a QEMU fork (TCG) emulates Apple's
 virtual research phone, and the guest's paravirtual GPU is served by reims-vgpu and
 metal2vulkan on the host's Vulkan driver. A PowerShell shell app wraps the window. The phone
-image is made separately in WSL2 with our vphone-linux fork. Read
+image is made separately in WSL2 with our copy of vphone-linux in `vphone-linux/`. Read
 [docs/how-it-works.md](docs/how-it-works.md) before changing anything non-trivial.
 
 Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
@@ -20,7 +20,8 @@ Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
 | `app/` | Launcher (`vphone.cmd`, `vphone.ps1`), window shell and menus (`vphone-ctl.ps1`), phone-folder maker (`vphone-make.ps1`), control client (`vphoned.py`), `VERSION` |
 | `build/build.sh` | The one build script for QEMU and the graphics library (MSYS2 CLANG64) |
 | `installer/` | NSIS script and `build.ps1`, which makes the installer and source archives |
-| `external/` | Four git submodules pinned to the `vphone-windows` branch of our forks: vphone-linux, qemu-vphone, reims-vgpu, metal2vulkan |
+| `external/` | Three git submodules pinned to the `vphone-windows` branch of our forks: qemu-vphone, reims-vgpu, metal2vulkan |
+| `vphone-linux/` | Copy of vphone-linux (MIT): the WSL scripts that make the phone and the WSL tools archive. Its `qemu`, `reims-vgpu` and `metal2vulkan` are links to `external/`, made by its setup |
 | `tools/` | `bench.py`, `live-ab.py`, `translation-test/`, `try-app.py`, `crash-summary.py`, `thread-cpu.ps1` |
 | `docs/` | All documentation pages (Markdown). Also the source of the site's docs |
 | `website/` | Docusaurus project: home page, blog, config, images |
@@ -55,7 +56,9 @@ There is no automated test suite. Verification means running the thing: boot the
 
 ## Rules for code
 
-- Changes to QEMU, reims-vgpu, metal2vulkan or vphone-linux go into the fork's `vphone-windows`
+- Changes to `vphone-linux/` are made here, like any other file. Upstream vphone-linux changes
+  are copied in by hand.
+- Changes to QEMU, reims-vgpu or metal2vulkan go into the fork's `vphone-windows`
   branch, then the submodule pin here is moved in a separate commit. There are no patch files.
   The procedure is in [docs/forks.md](docs/forks.md) and "Changing a fork" in docs/build.md.
 - PowerShell must run on Windows PowerShell 5.1: no `&&`, `||`, `?:`, `??`.
@@ -98,7 +101,7 @@ There is no automated test suite. Verification means running the thing: boot the
 1. Set `app/VERSION`; move "Unreleased" in `CHANGELOG.md` under the new version and date.
 2. Update the status line and version mentions in both READMEs, `docs/ROADMAP.md` and
    `docs/guide/overview.md`.
-3. Build the WSL tools archive with the pinned fork's `setup/prebuilt.sh`; include matching
+3. Build the WSL tools archive with `vphone-linux/setup/prebuilt.sh`; include matching
    APFS modules, inspect for excluded Apple material, preserve `PREBUILT` source revisions,
    and fill the release URL, SHA256 and source commit in `app/wsl-tools.txt`.
 4. Clean build with `build/build.sh`, then `installer\build.ps1`. Install the result and boot

@@ -10,8 +10,8 @@ title: Troubleshooting
 | "WSL did not create the Ubuntu environment vphone-make", or the maker's log says `WSL_E_DISTRO_NOT_FOUND` | Windows is usually waiting for a restart, or WSL is not completely installed. See [WSL did not create the environment](#wsl-did-not-create-the-environment). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
-| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's fork of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
-| usbip is missing or does not work | Update the fork and rerun setup. See [usbip](#usbip-is-missing-or-does-not-work). |
+| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Use this project's copy of vphone-linux. See [the section below](#setupsh-stops-with-no-targets-specified-and-no-makefile-found). |
+| usbip is missing or does not work | Update this project's sources and rerun setup. See [usbip](#usbip-is-missing-or-does-not-work). |
 | The window closes at once and `qemu.err.log` in the phone folder says "Insufficient system resources" | Windows has too little free memory for the phone (8 GB plus the emulator). Close other programs; `wsl --shutdown` gives back memory that WSL holds, and stops every running distribution. |
 | Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
@@ -91,15 +91,15 @@ exists and tries to build the APFS module with it. Because `setup.sh` stops ther
 ROMs are never downloaded, which is what `create-vm.sh` complains about. Nothing on your system
 is broken or missing.
 
-Fix: use this project's fork, which builds the module against Microsoft's kernel source when
+Fix: use this project's copy of vphone-linux, which builds the module against Microsoft's kernel source when
 that Makefile is absent. In the Ubuntu terminal:
 
 ```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vphone-linux-atomsprout
+git clone --depth 1 https://github.com/atomsprout/vphone-windows.git ~/vphone-windows-src
 ```
 
 ```bash
-cd ~/vphone-linux-atomsprout
+cd ~/vphone-windows-src/vphone-linux
 ```
 
 ```bash
@@ -110,12 +110,12 @@ Then run `./setup/create-vm.sh ... --no-first-boot` from this folder as in
 [Make a phone folder](phone-folder.md#3-build-the-phone-create-vmsh). The tools are built again
 in the new folder; the firmware in `~/.cache/vphone` is reused if you already downloaded it.
 
-Update an older clone of the fork with `git pull`, then run `./setup/setup.sh` again.
+Update an older clone with `git pull` in `~/vphone-windows-src`, then run `./setup/setup.sh` again.
 
 ## usbip is missing or does not work
 
 On clean Ubuntu, the old setup search did not follow the linux-tools directory symlink,
-so it never found usbip and restore could not work. Update the fork and rerun setup.sh.
+so it never found usbip and restore could not work. Update the sources with `git pull` and rerun setup.sh.
 The fixed setup follows the link and checks that usbip works. If it reports no working
 usbip, install the package it names and rerun setup:
 
@@ -131,7 +131,7 @@ The 0.3.3 maker stops these helpers in every running distribution before creatio
 before copying. Update the app and resume with **Make a phone folder...**. For a manual
 run, stop this project's helpers in every running distribution before retrying.
 
-The fork tries restore up to three times. If the device reports failure, it stops that
+The setup tries restore up to three times. If the device reports failure, it stops that
 attempt instead of waiting indefinitely. This error does not by itself prove that another
 distribution was the cause.
 
@@ -142,7 +142,7 @@ There are two forms.
 **"On Linux, the cloudOS GPU driver cannot be extracted with a temporary VM yet. Pass
 --gpu-driver-bundle ..."** Your vphone-linux checkout is too old: its `create-vm.sh` goes from
 `firmware` straight to `prepare`. Current versions have a `gpu-driver` step in between that
-extracts the driver from cloudOS (20-30 minutes, once). Clone this project's fork as shown in
+extracts the driver from cloudOS (20-30 minutes, once). Clone this project's sources as shown in
 the section above and run the same `create-vm.sh` command from it; finished steps and
 downloaded firmware are reused.
 
@@ -150,10 +150,10 @@ downloaded firmware are reused.
 The extracted driver folder is missing one of the three files it must hold
 (`AppleParavirtGPUMetalIOGPUFamily`, `Info.plist`, `_CodeSignature/CodeResources`), for example
 after an interrupted extraction. The step was still recorded as done, so re-running did not
-repair it. The fork handles this since 2026-12-06: update and run the same command again.
+repair it. The setup handles this since 2026-12-06: update and run the same command again.
 
 ```bash
-cd ~/vphone-linux-atomsprout
+cd ~/vphone-windows-src/vphone-linux
 ```
 
 ```bash

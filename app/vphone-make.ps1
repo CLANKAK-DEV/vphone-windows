@@ -261,13 +261,8 @@ echo 'Selected WSL2 distro is ready.'
         Write-ProgressLine 'PROGRESS sudo will not ask for a password during this run; that is undone at the end.'
     }
     $prebuilt = -not $Build -and (Invoke-Linux '. /etc/os-release; echo "$VERSION_ID-$(uname -m)"') -eq '26.04-x86_64'
-    $script:toolPath = if ($prebuilt) { 'VPL="$HOME/vphone-wsl-tools"' } else {
-        Invoke-Linux @'
-VPL="$HOME/vphone-linux"
-case "$(git -C "$VPL" remote get-url origin 2>/dev/null)" in *atomsprout/vphone-linux*) ;; *) VPL="$HOME/vphone-linux-atomsprout" ;; esac
-printf 'VPL=%q' "$VPL"
-'@
-    }
+    # Without prebuilt tools, they are built from this project's sources in ~/vphone-windows-src.
+    $script:toolPath = if ($prebuilt) { 'VPL="$HOME/vphone-wsl-tools"' } else { 'VPL="$HOME/vphone-windows-src/vphone-linux"' }
     $vmName = "VMNAME=$($model.Name)`n"
     # The phone being made runs in WSL with 8 GB of memory in /dev/shm. WSL gets half of Windows'
     # memory by default, so a 16 GB PC gives it too little.
@@ -336,22 +331,22 @@ if mv "$new" "$VPL"; then rm -rf -- "$old"; else [ ! -e "$old" ] || mv "$old" "$
     } else {
     Invoke-MakeStep 3 'Get the tools' ($prefix + @'
 
-# A checkout of the original vphone-linux in ~/vphone-linux is left alone: this project's fork
-# (it has fixes the phone build needs on WSL) is used from ~/vphone-linux-atomsprout instead.
+# The sources are a shallow clone of this project; vphone-linux is a folder in it.
+src="${VPL%/vphone-linux}"
 if [ -f "$VPL/setup/setup.sh" ] && [ -f "$VPL/setup/create-vm.sh" ]; then
-    before=$(git -C "$VPL" rev-parse HEAD 2>/dev/null || true)
-    if git -C "$VPL" pull --ff-only -q 2>/dev/null; then
-        after=$(git -C "$VPL" rev-parse HEAD)
-        if [ "$before" != "$after" ]; then echo "PROGRESS Updated $VPL to $(git -C "$VPL" rev-parse --short HEAD); tools will be checked again."; rm -f "$VPL/.windows-setup-done"; fi
+    before=$(git -C "$src" rev-parse HEAD 2>/dev/null || true)
+    if git -C "$src" pull --ff-only -q 2>/dev/null; then
+        after=$(git -C "$src" rev-parse HEAD)
+        if [ "$before" != "$after" ]; then echo "PROGRESS Updated $src to $(git -C "$src" rev-parse --short HEAD); tools will be checked again."; rm -f "$VPL/.windows-setup-done"; fi
     else
-        echo "PROGRESS Could not update $VPL (offline or local changes); using it as it is."
+        echo "PROGRESS Could not update $src (offline or local changes); using it as it is."
     fi
-    echo "PROGRESS Using $VPL at $(git -C "$VPL" rev-parse --short HEAD 2>/dev/null || echo 'unknown revision')."
-elif [ -e "$VPL" ]; then
-    echo "Incomplete checkout at $VPL. Move it away and try again."; exit 1
+    echo "PROGRESS Using $src at $(git -C "$src" rev-parse --short HEAD 2>/dev/null || echo 'unknown revision')."
+elif [ -e "$src" ]; then
+    echo "Incomplete checkout at $src. Move it away and try again."; exit 1
 else
-    echo "PROGRESS Getting atomsprout/vphone-linux (branch vphone-windows) into $VPL."
-    git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git "$VPL"
+    echo "PROGRESS Getting atomsprout/vphone-windows into $src."
+    git clone --depth 1 https://github.com/atomsprout/vphone-windows.git "$src"
 fi
 '@)
     }

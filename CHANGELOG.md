@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed
+
+- **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the
+  `vphone-linux` folder here instead of the `external/vphone-linux` submodule. Its own copies of
+  QEMU, reims-vgpu and metal2vulkan are gone: setup links them to the submodules under `external/`,
+  so the WSL tools and the Windows emulator are built from the same commits. Without the prebuilt
+  tools (`-Build`), the maker now clones this repository into `~/vphone-windows-src` instead of the
+  fork into `~/vphone-linux-atomsprout`, so those tools are built once more. The default path, with
+  the prebuilt tools archive, does not change: that archive is still the one from 0.4.0.
+  Not yet verified: a full tools build and a phone made from the new layout. Checked: the shell
+  scripts parse, and the source links and archive commands work in a clone in WSL.
+
 ## 0.5.7 — 2026-12-09
 
 ### Fixed

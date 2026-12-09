@@ -1,0 +1,48 @@
+# Never commit VM bundles, Apple firmware or anything copied out of a guest.
+vms/
+dsc/
+guestbin/
+inputs/
+recon/
+runs*/
+*.img
+*.ipsw
+*.im4p
+*.img4
+nvram.bin
+SEPStorage
+AVPBooter*.bin
+AVPSEPBooter*.bin
+ecid
+serial
+udid-prediction.txt
+# Profiling output
+perf.data*
+*.perf
+
+# Creating the VM on Linux
+linux-create/.build/
+linux-create/Sources/
+/OpenAVB/
+/OpenSEP/
+/guest-resources
+/.build/
+/vphone-cli/
+/cpu-tree/
+/ipsws/
+/drivers/
+
+# The setup's own state
+setup/tmp/
+# Setup work dirs outside the tree and anything the pipeline stages
+vphone-setup-work/
+opensshrd/
+sshramdisk/
+linux-create/Shims/libarchive/lib/
+/cpu-tree/
+__pycache__/
+
+# Links to the sources in ../external, made by setup/setup.sh
+/qemu
+/reims-vgpu
+/metal2vulkan

@@ -8,7 +8,7 @@ vphone-windows is made of several parts under different licences. This page is a
 | Part | Where | Licence |
 |---|---|---|
 | Launcher, window shell, scripts, documentation | This repository | MIT (see [LICENSE](https://github.com/atomsprout/vphone-windows/blob/main/LICENSE)) |
-| vphone-linux | [atomsprout/vphone-linux](https://github.com/atomsprout/vphone-linux), upstream [YahiaAngelo/vphone-linux](https://github.com/YahiaAngelo/vphone-linux); pinned at `external/vphone-linux` | MIT for its own scripts; dependencies keep their own licences |
+| vphone-linux | Copied into this repository's `vphone-linux` folder from [atomsprout/vphone-linux](https://github.com/atomsprout/vphone-linux) on 2026-12-09; upstream [YahiaAngelo/vphone-linux](https://github.com/YahiaAngelo/vphone-linux) | MIT for its own scripts; dependencies keep their own licences |
 | QEMU fork | [atomsprout/qemu-vphone](https://github.com/atomsprout/qemu-vphone), upstream [YahiaAngelo/qemu-vphone](https://github.com/YahiaAngelo/qemu-vphone), based on [ChefKissInc/QEMUAppleSilicon](https://github.com/ChefKissInc/QEMUAppleSilicon); pinned at `external/qemu-vphone` | GPL-3.0 as a whole; the parts ChefKiss wrote are AGPL-3.0; original QEMU code keeps its own licences, mostly GPL-2.0-or-later |
 | reims-vgpu fork | [atomsprout/reims-vgpu](https://github.com/atomsprout/reims-vgpu), upstream [YahiaAngelo/reims-vgpu](https://github.com/YahiaAngelo/reims-vgpu), based on [steelbrain/reims-vgpu](https://github.com/steelbrain/reims-vgpu); pinned at `external/reims-vgpu` | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
 | metal2vulkan fork | [atomsprout/metal2vulkan](https://github.com/atomsprout/metal2vulkan), upstream [YahiaAngelo/metal2vulkan](https://github.com/YahiaAngelo/metal2vulkan), based on [steelbrain/metal2vulkan](https://github.com/steelbrain/metal2vulkan); pinned at `external/metal2vulkan` | GPL-2.0-or-later or LGPL-3.0-or-later, at your choice |
@@ -18,7 +18,7 @@ vphone-windows is made of several parts under different licences. This page is a
 
 ## Conventions
 
-- **Changes to a fork keep the fork's licence.** These changes live as commits in the respective fork repositories, outside the scope of this repository's MIT licence. The four submodules use branch `vphone-windows`; the parent repository pins their exact commits. The smaller forks are dependencies of vphone-linux's WSL phone-creation tools, not additional Windows runtime submodules.
+- **Changes to a fork keep the fork's licence.** These changes live as commits in the respective fork repositories, outside the scope of this repository's MIT licence. The three submodules use branch `vphone-windows`; the parent repository pins their exact commits. vphone-linux is a folder of this repository and keeps its own MIT licence file there. The smaller forks are dependencies of vphone-linux's WSL phone-creation tools, not additional Windows runtime submodules.
 - **The shell and QEMU are two separate processes.** They communicate through the command line and sockets. The shell does not link QEMU's code, so the shell can stay MIT.
 - **The QEMU executable is a combination of all three.** QEMU statically links reims-vgpu (which includes metal2vulkan). Whoever distributes this executable takes on the source-provision obligations of GPL-3.0 and AGPL-3.0.
 - **No Apple code, firmware or binaries are included.**
@@ -39,6 +39,6 @@ Source is in the pinned forks and commits listed in the archive's `PREBUILT`
 file. Preserve that manifest and the component licence files with the archive;
 the top-level MIT licence does not replace their source obligations.
 
-The archive is made by `setup/prebuilt.sh` in the vphone-linux fork. See
+The archive is made by `setup/prebuilt.sh` in the `vphone-linux` folder. See
 [Build from source](build.md#make-the-wsl-tools-archive) for packing and recording
 its source commit and SHA256 in `app/wsl-tools.txt`.

@@ -173,7 +173,7 @@ The default path downloads a prebuilt tools archive for Ubuntu 26.04 x86-64;
 nothing is compiled with a matching APFS module. Modules cover WSL kernels
 6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and 6.6.87.2; otherwise setup builds
 one. The archive contains no Apple software and is built by `setup/prebuilt.sh`
-in the fork. `-Build` compiles instead. Firmware downloads total about 13.5 GB,
+in the `vphone-linux` folder. `-Build` compiles instead. Firmware downloads total about 13.5 GB,
 plus Ubuntu and tools. Firmware is restored and patched on your machine.
 
 The log shows progress. **Cancel** stops work; start again with the same
@@ -235,9 +235,9 @@ dialog are still untested by hand.
 | "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. Make the phone again with **Install iOS again** ticked; see [recovery mode](docs/guide/troubleshooting.md#recovery-mode). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
-| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's fork](https://github.com/atomsprout/vphone-linux/tree/vphone-windows): it builds against Microsoft's kernel source when that Makefile is absent. The maker updates this project's fork and leaves an original checkout alone. |
-| `create-vm.sh` stops at `prepare` with a GPU driver error ("cannot be extracted with a temporary VM yet" or "is incomplete or invalid") | The vphone-linux checkout is too old, or the extracted driver folder is missing a file. Use this project's fork and update it; see [Troubleshooting](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting). |
-| usbip is missing, or restore hangs with "Unable to send data to ASR" | Update the fork and app. Setup now finds Ubuntu's usbip through the linux-tools symlink. The maker stops leftover USB helpers in all running WSL distributions; they share one network and kernel. See [Troubleshooting](docs/guide/troubleshooting.md). |
+| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's copy of vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux): it builds against Microsoft's kernel source when that Makefile is absent. |
+| `create-vm.sh` stops at `prepare` with a GPU driver error ("cannot be extracted with a temporary VM yet" or "is incomplete or invalid") | The vphone-linux checkout is too old, or the extracted driver folder is missing a file. Use this project's copy of vphone-linux and update it; see [Troubleshooting](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting). |
+| usbip is missing, or restore hangs with "Unable to send data to ASR" | Update the app and this project's sources. Setup now finds Ubuntu's usbip through the linux-tools symlink. The maker stops leftover USB helpers in all running WSL distributions; they share one network and kernel. See [Troubleshooting](docs/guide/troubleshooting.md). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
@@ -325,7 +325,8 @@ and installer as described in the [full guide](docs/build.md).
 | `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`), packaging script (`package.ps1`) |
 | `installer/` | NSIS installer script and build script |
 | `build/` | Unified build script and build instructions |
-| `external/` | Pinned atomsprout forks: vphone-linux, QEMU, reims-vgpu and metal2vulkan |
+| `external/` | Pinned atomsprout forks: QEMU, reims-vgpu and metal2vulkan |
+| `vphone-linux/` | Copy of vphone-linux, which makes the phone in WSL2 (MIT) |
 | `experiments/E-graphics-port` | Graphics port notes |
 | `experiments/F-native-build` | Native QEMU build and audio notes |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |

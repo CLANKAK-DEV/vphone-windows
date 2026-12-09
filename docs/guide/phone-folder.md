@@ -5,7 +5,7 @@ title: Make a phone folder
 Read [Why there is no ready-made phone](why-no-phone-image.md) before starting.
 
 This is done in WSL2 with
-[vphone-linux](https://github.com/atomsprout/vphone-linux/tree/vphone-windows), which restores Apple's firmware
+[vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux), kept in this project's `vphone-linux` folder, which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
 
 ## Use the button
@@ -28,8 +28,8 @@ is compiled when a matching APFS module is included. The archive includes module
 for WSL kernels 6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and 6.6.87.2
 (`-microsoft-standard-WSL2`). For another kernel, setup builds a matching module.
 The archive contains no Apple software. It is made by
-[`setup/prebuilt.sh`](https://github.com/atomsprout/vphone-linux/blob/vphone-windows/setup/prebuilt.sh)
-in the fork. Firmware is downloaded and processed on your machine.
+[`setup/prebuilt.sh`](https://github.com/atomsprout/vphone-windows/blob/main/vphone-linux/setup/prebuilt.sh)
+in that folder. Firmware is downloaded and processed on your machine.
 
 Allow 150 GiB free on one drive while making the phone: 80 GiB for the new WSL
 environment and 70 GiB for the Windows destination. `-WslFolder` can put the
@@ -138,11 +138,11 @@ You need about 100 GiB free. Keep everything in the Linux home directory (`~`), 
 ### 2. Build the tools: `setup.sh`
 
 ```bash
-git clone -b vphone-windows https://github.com/atomsprout/vphone-linux.git ~/vphone-linux
+git clone --depth 1 https://github.com/atomsprout/vphone-windows.git ~/vphone-windows-src
 ```
 
 ```bash
-cd ~/vphone-linux
+cd ~/vphone-windows-src/vphone-linux
 ```
 
 ```bash
@@ -169,7 +169,7 @@ both boot ROMs were present.
 :::note If you see "No targets specified and no makefile found"
 This happens with the original vphone-linux on recent WSL kernels, at
 `Building linux-apfs-rw`, followed by `WARN missing: .../OpenAVB.bin` and
-`ERROR step sanity failed` from `create-vm.sh`. The fork above fixes it. See
+`ERROR step sanity failed` from `create-vm.sh`. This project's copy above fixes it. See
 [Troubleshooting](troubleshooting.md#setupsh-stops-with-no-targets-specified-and-no-makefile-found).
 :::
 
@@ -187,7 +187,7 @@ Restore is tried up to three times; a failure reported by the device
 stops that attempt instead of hanging.
 
 If either script fails in a way not covered here, its own
-[README](https://github.com/atomsprout/vphone-linux/tree/vphone-windows#readme) is the place to look.
+[README](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux#readme) is the place to look.
 
 The firmware comes straight from Apple's servers. `create-vm.sh` fetches these two files itself
 (about 13.5 GB together) and keeps them in `~/.cache/vphone`; the addresses are here so you can

@@ -123,7 +123,7 @@ wsl --install --no-distribution
 
 默认下载适用于 Ubuntu 26.04 x86-64 的预编译工具包；有匹配的 APFS 模块时不编译任何工具。
 模块覆盖 WSL 内核 6.18.58.1、6.18.54.1、6.18.33.2、6.6.114.1 和 6.6.87.2；
-其他内核会现场构建模块。工具包不含 Apple 软件，由分叉中的 `setup/prebuilt.sh` 构建。
+其他内核会现场构建模块。工具包不含 Apple 软件，由 `vphone-linux` 文件夹中的 `setup/prebuilt.sh` 构建。
 `-Build` 改为从源码编译。固件下载合计约 13.5 GB，此外还要下载 Ubuntu 和工具。
 固件在你自己的机器上恢复和修补。
 
@@ -162,9 +162,9 @@ wsl --install --no-distribution
 | 提示 "Stopped in recovery mode: this phone cannot start iOS" | 手机磁盘里没有能启动的 iOS。勾选 **Install iOS again** 重新制作手机;见[恢复模式](docs/guide/troubleshooting.md#recovery-mode)(英文)。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
-| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目的分叉](https://github.com/atomsprout/vphone-linux/tree/vphone-windows)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。制作工具会更新本项目的分叉，并保留原版检出不动。 |
-| `create-vm.sh` 在 `prepare` 步骤因 GPU 驱动报错（"cannot be extracted with a temporary VM yet" 或 "is incomplete or invalid"） | vphone-linux 的检出太旧，或提取出的驱动文件夹缺文件。改用本项目的分叉并更新到最新，见[排错页](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting)（英文）。 |
-| 找不到 usbip，或恢复卡住并提示 "Unable to send data to ASR" | 更新分叉和程序。设置脚本现在会沿 linux-tools 符号链接找到 Ubuntu 的 usbip。制作工具会停止所有运行中的 WSL 发行版内残留的 USB 辅助进程；它们共享网络和内核。见[排错页](docs/guide/troubleshooting.md)（英文）。 |
+| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目里的 vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。 |
+| `create-vm.sh` 在 `prepare` 步骤因 GPU 驱动报错（"cannot be extracted with a temporary VM yet" 或 "is incomplete or invalid"） | vphone-linux 的检出太旧，或提取出的驱动文件夹缺文件。改用本项目里的 vphone-linux 并更新到最新，见[排错页](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting)（英文）。 |
+| 找不到 usbip，或恢复卡住并提示 "Unable to send data to ASR" | 更新程序和本项目的源码。设置脚本现在会沿 linux-tools 符号链接找到 Ubuntu 的 usbip。制作工具会停止所有运行中的 WSL 发行版内残留的 USB 辅助进程；它们共享网络和内核。见[排错页](docs/guide/troubleshooting.md)（英文）。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
@@ -250,7 +250,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`)、打包脚本(`package.ps1`) |
 | `installer/` | NSIS 安装包脚本和构建脚本 |
 | `build/` | 统一构建脚本和构建说明 |
-| `external/` | 固定版本的 atomsprout 分叉：vphone-linux、QEMU、reims-vgpu、metal2vulkan |
+| `external/` | 固定版本的 atomsprout 分叉：QEMU、reims-vgpu、metal2vulkan |
+| `vphone-linux/` | vphone-linux 的副本，在 WSL2 里制作手机（MIT） |
 | `experiments/E-graphics-port` | 图形移植笔记 |
 | `experiments/F-native-build` | QEMU 原生构建和音频笔记 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |

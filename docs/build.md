@@ -21,7 +21,7 @@ Building does not give you a phone image. Make that once in WSL2 using the
 - Windows 10/11 x64. The clean build described here was verified on Windows 11.
 - About **7 GB for source plus build**, excluding tools, packaging output and the
   phone image. The measured `_work/out` was about 4 GB; submodule checkouts were
-  metal2vulkan 1.7 GB, reims-vgpu 263 MB, qemu-vphone 88 MB and vphone-linux 4.5 MB.
+  metal2vulkan 1.7 GB, reims-vgpu 263 MB and qemu-vphone 88 MB. vphone-linux, 4.5 MB then, is now a folder of this repository.
 - Allow **some tens of minutes the first time; later builds only redo what
   changed**. The whole first build was not timed exactly. On the development
   machine (i9-14900F, 32 threads, Windows 11), QEMU's 1,986 compile steps took
@@ -96,10 +96,10 @@ git submodule update --init --depth 1
 ```
 
 If you already have this repository, change to its root and run just the last
-command. This initializes the four top-level submodules at the pinned commits.
-`git clone --recursive` also works, but downloads vphone-linux's own Linux copies
-of QEMU, reims-vgpu and metal2vulkan and further nested dependencies, making it
-much larger. The Windows build uses the four top-level submodules only.
+command. This initializes the three top-level submodules at the pinned commits.
+`git clone --recursive` also works, but downloads QEMU's firmware sources and
+further nested dependencies, making it much larger. The Windows build uses the
+three top-level submodules only.
 
 ## Step 3: Build
 
@@ -316,8 +316,11 @@ the time and disk figures above describe that machine rather than guarantees.
 
 ## Make the WSL tools archive
 
-In a clean checkout of the pinned vphone-linux fork, on Ubuntu 26.04 x86-64,
-run `setup/setup.sh` to build the Linux tools. This is separate from the
+In a clean checkout of this repository, on Ubuntu 26.04 x86-64, run
+`vphone-linux/setup/setup.sh` to build the Linux tools. It fetches the three
+submodules and links them into `vphone-linux/`, so the tools are built from the
+same commits as the Windows emulator. Run the commands below from
+`vphone-linux/`. This is separate from the
 Windows emulator build. Never include a phone, firmware cache or extracted
 Apple files in the archive.
 
@@ -347,7 +350,8 @@ excludes guest material, and records source revisions in `PREBUILT`.
 Inspect the archive and preserve its source and licence information.
 
 Record the release asset URL as `url`, the complete archive SHA256 as `sha256`,
-and the vphone-linux source commit recorded in `PREBUILT` as `commit` in
+and the source commit recorded in `PREBUILT` as `commit` (a commit of this
+repository since 2026-12-09; earlier archives name a vphone-linux commit) in
 `app/wsl-tools.txt`, before packaging the Windows app. Do not use placeholders
 in a release. Check the hash independently:
 
