@@ -199,7 +199,15 @@ def main(a):
         out = rpc("system.shutdown", {"force": True})
     elif c == "location":
         rpc("location.services", {"enabled": True})
-        out = rpc("location.set", {"latitude": float(a[1]), "longitude": float(a[2])})
+        # Just after Location Services are turned on, iOS can still answer that they are off.
+        for attempt in range(5):
+            try:
+                out = rpc("location.set", {"latitude": float(a[1]), "longitude": float(a[2])})
+                break
+            except RuntimeError:
+                if attempt == 4:
+                    raise
+                time.sleep(2)
     elif c == "screenshot":
         r = rpc("screen.screenshot", {})
         open(a[1], "wb").write(base64.b64decode(r["data"]))

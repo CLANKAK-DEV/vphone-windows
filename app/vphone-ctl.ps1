@@ -732,7 +732,11 @@ public struct RECT { public int L, T, R, B; }
     $setLocation = {
         param([double]$lat, [double]$lon)
         [void](Invoke-Vphoned 'location.services' @{ enabled = $true } 60000)
-        [void](Invoke-Vphoned 'location.set' @{ latitude = $lat; longitude = $lon } 60000)
+        # Just after Location Services are turned on, iOS can still answer that they are off.
+        for ($try = 1; ; $try++) {
+            try { [void](Invoke-Vphoned 'location.set' @{ latitude = $lat; longitude = $lon } 60000); break }
+            catch { if ($try -ge 5) { throw }; Start-Sleep -Seconds 2 }
+        }
         'Location: {0}, {1}' -f $lat.ToString([Globalization.CultureInfo]::InvariantCulture), $lon.ToString([Globalization.CultureInfo]::InvariantCulture)
     }
     $locationItem = New-Object Windows.Forms.ToolStripMenuItem; $locationItem.Text = 'Set &location...'
