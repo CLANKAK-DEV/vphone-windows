@@ -434,7 +434,7 @@ public struct RECT { public int L, T, R, B; }
     # meanwhile. $later runs $what there (its own text, so it sees only its arguments and the
     # functions below), then calls $then here with the result and, if it failed, the reason.
     $iss = [Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
-    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp', 'Get-VphoneFold', 'Switch-VphoneFold', 'Test-RecoveryMode') {
+    foreach ($name in 'Format-VphonedError', 'Invoke-VphonedHttp', 'Invoke-Vphoned', 'Save-VphoneScreenshot', 'Sync-VphoneClock', 'Get-VphoneApps', 'Invoke-Qmp', 'Get-VphoneFold', 'Switch-VphoneFold', 'Switch-SilentMode', 'Test-RecoveryMode') {
         $iss.Commands.Add((New-Object Management.Automation.Runspaces.SessionStateFunctionEntry($name, (Get-Item "function:$name").Definition)))
     }
     foreach ($v in @(@('Port', $Port), @('Qmp', $Qmp), @('ErrorActionPreference', 'Stop'))) {
@@ -750,7 +750,7 @@ public struct RECT { public int L, T, R, B; }
         $lat = 0.0; $lon = 0.0
         if ($parts.Count -ne 2 -or -not [double]::TryParse($parts[0], [Globalization.NumberStyles]::Float, $inv, [ref]$lat) -or
             -not [double]::TryParse($parts[1], [Globalization.NumberStyles]::Float, $inv, [ref]$lon) -or
-            [math]::Abs($lat) -gt 90 -or [math]::Abs($lon) -gt 180) { $state.Text = 'Location not set: type two numbers, latitude then longitude'; return }
+            [double]::IsNaN($lat) -or [double]::IsNaN($lon) -or [math]::Abs($lat) -gt 90 -or [math]::Abs($lon) -gt 180) { $state.Text = 'Location not set: type two numbers, latitude then longitude'; return }
         & $locationGo $setLocation 'Location set' @($lat, $lon)
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($locationItem)
@@ -987,7 +987,7 @@ public struct RECT { public int L, T, R, B; }
     $f.Add_FormClosing({
         param($sender, $e)
         $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue } else { $null }
-        if (-not $q -or $st.closing -eq 'now') { return }
+        if (-not $q -or [string]$st.closing -eq 'now') { return }
         $e.Cancel = $true
         if ($st.closing) { return }
         if ($st.ready) {

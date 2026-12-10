@@ -11,6 +11,14 @@
   the message above; after, the new one. Not checked: the maker in a full run. The folder is refused rather than
   supported because Windows PowerShell 5.1's `Start-Process` rejected every way of writing the log files there that was
   tried (escaping the path, a path relative to the folder).
+- **Phone > Mute and Ctrl+M did nothing from the window.** The status bar said "Did not work: The term
+  'Switch-SilentMode' is not recognized": the menu runs its action in a background pool, and the pool was not given
+  that function. Only `-Button mute` worked. Checked with the real pool, built from the real function list, against a
+  fake vphoned: before, the error above; after, both button presses (down, up) arrive. Not checked on a phone.
+- **A second click on the window's X while iOS was shutting down closed the window at once.** `$true -eq 'now'` is true
+  in PowerShell, so the guard that keeps the window open let it go; a pending Export was then lost. Checked by running
+  the window's real close handler.
+- **Set location accepted `NaN`** and sent invalid JSON to the phone. It now says to type two numbers.
 
 ## 0.5.8 — 2026-12-09
 
