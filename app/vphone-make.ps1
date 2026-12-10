@@ -4,6 +4,8 @@ param(
     # Empty uses an isolated environment, never the user's default distro.
     [string]$Distro = '',
     [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro,
+    # A step that writes nothing to the log for this long is reported in the log (see Wait-QuietNotes).
+    [ValidateRange(1, 600)][int]$QuietMinutes = 15,
     # Which phone to make: an Id of vphone-devices.ps1.
     [string]$Device = 'iPhone17,3',
     # Install iOS again on a phone that was made but does not start. Needs an empty destination.
@@ -19,11 +21,44 @@ $ownDistro = -not $Distro
 if ($ownDistro) { $Distro = 'vphone-make' }
 $wslDistro = @('-d', $Distro)
 $env:WSL_UTF8 = '1'
+$QuietSeconds = $QuietMinutes * 60
+$QuietPollMs = 30000
 function Write-ProgressLine([string]$Text) {
-    Add-Content -LiteralPath $Log -Value ($Text -replace '[\r\n]+', ' ') -Encoding UTF8
+    # While a step runs, WSL has the log open for appending. Add-Content then fails with "used by
+    # another process" (it asks for a share mode the open file does not allow); a stream that shares
+    # read and write does not, and WSL's own lines stay intact.
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($Text -replace '[\r\n]+', ' ') + "`r`n")
+    $stream = New-Object IO.FileStream($Log, [IO.FileMode]::Append, [IO.FileAccess]::Write, [IO.FileShare]::ReadWrite)
+    try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
 }
 function Quote-Bash([string]$Text) {
     return "'" + $Text.Replace("'", ("'" + [char]34 + "'" + [char]34 + "'")) + "'"
+}
+# A step in WSL can stop answering without ending: the guest of the SSH ramdisk can spin while the
+# install waits for it (issue #28), and the log then stays as it is for hours with nothing to say
+# why. Some steps are quiet for a long time on purpose (the restore writes nothing for about ten
+# minutes at a time), so a step is never stopped for it. Instead, once the log has been silent for
+# $QuietSeconds, the status line says so and what to do, and a report is saved while the run is still
+# alive: Cancel may have to end this script by force, and then nothing after it runs. The note is
+# repeated every $QuietSeconds for as long as nothing else is written.
+function Wait-QuietNotes([Diagnostics.Process]$Process) {
+    $silentStart = $null; $ownWrite = $null
+    while (-not $Process.WaitForExit($QuietPollMs)) {
+        try {
+            $mtime = (Get-Item -LiteralPath $Log -ErrorAction Stop).LastWriteTime
+            if (((Get-Date) - $mtime).TotalSeconds -lt $QuietSeconds) { continue }
+            # Our own note is the last write while nothing else has been written since.
+            if ($null -eq $silentStart -or $mtime -ne $ownWrite) { $silentStart = $mtime }
+            $minutes = [int][math]::Floor(((Get-Date) - $silentStart).TotalMinutes)
+            Write-ProgressLine "PROGRESS This step has written nothing for $minutes minutes. Some steps are quiet for a long time, so it is not stopped. If it stays like this for much longer, click Cancel, run 'wsl --shutdown' in PowerShell and click Start again: the maker goes on from where it stopped."
+            if (-not $script:quietReport) {
+                $script:quietReport = Save-FailureReport "The log has had no new line for $minutes minutes (the run was still going)."
+                Write-ProgressLine "PROGRESS A report for an issue was saved to $script:quietReport"
+            }
+            $ownWrite = (Get-Item -LiteralPath $Log).LastWriteTime
+        } catch {}
+    }
+    $Process.WaitForExit()
 }
 function Invoke-Linux([string]$Command, [switch]$Live, [switch]$Root) {
     if ($Live) {
@@ -74,7 +109,7 @@ exit "$result"
     try {
         [void]$child.Start(); $child.StandardInput.Close()
         $stdout = $child.StandardOutput.ReadToEndAsync(); $stderr = $child.StandardError.ReadToEndAsync()
-        $child.WaitForExit()
+        if ($Live) { Wait-QuietNotes $child } else { $child.WaitForExit() }
         $output = $stdout.Result; $errors = $stderr.Result
         if ($output) { Add-Content -LiteralPath $Log -Value $output -Encoding UTF8 }
         if ($errors) { Add-Content -LiteralPath $Log -Value $errors -Encoding UTF8 }
@@ -131,6 +166,7 @@ vm="$HOME/vphone-setup-work/devices/$VMNAME"
 echo "== WSL"; uname -r; . /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"
 echo "== memory"; free -h; df -h / /dev/shm "$HOME" 2>/dev/null
 echo "== state"; cat "$vm/.create-state" 2>/dev/null
+echo "== processes (pid state age cpu-time command)"; ps -eo pid,stat,etimes,time,args 2>/dev/null | grep -E 'qemu-system|vphone-cli|sshfs|sftp-server|usbip|usbmuxd' | grep -v grep | cut -c1-200
 echo "== kernel: out of memory and kills"
 { sudo -n dmesg 2>/dev/null || dmesg 2>/dev/null; } | grep -iE 'out of memory|oom|killed process|sigbus|hung task' | tail -n 30
 for f in "$vm"/.runs-sshrd/*.log; do [ -f "$f" ] || continue; echo "== $f (last 60 lines)"; tail -n 60 "$f"; done
@@ -467,6 +503,8 @@ touch "$dest/.vphone-copy-done"
         if ($i -eq 0) { Write-ProgressLine 'PROGRESS Waiting for WSL to give back memory (up to 2 minutes).' }
         Start-Sleep -Seconds 5
     }
+    # A run that was quiet for a while and then finished needs no report.
+    if ($script:quietReport) { Remove-Item -LiteralPath $script:quietReport -Force -ErrorAction SilentlyContinue }
     Write-ProgressLine "DONE $Destination"
 } catch {
     $reason = $_.Exception.Message
