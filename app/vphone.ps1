@@ -61,8 +61,8 @@ function Import-Phone($Owner) {
     try {
         if ($zip.ShowDialog($Owner) -ne 'OK' -or $target.ShowDialog($Owner) -ne 'OK') { return }
         # The phone could not be started from such a folder (see the check before the emulator starts); refuse before the copy.
-        if ($target.SelectedPath.IndexOfAny([char[]]'[]') -ge 0) {
-            [void][Windows.Forms.MessageBox]::Show($Owner, "Choose a folder whose path has no [ or ]: the phone could not be started from $($target.SelectedPath).", 'vphone-windows', 'OK', 'Warning')
+        if ($target.SelectedPath.IndexOfAny([char[]]'[],') -ge 0) {
+            [void][Windows.Forms.MessageBox]::Show($Owner, "Choose a folder whose path has no [ ] or comma: the phone could not be started from $($target.SelectedPath).", 'vphone-windows', 'OK', 'Warning')
             return
         }
         if (Show-PhoneTransfer $Owner 'Import' $target.SelectedPath $zip.FileName) { return $target.SelectedPath }
@@ -75,6 +75,33 @@ $savedFile = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
 function Get-LastPhone {
     if (Test-Path -LiteralPath $savedFile) { return ([string](Get-Content -LiteralPath $savedFile -Raw -Encoding UTF8)).Trim() }
     return ''
+}
+# The ECID, the two boot ROM names and the screen size come from files in the phone folder, which an
+# imported phone brings along, and go into QEMU's command line. A comma in one starts another QEMU
+# option, and a ROM name with a path in it loads any file on the PC: refuse anything else than what
+# these files are meant to hold. Returns Ecid, Rom, SepRom and Res.
+function Get-PhoneConfig([string]$Folder) {
+    $ecid = ([string](Get-Content -LiteralPath "$Folder/ecid" -Raw)).Trim()
+    if ($ecid -notmatch '^(0[xX])?[0-9a-fA-F]{1,16}$') { throw "$Folder/ecid does not hold an ECID (up to 16 hexadecimal digits): $ecid" }
+    [xml]$plist = Get-Content -LiteralPath "$Folder/config.plist"
+    $rom = 'AVPBooter.vresearch1.bin'; $seprom = 'AVPSEPBooter.vresearch1.bin'
+    $keys = $plist.plist.dict.ChildNodes
+    for ($i = 0; $i -lt $keys.Count; $i++) {
+        if ($keys[$i].Name -eq 'key' -and $keys[$i].InnerText -eq 'romImages') {
+            $d = $keys[$i + 1].ChildNodes
+            for ($j = 0; $j -lt $d.Count; $j++) {
+                if ($d[$j].InnerText -eq 'avpBooter') { $rom = $d[$j + 1].InnerText }
+                if ($d[$j].InnerText -eq 'avpSEPBooter') { $seprom = $d[$j + 1].InnerText }
+            }
+        }
+    }
+    foreach ($name in @($rom, $seprom)) {
+        if ($name -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "$Folder/config.plist names a boot ROM that is not a plain file name: $name" }
+    }
+    $res = '860x1864'
+    if (Test-Path -LiteralPath "$Folder/gfx-res") { $res = ([string](Get-Content -LiteralPath "$Folder/gfx-res" -Raw)).Trim() }
+    if ($res -notmatch '^[0-9]{3,5}x[0-9]{3,5}$') { throw "$Folder/gfx-res does not hold a screen size such as 860x1864: $res" }
+    @{ Ecid = $ecid; Rom = $rom; SepRom = $seprom; Res = $res }
 }
 function Get-Phones {
     $seen = @{}
@@ -388,24 +415,16 @@ $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
 if ($VM.IndexOfAny([char[]]'[]') -ge 0) {
     throw "The path of the phone folder has [ or ] in it: $VM. Windows PowerShell cannot write the emulator's log files to such a folder. Move the folder, or rename it so that its path has no [ or ], and start again."
 }
+# A comma in the path would split QEMU's -M and -drive options in two.
+if ($VM.Contains(',')) {
+    throw "The path of the phone folder has a comma in it: $VM. QEMU would read it as the start of another option. Move the folder, or rename it so that its path has no comma, and start again."
+}
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
 foreach ($f in $PhoneFiles) {
     if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
 }
-$ecid = (Get-Content "$VM/ecid" -Raw).Trim()
-[xml]$plist = Get-Content "$VM/config.plist"
-$rom = 'AVPBooter.vresearch1.bin'; $seprom = 'AVPSEPBooter.vresearch1.bin'
-$keys = $plist.plist.dict.ChildNodes
-for ($i = 0; $i -lt $keys.Count; $i++) {
-    if ($keys[$i].Name -eq 'key' -and $keys[$i].InnerText -eq 'romImages') {
-        $d = $keys[$i + 1].ChildNodes
-        for ($j = 0; $j -lt $d.Count; $j++) {
-            if ($d[$j].InnerText -eq 'avpBooter') { $rom = $d[$j + 1].InnerText }
-            if ($d[$j].InnerText -eq 'avpSEPBooter') { $seprom = $d[$j + 1].InnerText }
-        }
-    }
-}
-$res = if (Test-Path "$VM/gfx-res") { (Get-Content "$VM/gfx-res" -Raw).Trim() } else { '860x1864' }
+$phoneConfig = Get-PhoneConfig $VM
+$ecid = $phoneConfig.Ecid; $rom = $phoneConfig.Rom; $seprom = $phoneConfig.SepRom; $res = $phoneConfig.Res
 
 # The translation-engine switches vphone-linux's run-vphone.sh sets.
 $env:VPHONE_TARGET_PAGE_BITS = '14'; $env:VPHONE_TLB_RANGE_PAGES = '1'
