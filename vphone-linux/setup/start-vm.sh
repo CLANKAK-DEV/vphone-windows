@@ -25,7 +25,7 @@ while [ $# -gt 0 ]; do
     --stop)      MODE=stop ;;
     --trim)      MODE=profile PROFILE=trimmed ;;
     --untrim)    MODE=profile PROFILE=none ;;
-    --cid)       CID_OPT=$2; shift ;;
+    --cid)       CID_OPT=${2:?--cid needs a number}; shift ;;
     --no-window) WINDOW_OPT=0 ;;
     --no-unlock) UNLOCK=0 ;;
     -h|--help)   sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -138,8 +138,14 @@ done
 log "starting $(basename "$VM") (vsock CID $CID); its log: $VM/serial.log"
 # Its own session: a Ctrl+C here, or closing this terminal, leaves the VM running.
 GFX=1 WINDOW=$WINDOW_OPT CID=$CID setsid "$QEMU_RUN" "$VM" > "$VM/serial.log" 2>&1 < /dev/null &
+lpid=$!
 qpid=
-for _ in $(seq 1 60); do qpid=$(qemu_of "$VM") && break; sleep 1; done
+for _ in $(seq 1 60); do
+  qpid=$(qemu_of "$VM") && break
+  # The launcher is gone and no QEMU came of it: no reason to wait the full minute.
+  kill -0 "$lpid" 2>/dev/null || { qpid=$(qemu_of "$VM") || true; break; }
+  sleep 1
+done
 [ -n "$qpid" ] || die "QEMU did not start; see $VM/serial.log"
 [ "$UNLOCK" = 1 ] || { log "started (QEMU pid $qpid)"; exit 0; }
 

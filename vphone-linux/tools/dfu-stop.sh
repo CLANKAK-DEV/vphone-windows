@@ -14,9 +14,9 @@ for p in $(pgrep -x qemu-system-aar || true); do
   cmd=$(tr '\0' ' ' </proc/$p/cmdline 2>/dev/null) || continue
   # Compared by inode, so a VM started through a symlinked path (vms/boot-x/vm) still matches.
   hit=
-  for f in $(tr '\0' '\n' </proc/$p/cmdline | grep -oE 'file=[^,]*Disk\.img' | cut -d= -f2); do
+  while IFS= read -r f; do   # line by line: a path with a space is one path
     [ "$(cd "$(readlink /proc/$p/cwd 2>/dev/null || echo /)" && stat -L -c %d:%i "$f" 2>/dev/null)" = "$want" ] && hit=1
-  done
+  done < <(tr '\0' '\n' </proc/$p/cmdline | grep -oE 'file=[^,]*Disk\.img' | cut -d= -f2-)
   [ -n "$hit" ] || continue
   sock=$(printf '%s' "$cmd" | grep -oE 'path=[^, ]*vusb\.sock' | head -1 | cut -d= -f2 || true)
   kill "$p" && echo "stopped QEMU $p"

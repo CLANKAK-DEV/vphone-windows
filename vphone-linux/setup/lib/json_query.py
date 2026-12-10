@@ -23,6 +23,9 @@ def load():
 
 
 def main() -> int:
+    if len(sys.argv) < 2:
+        print(f"usage: {sys.argv[0]} COMMAND [ARGS...]", file=sys.stderr)
+        return 2
     cmd = sys.argv[1]
     data = load()
     pairings = data["pairings"]

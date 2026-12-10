@@ -5,6 +5,7 @@
 # Env passes through (e.g. QEMU_TLB_UNSYNCED=2).
 cd "$(dirname "$0")/.."
 R=$1; CID=$2; shift 2
-REIMS_VGPU_STATS=1 tools/boot-test.sh $R $CID -name vphone,debug-threads=on "$@" | tail -1
+out=$(REIMS_VGPU_STATS=1 tools/boot-test.sh $R $CID -name vphone,debug-threads=on "$@") || { echo "$out" | tail -3 >&2; echo "scroll-bench: the VM did not boot" >&2; exit 1; }
+echo "$out" | tail -1
 sleep 60
 exec tools/scroll-measure.sh $R $CID

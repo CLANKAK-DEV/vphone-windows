@@ -7,6 +7,7 @@
 # Busy vCPUs sharing a P-core's two hyper-threads each ran ~40% slower. Env: VCPU_CORES (the
 # P-core list, default 0 2 4 6 8 10 12 14), GPU_CPUS (default 1,3,5,7,9,11,13,15), OTHER_CPUS.
 P=${1:?usage: pin-threads.sh PID [show]}
+[ -d "/proc/$P" ] || { echo "pin-threads: no process $P" >&2; exit 1; }
 read -r -a VC <<< "${VCPU_CORES:-0 2 4 6 8 10 12 14}"
 GPU=${GPU_CPUS:-1,3,5,7,9,11,13,15}
 OTHER=${OTHER_CPUS:-16-27}
