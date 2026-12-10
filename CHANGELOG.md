@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- **Help > Save logs for a report...** writes one ZIP with the phone folder's `qemu.err.log`,
+  `serial.log`, `qemu.out.log`, `restore-info.json` and `gfx-res` (the last 8 MB of each) and an
+  `info.txt` with the app version, the status-bar text, Windows, processor, graphics card and driver,
+  and memory. Nothing is sent. It works while the phone is running or stuck on its first start.
+- `REIMS_VGPU_TRACE` is documented on the Command line page: a timeline of the graphics library's
+  work for reports about a lost device. The ZIP above includes it when it is set.
+
 ## 0.5.10 — 2026-12-10
 
 ### Changed

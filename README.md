@@ -57,7 +57,7 @@ takes touches and folds; the speed figures below are not from it, and it is slow
     **Phone > Auto-lock** offers Never / 2 / 5 minutes.
   - **View** menu: Actual size, 75%, 50%, Fit to screen. The window can also be resized by
     dragging; the picture scales with it. It opens at a size that leaves part of the screen free.
-  - **Help** menu: Website, Discord, Telegram, Report a problem, Check for updates, About.
+  - **Help** menu: Website, Discord, Telegram, Report a problem, Save logs for a report, Check for updates, About.
   - The status bar shows what iOS is doing ("iOS is starting", "Ready"), the result of an action
     (the volume level, where a screenshot was saved), install progress and plain failure
     reasons, and the current zoom.

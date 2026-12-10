@@ -52,7 +52,30 @@ $env:VPHONE_HOST_MEMORY = 'copy'
 ```
 
 `fallback` and `copy` were run on an NVIDIA card only (see the changelog for 0.5.10). No AMD card was
-available.
+available. On 2026-12-10 a user with an AMD Radeon RX 9070 XT (driver 26.11.2) reported that the
+refusal was gone in both modes and that the emulator then stopped with `the Vulkan device was lost`
+one to two minutes after the start, with a driver timeout reported by AMD's software.
+
+### Graphics trace: `REIMS_VGPU_TRACE`
+
+For reports about graphics. The environment variable `REIMS_VGPU_TRACE`, set to a file name before the
+phone is started, makes the graphics library write a timeline of its work to that file, one line per
+event. When the emulator stops with a `reims-vgpu: fatal:` line, the last events before it are in the
+file. It is off unless the variable is set.
+
+```powershell
+$env:REIMS_VGPU_TRACE = "$env:TEMP\vphone-trace.txt"
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd"
+```
+
+**Help > Save logs for a report...** (since 0.5.11) puts the last 8 MB of that file into its ZIP as
+`graphics-trace.txt` when the variable is set. If the emulator has already stopped, start the app
+again from the same PowerShell window and choose the menu item before the phone overwrites the logs,
+or attach the file yourself. Checked on 2026-12-10 on the NVIDIA test machine: 90 s of an iPhone 16
+starting wrote 266 KB. Not checked: what the file holds after a device loss.
 
 ## vphone-make.ps1
 

@@ -878,6 +878,63 @@ public struct RECT { public int L, T, R, B; }
         $i.Add_Click({ Start-Process $this.Tag })
         [void]$mHelp.DropDownItems.Add($i)
     }
+    # One ZIP with what a report needs: the phone folder's logs, the version and the PC's parts.
+    # Nothing is sent; the user attaches the file. The logs are open in QEMU, so they are read shared.
+    $writeLogs = {
+        param([string]$zipPath, [string]$folder, [string]$ver, [string]$status)
+        Add-Type -AssemblyName System.IO.Compression; Add-Type -AssemblyName System.IO.Compression.FileSystem
+        $lines = New-Object Collections.Generic.List[string]
+        $lines.Add('vphone-windows ' + $(if ($ver) { $ver } else { 'development copy' }))
+        $lines.Add('saved ' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz'))
+        $lines.Add('status: ' + $status)
+        try {
+            $os = Get-CimInstance Win32_OperatingSystem
+            $lines.Add('Windows: ' + $os.Caption + ' ' + $os.Version)
+            $lines.Add(('memory: {0:N1} GB, free {1:N1} GB' -f ($os.TotalVisibleMemorySize / 1MB), ($os.FreePhysicalMemory / 1MB)))
+            foreach ($c in Get-CimInstance Win32_Processor) { $lines.Add('processor: ' + $c.Name.Trim() + ', ' + $c.NumberOfCores + ' cores, ' + $c.NumberOfLogicalProcessors + ' threads') }
+            foreach ($g in Get-CimInstance Win32_VideoController) { $lines.Add('graphics: ' + $g.Name + ', driver ' + $g.DriverVersion) }
+        } catch { $lines.Add('PC details: ' + $_.Exception.Message) }
+        foreach ($n in 'VPHONE_HOST_MEMORY', 'REIMS_VGPU_WINDOW', 'REIMS_VGPU_TRACE') { $e = [Environment]::GetEnvironmentVariable($n); if ($e) { $lines.Add("$n is set") } }
+        try { $d = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $folder).Path)); $lines.Add(('phone drive: {0}, free {1:N0} GB' -f $d.DriveFormat, ($d.AvailableFreeSpace / 1GB))) } catch {}
+        $files = New-Object Collections.Generic.List[object]
+        foreach ($n in 'qemu.err.log', 'serial.log', 'qemu.out.log', 'restore-info.json', 'gfx-res') { $files.Add(@($n, (Join-Path $folder $n))) }
+        # The graphics trace, when the user was asked to switch it on (docs/command-line.md).
+        $trace = [Environment]::GetEnvironmentVariable('REIMS_VGPU_TRACE')
+        if ($trace) { $files.Add(@('graphics-trace.txt', $trace)) }
+        if (Test-Path -LiteralPath $zipPath) { Remove-Item -LiteralPath $zipPath -Force }
+        $zip = [IO.Compression.ZipFile]::Open($zipPath, 'Create')
+        try {
+            $limit = 8MB
+            foreach ($item in $files) {
+                $n = $item[0]; $p = $item[1]
+                if (-not (Test-Path -LiteralPath $p)) { $lines.Add("${n}: not there"); continue }
+                try {
+                    $in = New-Object IO.FileStream($p, 'Open', 'Read', 'ReadWrite')
+                    try {
+                        $lines.Add("${n}: $($in.Length) bytes" + $(if ($in.Length -gt $limit) { ', last 8 MB kept' } else { '' }))
+                        if ($in.Length -gt $limit) { [void]$in.Seek(-$limit, 'End') }
+                        $out = $zip.CreateEntry($n).Open()
+                        try { $in.CopyTo($out) } finally { $out.Dispose() }
+                    } finally { $in.Dispose() }
+                } catch { $lines.Add("${n}: not read: " + $_.Exception.Message) }
+            }
+            $out = $zip.CreateEntry('info.txt').Open()
+            try { $b = [Text.Encoding]::UTF8.GetBytes(($lines -join "`r`n") + "`r`n"); $out.Write($b, 0, $b.Length) } finally { $out.Dispose() }
+        } finally { $zip.Dispose() }
+    }
+    $saveLogs = New-Object Windows.Forms.ToolStripMenuItem; $saveLogs.Text = 'Save &logs for a report...'
+    $saveLogs.Enabled = [bool]$VM
+    $saveLogs.Add_Click({
+        $save = New-Object Windows.Forms.SaveFileDialog; $save.Filter = 'Logs (*.zip)|*.zip'
+        $save.FileName = 'vphone-logs-' + (Get-Date -Format 'yyyyMMdd-HHmm') + '.zip'
+        try {
+            if ($save.ShowDialog($f) -ne 'OK') { return }
+            & $writeLogs $save.FileName $VM $version $state.Text
+            $state.Text = 'Logs saved: ' + $save.FileName
+            [void][Windows.Forms.MessageBox]::Show($f, "The logs are in`n$($save.FileName)`n`nNothing was sent. Attach this file to your report. It can contain folder names from this PC, so look through it first if that matters to you.", 'Save logs for a report', 'OK', 'Information')
+        } catch { $state.Text = 'The logs could not be saved: ' + $_.Exception.Message } finally { $save.Dispose() }
+    }.GetNewClosure())
+    [void]$mHelp.DropDownItems.Add($saveLogs)
     [void]$mHelp.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $upd = New-Object Windows.Forms.ToolStripMenuItem; $upd.Text = 'Check for &updates'
     $upd.Add_Click({ & $checkNow $true }.GetNewClosure())
