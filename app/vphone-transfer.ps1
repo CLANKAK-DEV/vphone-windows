@@ -30,6 +30,8 @@ public sealed class VPhoneTransfer {
     struct Range { public long Offset, Length; }
     [DllImport("kernel32.dll", SetLastError=true, EntryPoint="DeviceIoControl")]
     static extern bool QueryRange(SafeFileHandle h, uint code, ref Range input, int inSize, out Range output, int outSize, out int returned, IntPtr overlapped);
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, SetLastError=true)]
+    static extern bool GetDiskFreeSpaceEx(string folder, out ulong available, out ulong total, out ulong free);
     readonly string log;
     readonly byte[] buffer = new byte[1024 * 1024];
     readonly uint[] table = new uint[256];
@@ -104,11 +106,14 @@ public sealed class VPhoneTransfer {
             // Runtime reads the two ROM paths in config.plist; firmware/restore trees are unused.
             using(var config=System.IO.File.OpenRead(SafePath(root,"config.plist"))) foreach(string rom in Roms(config)) AddFile(files,root,SafePath(root,rom));
             string sep=SafePath(root,"SEPStorage"); if(Directory.Exists(sep)) AddFile(files,root,sep);
+            // Game-control profiles (Phone > Game controls > Edit) are small user data in the phone folder.
+            string controls=SafePath(root,"controls"); if(Directory.Exists(controls)) AddFile(files,root,controls);
             foreach(string path in files.Values) total=checked(total+new FileInfo(path).Length);
             Cancel(); Line("STEP 2/3 Export phone");
             bool created=false;
             try {
-                using(var output=new FileStream(file+".part",FileMode.CreateNew,FileAccess.Write,FileShare.None)) {
+                // Create replaces a .part left by a killed export; it still fails while another export holds it open.
+                using(var output=new FileStream(file+".part",FileMode.Create,FileAccess.Write,FileShare.None)) {
                     created=true;
                     using(var zip=new ZipArchive(output,ZipArchiveMode.Create,true)) foreach(var pair in files) {
                         Cancel();
@@ -207,15 +212,18 @@ public sealed class VPhoneTransfer {
                 }
                 foreach(string name in required) if(!names.Contains(SafePath(root,name)) || zip.GetEntry(name)==null || zip.GetEntry(name).Length==0) throw new IOException("Missing phone file in ZIP: " + name);
                 using(var config=zip.GetEntry("config.plist").Open()) foreach(string rom in Roms(config)) if(!names.Contains(SafePath(root,rom))) throw new IOException("Missing ROM in ZIP: " + rom);
-                var drive=new DriveInfo(Path.GetPathRoot(root));
-                if(drive.AvailableFreeSpace<total) throw new IOException("Not enough free space for the uncompressed phone.");
+                // DriveInfo rejects \\server\share, so ask the nearest existing folder instead. If the share
+                // cannot say, go on: a real shortage still stops the copy with a write error.
+                string probe=root; while(probe!=null && !Directory.Exists(probe)) probe=Path.GetDirectoryName(probe.TrimEnd('\\'));
+                ulong available, unused1, unused2;
+                if(probe!=null && GetDiskFreeSpaceEx(probe,out available,out unused1,out unused2) && available<(ulong)total) throw new IOException("Not enough free space for the uncompressed phone.");
                 Line("STEP 2/3 Import phone");
                 try {
                     MakeDirectory(root.TrimEnd('\\'),dirs);
                     // CreateNew prevents overwriting files added after the initial empty check.
                     for(int i=0;i<zip.Entries.Count;i++) {
                         Cancel(); var entry=zip.Entries[i]; string path=SafePath(root,entry.FullName); NoLinks(root,path);
-                        if(entry.FullName.EndsWith("/")) { MakeDirectory(path,dirs); continue; }
+                        if(entry.FullName.EndsWith("/") || entry.FullName.EndsWith("\\")) { MakeDirectory(path,dirs); continue; }
                         MakeDirectory(Path.GetDirectoryName(path),dirs);
                         using(var target=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,buffer.Length)) {
                             created.Add(path); bool sparse=entry.FullName.Equals("Disk.img",StringComparison.OrdinalIgnoreCase);
