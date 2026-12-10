@@ -80,10 +80,9 @@ speed and games.
 | 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
 | 0.5.8 | Faster phone creation | Released: an iPhone Duo was made in 2 h 32 min without downloads (3 h 58 min in 0.5.3) |
 | 0.5.9 | Fixes from issues and pull requests | Released: eleven pull requests from a contributor and two fixes from issue 9; nothing about speed |
-| 0.5.10 | New WSL tools archive; all system-cache patches on the PC | The merged WSL script fixes reach users; every dyld shared cache patch runs on the copy in WSL; an iPhone Duo in about 1 h 35 min without downloads |
-| 0.5.11 | AMD graphics | A phone starts and stays up on an AMD card, confirmed by a reporter; depends on their answers to the test build |
-| 0.5.12 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
-| 0.5.13 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
+| 0.5.10 | New WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch | The merged WSL script fixes reach users; the AMD change is in, behind a switch that the default path does not pass through; every dyld shared cache patch runs on the copy in WSL; an iPhone Duo in about 1 h 35 min without downloads |
+| 0.5.11 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
+| 0.5.12 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -93,10 +92,11 @@ faster creation: a phone is made once, but these faults come up every day. A tes
 issue 12 as soon as it is ready, without waiting for the rest of 0.5.7. A fault that turns out to need much more work
 moves to a later version instead of holding the release.
 
-On 2026-12-10 the order after 0.5.9 was set: first the PCs where the phone does not run at all (AMD graphics,
-0.5.11), then a shorter creation (0.5.12), then running speed (0.5.13), which is research with an uncertain
-result. The AMD test build does not wait for 0.5.10: answers from reporters take days, so it goes out as soon
-as it is ready. If no answers come, 0.5.11 does not hold the later versions.
+On 2026-12-10 the order after 0.5.9 was set: first the PCs where the phone does not run at all (AMD
+graphics), then a shorter creation (0.5.11), then running speed (0.5.12), which is research with an
+uncertain result. There is no separate AMD test build: the change ships in 0.5.10 behind a switch, so
+there is one download for everyone. The switch is on for AMD cards and off for all others, and can be
+set by hand. Other cards keep the path they have today.
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -275,9 +275,9 @@ everyday use are fixed or explained.
 - [x] Make a phone in less time. Each step is timed now. The iPhone Duo's X1 rewrite of the dyld shared cache
       runs on a copy in WSL, and only changed blocks are written back: an iPhone Duo in 2 h 32 min without
       downloads, against 3 h 58 min. The other cache patches and the app and cryptex
-      installation still go through the running phone at about 8 MB/s; 0.5.10 and 0.5.12 are meant to remove that.
+      installation still go through the running phone at about 8 MB/s; 0.5.10 and 0.5.11 are meant to remove that.
 
-## Where an iPhone Duo's creation time goes, and what 0.5.10 and 0.5.12 change
+## Where an iPhone Duo's creation time goes, and what 0.5.10 and 0.5.11 change
 
 Both versions shorten the same step, changing iOS after it is installed ("cfw"). They differ in how
 much of it they remove. Times are from the 0.5.8 test run (one machine, firmware already downloaded,
@@ -290,7 +290,7 @@ flowchart LR
 
 How the 126 minutes of cfw are spent, and which version removes each part:
 
-| Part of cfw | 0.5.8 | Way it travels in 0.5.8 | After 0.5.10 | After 0.5.12 |
+| Part of cfw | 0.5.8 | Way it travels in 0.5.8 | After 0.5.10 | After 0.5.11 |
 |---|---|---|---|---|
 | Install apps and cryptexes | 24 min | Through the phone, about 8 MB/s | 24 min | Done on the PC |
 | Copy the system cache into WSL and write the changed blocks back | 33 min | Through the phone | 33 min | Gone: nothing to copy |
@@ -299,16 +299,16 @@ How the 126 minutes of cfw are spent, and which version removes each part:
 | Other guest patches, checks and mounts | 12 min | Through the phone | 12 min | Mostly done on the PC |
 | **Whole creation** | **2 h 32 min** | | **about 1 h 35 min** | **about 35 to 45 min** |
 
-The 0.5.10 and 0.5.12 figures are estimates, not measurements. In 0.5.10 the phone still has to be
-running for cfw: the system cache is copied off it and back. In 0.5.12 the changes are made to the
+The 0.5.10 and 0.5.11 figures are estimates, not measurements. In 0.5.10 the phone still has to be
+running for cfw: the system cache is copied off it and back. In 0.5.11 the changes are made to the
 files before restore, so the running phone is not used to change iOS at all.
 
-What 0.5.10 leaves for 0.5.12: the patch code that runs on a local copy of the cache is the same in
+What 0.5.10 leaves for 0.5.11: the patch code that runs on a local copy of the cache is the same in
 both, so it is kept. The copying off and back through the phone (about 33 minutes) is only needed in
-0.5.10 and is dropped once 0.5.12 works.
+0.5.10 and is dropped once 0.5.11 works.
 
-Why not go straight to 0.5.12: whether iOS accepts a system volume changed before restore (its seal
-and signatures) is not known. If it does not, 0.5.12 is not possible in that form and 0.5.10 is where
+Why not go straight to 0.5.11: whether iOS accepts a system volume changed before restore (its seal
+and signatures) is not known. If it does not, 0.5.11 is not possible in that form and 0.5.10 is where
 the speed stays. 0.5.10 is small and known to work in part: all patches ran on the copy in 89 s in a
 first try.
 
@@ -321,7 +321,7 @@ copy to Windows was not noticed, and the maker could then remove the build envir
 - [x] The maker asks for WSL 2 when it creates its Ubuntu environment (issue 9).
 - [x] The maker's log box grows with the window and stays put when scrolled up (issue 9).
 
-## 0.5.10 — new WSL tools archive; all system-cache patches on the PC
+## 0.5.10 — new WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch
 
 Decided on 2026-12-09. In 0.5.8 only the iPhone Duo's X1 rewrite runs on the copy of the dyld shared
 cache in WSL. A first try at running all the cache patches on that copy failed: the camera patch needs
@@ -337,25 +337,24 @@ failed.
       WSL 2 (the 0.5.9 fix, not yet run in that condition).
 
 
-## 0.5.11 — AMD graphics
+### AMD graphics, behind a switch
 
-Moved up on 2026-12-10: on these PCs the phone does not run at all, which matters more than a shorter
-creation. The test build is posted as soon as it is ready, in parallel with 0.5.10. The release needs a
-reporter to confirm it; without answers the version number goes to the next item.
-
+Decided on 2026-12-10, in place of a separate test build. On these PCs the phone does not run at all.
 Reports from RX 9070 and 9070 XT, AMD driver 26.11.2 (issues 12 and 27). 0.5.7's change works there: the
 device is made and drawing starts. Two problems are left. Nothing here has been reproduced: there is no
 AMD card in the project.
 
 - [ ] Placing a texture directly over the phone's memory (`replaceBackingWithRanges:readOnly:`) is
-      refused (`HostMemory`), and the emulator stops. Use a copy on AMD instead.
+      refused (`HostMemory`), and the emulator stops. Add a path that uses a copy instead, behind a
+      switch: on for AMD cards, off for all others, and settable by hand in both directions.
+- [ ] Start the phone on the test machine's NVIDIA card with the switch forced on, to check that the copy
+      path works at all, and with the switch off, to check that the default path is unchanged.
 - [ ] The GPU is lost (`the Vulkan device was lost`) about 13 minutes into the first start, or the
-      driver times out. Log what was running before the loss.
-- [ ] Post a test build in issue 12 and ask the reporters to try it. Do not ask anyone to turn off the
-      Windows GPU timeout: one reporter's PC froze when they did.
-- [ ] Release the fix once a reporter confirms that the phone starts and stays up.
+      driver times out. Log what was running before the loss. No fix for this is in 0.5.10.
+- [ ] Ask the reporters in issues 12 and 27 to try 0.5.10. Do not ask anyone to turn off the Windows GPU
+      timeout: one reporter's PC froze when they did.
 
-## 0.5.12 — change iOS before it is installed
+## 0.5.11 — change iOS before it is installed
 
 Decided on 2026-12-09. Not started until 0.5.10 is out.
 
@@ -366,9 +365,9 @@ Decided on 2026-12-09. Not started until 0.5.10 is out.
 - [ ] Make the cache patches, and the app and cryptex installation, on the PC; then restore.
 - [ ] Measure a whole iPhone Duo and iPhone 16 creation, and boot both on Windows.
 
-## 0.5.13 — running speed
+## 0.5.12 — running speed
 
-Decided on 2026-12-09, after 0.5.12. The prototype is time-boxed, and a change is released only if a
+Decided on 2026-12-09, after 0.5.11. The prototype is time-boxed, and a change is released only if a
 clear gain is measured; otherwise only the result is written down. Only the speed of the running phone counts here, not the time to
 make it. Opening an app is a chain of steps that wait for each other: 2.4 of the 8 guest CPUs were busy,
 and graphics used under 5% of the host CPU. So the speed is that of one translated CPU. Of the busy time
@@ -382,8 +381,8 @@ gains are smaller.
 
 | Idea | Removes | At most | Effort | Plan |
 |---|---|---|---|---|
-| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.13: prototype and measure |
-| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.13: try once, no long A/B run |
+| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.12: prototype and measure |
+| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.12: try once, no long A/B run |
 | The processor's own page tables, inside a virtual machine | TLB checks and page walks | About a quarter | Very large: a new execution engine | Only if the prototype shows a clear gain |
 | A compiler such as LLVM for often-used code, or iOS's shared cache compiled once on the user's PC | Better integer code, less register traffic | Unknown | Very large; needs the first row | Only if the prototype shows a clear gain |
 | One TLB check for neighbouring memory accesses | Part of the TLB checks | About 3% | Medium | Not planned |
@@ -446,7 +445,7 @@ app (3 to 6 s now) gets shorter, not close to a second.
 
 ## Alongside these versions
 
-Launch speed has its own version, 0.5.13, and between versions gains are expected from upstream's
+Launch speed has its own version, 0.5.12, and between versions gains are expected from upstream's
 translation engine; we merge it regularly. Needed from people with other
 hardware: AMD graphics, Windows 10, a second PC, a real game controller, and osu! played by hand.
 
