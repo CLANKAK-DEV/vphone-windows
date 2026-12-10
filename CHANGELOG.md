@@ -47,6 +47,9 @@
   patches ran in 89 s instead of about 55 minutes, but the camera patch needs the cache's
   `.symbols` file, which was not copied, and a later step (the GLES viewport update) then failed.
   It needs more work and is not in this version.
+- The installer was built from the same QEMU and graphics library commits as 0.5.7 (the packaged
+  programs and libraries are byte-identical to 0.5.7's), installed silently over 0.5.7, and started
+  the iPhone Duo above: lock screen, unlock, Settings.
 - One optional patch, for text recognition, fails on the iPhone Duo because the folder it changes
   does not exist. It failed the same way in 0.5.3.
 - Not checked: an iPhone 16 made with this version, the maker's default path downloading the new
