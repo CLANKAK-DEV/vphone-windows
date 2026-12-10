@@ -269,30 +269,61 @@ everyday use are fixed or explained.
       downloads, against 3 h 58 min. The other cache patches and the app and cryptex
       installation still go through the running phone at about 8 MB/s; 0.5.9 and 0.5.10 are meant to remove that.
 
+## Where an iPhone Duo's creation time goes, and what 0.5.9 and 0.5.10 change
+
+Both versions shorten the same step, changing iOS after it is installed ("cfw"). They differ in how
+much of it they remove. Times are from the 0.5.8 test run (one machine, firmware already downloaded,
+2 h 32 min in all).
+
+```mermaid
+flowchart LR
+  A[Firmware<br/>5 min] --> B[Prepare and patch<br/>1 min] --> C[Restore<br/>20 min] --> D[Change iOS: cfw<br/>126 min] --> E[Copy to Windows<br/>2 min]
+```
+
+How the 126 minutes of cfw are spent, and which version removes each part:
+
+| Part of cfw | 0.5.8 | Way it travels in 0.5.8 | After 0.5.9 | After 0.5.10 |
+|---|---|---|---|---|
+| Install apps and cryptexes | 24 min | Through the phone, about 8 MB/s | 24 min | Done on the PC |
+| Copy the system cache into WSL and write the changed blocks back | 33 min | Through the phone | 33 min | Gone: nothing to copy |
+| X1 rewrite of the system cache | 1.5 min | In WSL (new in 0.5.8) | 1.5 min | Done on the PC |
+| The other system-cache patches | 55 min | Through the phone, many small reads and writes | about 1.5 min, in WSL | Done on the PC |
+| Other guest patches, checks and mounts | 12 min | Through the phone | 12 min | Mostly done on the PC |
+| **Whole creation** | **2 h 32 min** | | **about 1 h 35 min** | **about 35 to 45 min** |
+
+The 0.5.9 and 0.5.10 figures are estimates, not measurements. In 0.5.9 the phone still has to be
+running for cfw: the system cache is copied off it and back. In 0.5.10 the changes are made to the
+files before restore, so the running phone is not used to change iOS at all.
+
+What 0.5.9 leaves for 0.5.10: the patch code that runs on a local copy of the cache is the same in
+both, so it is kept. The copying off and back through the phone (about 33 minutes) is only needed in
+0.5.9 and is dropped once 0.5.10 works.
+
+Why not go straight to 0.5.10: whether iOS accepts a system volume changed before restore (its seal
+and signatures) is not known. If it does not, 0.5.10 is not possible in that form and 0.5.9 is where
+the speed stays. 0.5.9 is small and known to work in part: all patches ran on the copy in 89 s in a
+first try.
+
 ## 0.5.9 — all system-cache patches on the PC
 
-Decided on 2026-12-09, as the quick step before 0.5.10. In 0.5.8 only the iPhone Duo's X1 rewrite runs on
-the copy of the dyld shared cache in WSL; the other cache patches still run through the phone, about
-55 minutes on the test machine. A first try at running all of them on the copy cut that to 89 s, but
-failed: the camera patch needs the cache's `.symbols` file, which was not copied, and a later step,
-the GLES viewport update, then failed.
+Decided on 2026-12-09. In 0.5.8 only the iPhone Duo's X1 rewrite runs on the copy of the dyld shared
+cache in WSL. A first try at running all the cache patches on that copy failed: the camera patch needs
+the cache's `.symbols` file, which was not copied, and a later step, the GLES viewport update, then
+failed.
 
 - [ ] Copy the `.symbols` file (and anything else the cache patches read) with the cache.
 - [ ] Find why the GLES viewport update failed after the staged patches, and fix it.
-- [ ] Make one iPhone Duo end to end, boot it on Windows, and record each step's time. Expected about
-      1 h 35 min without downloads; not measured.
+- [ ] Make one iPhone Duo end to end, boot it on Windows, and record each step's time.
 
 ## 0.5.10 — change iOS before it is installed
 
-Decided on 2026-12-09. In 0.5.8 every byte the maker changes in the installed iOS still travels through
-the emulated phone: sshfs, ssh, the emulated USB connection and the guest's own file system, all run
-by translated ARM code, at about 8 MB/s. Copying in larger pieces helps but does not remove that path.
+Decided on 2026-12-09. Not started until 0.5.9 is out.
 
 - [ ] Find where the system volume and the dyld shared cache come from in the firmware, and whether
-      the changes can be made there, before restore, with the seal and signatures still accepted.
-- [ ] Make the iPhone Duo's X1 cache rewrite and the userland and cryptex installation (about 24 minutes
-      in 0.5.8) on the PC, then restore.
-- [ ] Measure a whole Duo and iPhone 16 creation, and boot both on Windows.
+      they can be changed there, before restore, with the seal and signatures still accepted. If they
+      cannot, write down why and stop here.
+- [ ] Make the cache patches, and the app and cryptex installation, on the PC; then restore.
+- [ ] Measure a whole iPhone Duo and iPhone 16 creation, and boot both on Windows.
 
 ## Later 0.5.x — iPad and more apps
 
