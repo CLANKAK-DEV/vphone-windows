@@ -383,8 +383,10 @@ The plan, with what is realistic and the open tasks for each version, is in
   without downloads, added from two runs. A new WSL tools archive carries 0.5.9's script fixes. On
   AMD graphics cards, memory the driver refuses is copied instead (`VPHONE_HOST_MEMORY`); this
   could not be tested on an AMD card.
-- **Next:** 0.5.11 is meant to change iOS on the PC before it is installed, instead of through the
-  running phone. 0.5.12 is about running speed. Neither has started. iPad mini and more apps follow in a
+- **Next:** 0.5.11 finishes what 0.5.10 left open (17 minutes of the cache step, answers from AMD
+  users, three checks). 0.5.12 is meant to change iOS on the PC before it is installed, instead of
+  through the running phone. 0.5.13 makes creating a phone a guided step that needs no log. 0.5.14 is
+  about running speed. None has started. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
