@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A phone folder with [ or ] in its path.** The launcher said "VM folder ... has no Disk.img" for a folder that has it,
+  and the step after that, writing `qemu.err.log`, stopped with a wildcard error. It now says that the path has [ or ] in
+  it and what to do, and the maker refuses such a destination in its first step instead of after the phone is made.
+  Checked with the launcher on Windows PowerShell 5.1 (a stand-in for QEMU, a folder named `vp phone [1] test`): before,
+  the message above; after, the new one. Not checked: the maker in a full run. The folder is refused rather than
+  supported because Windows PowerShell 5.1's `Start-Process` rejected every way of writing the log files there that was
+  tried (escaping the path, a path relative to the folder).
+
 ## 0.5.8 — 2026-12-09
 
 ### Changed

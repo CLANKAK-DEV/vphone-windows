@@ -5,6 +5,7 @@ title: Troubleshooting
 | What you see | What to do |
 |---|---|
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run **Phones** from the Start menu, choose **Add a phone folder...** and pick the folder that contains those files. |
+| "The path of the phone folder has [ or ] in it" | Move or rename the phone folder so that its path has no square brackets. Windows PowerShell cannot write the emulator's log files to such a folder. |
 | "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. See [recovery mode](#recovery-mode). |
 | "The emulator stopped because of an error", or the window closes at once | See [the section below](#the-emulator-stopped-because-of-an-error). |
 | "WSL did not create the Ubuntu environment vphone-make", or the maker's log says `WSL_E_DISTRO_NOT_FOUND` | Windows is usually waiting for a restart, or WSL is not completely installed. See [WSL did not create the environment](#wsl-did-not-create-the-environment). |

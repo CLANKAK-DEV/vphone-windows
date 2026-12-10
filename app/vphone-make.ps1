@@ -155,6 +155,8 @@ try {
     Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with iOS $($model.Ios) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
+    # The launcher cannot start a phone from such a folder (Start-Process reads [ and ] in the path of a log file as a wildcard); better to hear it now than after hours.
+    if ($Destination.IndexOfAny([char[]]'[]') -ge 0) { throw "Choose a folder whose path has no [ or ]: the phone could not be started from $Destination." }
     if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
     Write-ProgressLine 'STEP 1/6 Check prerequisites'
     if (-not $WslFolder) { $WslFolder = Join-Path (Split-Path $Destination -Parent) 'vphone-make-wsl' }
