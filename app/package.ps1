@@ -156,7 +156,7 @@ try {
 vphone-windows - a virtual iPhone in a window on x86-64 Windows
 
 This is an early version. It works, and it is slow: opening an app for the
-first time takes 10-15 seconds.
+first time takes about 4 to 5 seconds.
 
 1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
    Click "Make a phone folder..." on first start for unattended setup with a

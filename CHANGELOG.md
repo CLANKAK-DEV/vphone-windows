@@ -4,6 +4,16 @@
 
 ### Fixed
 
+- **A mistyped `vphone.cmd -VM <folder>` no longer breaks the next start.** The folder was saved as
+  the last phone and added to the list before it was checked, so `vphone.cmd` without arguments then
+  failed even with good phones listed. Only a folder that holds a phone is remembered now.
+- **Help > Check for updates in the first seconds is no longer ignored.** While the check made at
+  start-up was still on its way, the click did nothing and no answer was shown. It now shows the
+  answer when it arrives.
+- Three pictures in the guide did not show on GitHub, and the guide and the website named old times
+  (the README.txt in the installer said 10 to 15 seconds for the first app, the iPhone Duo build
+  "about four hours") and called the sound "quiet and untuned" after it was raised in 0.5.7. They
+  now match the measurements.
 - The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow").
   The user whose report led to it has an internal NVMe SSD that was idle, so the drive was not the
   cause there. The status now names what is seen, not a cause: "First start: iOS is running very

@@ -393,7 +393,9 @@ public struct RECT { public int L, T, R, B; }
     $st.check = $null; $st.asked = $false
     $checkNow = {
         param([bool]$asked)
-        if ($st.check) { return }
+        # A check is already on its way (the one made when the window opened): a click on
+        # Help > Check for updates joins it, so that its answer is shown, not dropped.
+        if ($st.check) { if ($asked) { $st.asked = $true }; return }
         try {
             [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
             $wc = New-Object Net.WebClient
