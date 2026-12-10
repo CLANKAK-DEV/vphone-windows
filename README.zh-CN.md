@@ -281,7 +281,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.6,已完成:** 翻译后的代码连成更长的段:在测试电脑上,iPhone 16 打开应用快约 7%,iPhone Duo 快约 9%。
 - **0.5.7,已完成:** AMD 显卡应该能启动(还没有在 AMD 显卡上确认);制作手机前检查 WSL 内存,失败时写一份报告;Mute 切换静音模式;新增 Phone > Set location...;声音更大。
 - **0.5.8,已完成:** 制作手机更快:在测试电脑上,不算下载,做一部 iPhone Duo 用了 2 小时 32 分,0.5.3 是 3 小时 58 分;日志里记录每一步的耗时。vphone-linux 并入本仓库。
-- **接下来:** 0.5.9 计划在安装 iOS 之前就在电脑上改好,不再经过运行中的手机,尚未开始。之后的 0.5.x 版本尝试 iPad mini 和更多应用,再往后是 Apple TV 和 OpenGL ES。
+- **接下来:** 0.5.9 把系统缓存的全部补丁放到电脑上做(预计 iPhone Duo 约 1 小时 35 分,未实测)。0.5.10 计划在安装 iOS 之前就在电脑上改好,不再经过运行中的手机。两者都尚未开始。之后的 0.5.x 版本尝试 iPad mini 和更多应用,再往后是 Apple TV 和 OpenGL ES。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

@@ -374,8 +374,9 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.8, done:** making a phone is faster: an iPhone Duo took 2 h 32 min without downloads on the
   test machine, against 3 h 58 min in 0.5.3; each step's time is in the log. vphone-linux is now part
   of this repository.
-- **Next:** 0.5.9 is meant to change iOS on the PC before it is installed, instead of through the
-  running phone; it has not started. iPad mini and more apps follow in a later 0.5.x version, then
+- **Next:** 0.5.9 runs every system-cache patch on the PC (the iPhone Duo is expected to take about
+  1 h 35 min, not measured). 0.5.10 is meant to change iOS on the PC before it is installed,
+  instead of through the running phone. Neither has started. iPad mini and more apps follow in a later 0.5.x version, then
   Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

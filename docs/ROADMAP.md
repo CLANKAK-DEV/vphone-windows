@@ -79,7 +79,8 @@ speed and games.
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
 | 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
 | 0.5.8 | Faster phone creation | Released: an iPhone Duo was made in 2 h 32 min without downloads (3 h 58 min in 0.5.3) |
-| 0.5.9 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
+| 0.5.9 | All system-cache patches on the PC | Every dyld shared cache patch runs on the copy in WSL; an iPhone Duo in about 1 h 35 min without downloads |
+| 0.5.10 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -266,9 +267,22 @@ everyday use are fixed or explained.
 - [x] Make a phone in less time. Each step is timed now. The iPhone Duo's X1 rewrite of the dyld shared cache
       runs on a copy in WSL, and only changed blocks are written back: an iPhone Duo in 2 h 32 min without
       downloads, against 3 h 58 min. The other cache patches and the app and cryptex
-      installation still go through the running phone at about 8 MB/s; 0.5.9 is meant to remove that.
+      installation still go through the running phone at about 8 MB/s; 0.5.9 and 0.5.10 are meant to remove that.
 
-## 0.5.9 — change iOS before it is installed
+## 0.5.9 — all system-cache patches on the PC
+
+Decided on 2026-12-09, as the quick step before 0.5.10. In 0.5.8 only the iPhone Duo's X1 rewrite runs on
+the copy of the dyld shared cache in WSL; the other cache patches still run through the phone, about
+55 minutes on the test machine. A first try at running all of them on the copy cut that to 89 s, but
+failed: the camera patch needs the cache's `.symbols` file, which was not copied, and a later step,
+the GLES viewport update, then failed.
+
+- [ ] Copy the `.symbols` file (and anything else the cache patches read) with the cache.
+- [ ] Find why the GLES viewport update failed after the staged patches, and fix it.
+- [ ] Make one iPhone Duo end to end, boot it on Windows, and record each step's time. Expected about
+      1 h 35 min without downloads; not measured.
+
+## 0.5.10 — change iOS before it is installed
 
 Decided on 2026-12-09. In 0.5.8 every byte the maker changes in the installed iOS still travels through
 the emulated phone: sshfs, ssh, the emulated USB connection and the guest's own file system, all run
