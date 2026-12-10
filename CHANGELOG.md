@@ -58,11 +58,20 @@
   - `installer\build.ps1` made a nearly empty source archive (no error) when a submodule folder had
     not been initialised, because git then answered with the commit of the repository around it. It
     now stops and says to run `git submodule update --init`.
+  - The installer deleted `bin`, `share`, `licenses` and `docs` inside whatever folder was typed on
+    the directory page, so installing into a folder such as `D:\Tools` destroyed the user's own
+    `D:\Tools\bin`. A folder that holds other files and is not ours now gets a `vphone-windows`
+    subfolder, and the installer says so. Ours means: it has `uninstall.exe`, it is where the last
+    install went, or it holds files only vphone-windows puts there (what the uninstaller of 0.5.8 and
+    earlier left behind). An empty folder, a new folder and an upgrade work as before.
   Checked: `app/tests/installer-files.ps1` compares the file list of `package.ps1` with the
   uninstaller's `Delete` lines (4 files fail on the old script, none now), and
   `app/tests/build-source-commit.ps1` runs the real `Get-SourceCommit` on throwaway git repositories.
-  Not verified: compiling the installer with `makensis` (not installed here), running the installer
-  or the uninstaller, and a full `build.ps1` run.
+  `installer/test-install.ps1` compiles the script with NSIS and runs the real installer and
+  uninstaller silently on a small fake package: 18 checks, including a folder with the user's own
+  files and the folder an old uninstaller left. It keeps a copy of `%APPDATA%\vphone-windows` and
+  puts it back. Not verified: the directory page of the wizard (only silent installs were run), the
+  installer with the real package, and a full `build.ps1` run.
 - **Phone maker: a failed copy to Windows was ignored.** Step 6 copied everything but `Disk.img`
   with `find ... -exec cp -r {} "$dest/" ';'`, and `find` exits 0 when `cp` fails. A refused file or
   folder (the boot ROMs, `SEPStorage`, the restore folder) was then not noticed: only `nvram.bin`,
@@ -97,7 +106,7 @@
 - Removed `vphone-linux/tools/dl-duo2.sh`, a one-off download script copied in from upstream with
   another person's local paths in it.
 
-Contributed by CLANKAK-DEV (pull requests 15 to 20, 22 to 25).
+Contributed by CLANKAK-DEV (pull requests 15 to 25).
 
 ## 0.5.8 — 2026-12-09
 

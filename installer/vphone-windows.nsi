@@ -35,6 +35,7 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "MIT (launcher); QEMU and bundled libraries under their own licences"
 
 !include "MUI2.nsh"
+!include "FileFunc.nsh"
 !define MUI_ICON "..\app\vphone.ico"
 !define MUI_UNICON "..\app\vphone.ico"
 !define MUI_ABORTWARNING
@@ -51,6 +52,22 @@ VIAddVersionKey "LegalCopyright" "MIT (launcher); QEMU and bundled libraries und
 !insertmacro MUI_LANGUAGE "English"
 
 Section "Install"
+  ; A folder that holds other files and is not ours (for example D:\Tools, or a checkout of the
+  ; sources) gets a subfolder: the clean-up below and the uninstaller remove bin, share, licenses
+  ; and docs, and must not touch the user's own. Ours: it has uninstall.exe, it is where the last
+  ; install went, or it holds files only we put there. The uninstallers of 0.5.8 and earlier left
+  ; wsl-tools.txt and the transfer scripts behind without uninstall.exe.
+  IfFileExists "$INSTDIR\uninstall.exe" ours 0
+  IfFileExists "$INSTDIR\vphone.ps1" ours 0
+  IfFileExists "$INSTDIR\wsl-tools.txt" ours 0
+  IfFileExists "$INSTDIR\vphone-transfer.ps1" ours 0
+  ReadRegStr $1 HKCU "Software\${APP}" "InstallDir"
+  StrCmp $1 "$INSTDIR" ours 0
+  ${DirState} "$INSTDIR" $0
+  StrCmp $0 "1" 0 ours
+  StrCpy $INSTDIR "$INSTDIR\${APP}"
+  MessageBox MB_OK|MB_ICONINFORMATION "The folder you chose already holds other files. vphone-windows goes into a folder of its own inside it:$\r$\n$\r$\n$INSTDIR" /SD IDOK
+  ours:
   SetOutPath "$INSTDIR"
   ; Clear the parts an older version may have left different files in.
   RMDir /r "$INSTDIR\bin"
