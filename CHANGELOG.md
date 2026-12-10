@@ -2,17 +2,55 @@
 
 ## Unreleased
 
+## 0.5.8 — 2026-12-09
+
 ### Changed
 
+- **Making a phone is faster.** The last step of making a phone changes the installed iOS through the
+  phone itself: sshfs, ssh and the emulated USB connection, served by translated ARM code, at about
+  8 MB/s. The iPhone Duo's X1 rewrite of the dyld shared cache (79 files, 5.96 GB) was done there in
+  hundreds of thousands of small reads and writes. Now the cache is copied into the WSL environment,
+  the rewrite runs on that copy, and only the changed 1 MiB blocks are written back, each read back to
+  check it. A failure while writing back puts the original blocks back. On the test machine an iPhone
+  Duo was made in 2 h 32 min without downloads, against 3 h 58 min in 0.5.3. The iPhone 16 has no X1
+  rewrite and is not affected.
+- **Each step says how long it took.** The maker's log shows the time of each creation step
+  (`restore took 19 min 49 s`) and `[time]` lines for each part of changing iOS.
 - **vphone-linux is part of this repository.** The WSL scripts that make the phone are now the
   `vphone-linux` folder here instead of the `external/vphone-linux` submodule. Its own copies of
   QEMU, reims-vgpu and metal2vulkan are gone: setup links them to the submodules under `external/`,
   so the WSL tools and the Windows emulator are built from the same commits. Without the prebuilt
   tools (`-Build`), the maker now clones this repository into `~/vphone-windows-src` instead of the
-  fork into `~/vphone-linux-atomsprout`, so those tools are built once more. The default path, with
-  the prebuilt tools archive, does not change: that archive is still the one from 0.4.0.
-  Not yet verified: a full tools build and a phone made from the new layout. Checked: the shell
-  scripts parse, and the source links and archive commands work in a clone in WSL.
+  fork into `~/vphone-linux-atomsprout`, so those tools are built once more. The prebuilt tools archive is new in this version and is
+  built from this layout (commit `fea0625`).
+  The APFS modules for the four WSL kernels other than 6.18.58.1 are taken from the 0.4.0 archive:
+  the APFS source and its patch are unchanged.
+
+### Fixed
+
+- Running setup again after the first download of vphone-cli's source had failed (for example a
+  network timeout) stopped with "source checkout has no HEAD". It now downloads it again.
+
+### What was checked (one machine, i9-14900F, NVIDIA, Windows 11, WSL2 kernel 6.18.58.1)
+
+- The WSL tools were built from source with the new layout (Swift 6.4.1, Ubuntu 26.04), including
+  QEMU from the same commits as the Windows build. Three network timeouts were retried by running
+  setup again.
+- An iPhone Duo made with this version's change (only the X1 rewrite copied, the other cache
+  patches still on the phone), firmware already downloaded: 2 h 32 min in all, against 3 h 58 min
+  in 0.5.3. Restore 19 min 49 s; changing iOS 126 min, of which installing apps and cryptexes took
+  24 min, the X1 rewrite 34 min (copy 713 s, patch 82 s, write back 1,247 s), and the other cache
+  patches about 55 min, 140 to 200 s each. That phone finished its first start on Windows, showed
+  the home screen, opened Settings and Maps (the globe drew), and changed layout when opened and
+  closed.
+- A second form that ran every cache patch on the local copy was tried and taken out again: all
+  patches ran in 89 s instead of about 55 minutes, but the camera patch needs the cache's
+  `.symbols` file, which was not copied, and a later step (the GLES viewport update) then failed.
+  It needs more work and is not in this version.
+- One optional patch, for text recognition, fails on the iPhone Duo because the folder it changes
+  does not exist. It failed the same way in 0.5.3.
+- Not checked: an iPhone 16 made with this version, the maker's default path downloading the new
+  tools archive, and other PCs.
 
 ## 0.5.7 — 2026-12-09
 

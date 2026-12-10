@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.7, 2026-12-09)
+## Where it stands (0.5.8, 2026-12-09)
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -78,7 +78,7 @@ speed and games.
 | 0.5.5 | More PCs | Released: the start failure on PCs that hand out low memory addresses is fixed; a refused graphics device and a failed WSL installation say what went wrong; AMD graphics still not known to work |
 | 0.5.6 | Running speed | Released: apps open about 7% sooner on an iPhone 16 and about 9% on an iPhone Duo; what still costs the time is [written down](research-translation.md#what-the-first-steps-gave) |
 | 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
-| 0.5.8 | Faster phone creation | Making an iPhone Duo takes clearly less than four hours |
+| 0.5.8 | Faster phone creation | Released: an iPhone Duo was made in 2 h 32 min without downloads (3 h 58 min in 0.5.3) |
 | 0.5.9 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
@@ -263,9 +263,10 @@ everyday use are fixed or explained.
 
 ## 0.5.8 — faster phone creation
 
-- [ ] Make a phone in less time. Time each step first. Then look at the iPhone Duo's system cache: its
-      code is changed page by page through the emulated USB connection, which is slow. Try changing it
-      on the PC before it is copied into the phone, or sending larger pieces.
+- [x] Make a phone in less time. Each step is timed now. The iPhone Duo's X1 rewrite of the dyld shared cache
+      runs on a copy in WSL, and only changed blocks are written back: an iPhone Duo in 2 h 32 min without
+      downloads, against 3 h 58 min. The other cache patches and the app and cryptex
+      installation still go through the running phone at about 8 MB/s; 0.5.9 is meant to remove that.
 
 ## 0.5.9 — change iOS before it is installed
 
