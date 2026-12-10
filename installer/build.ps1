@@ -43,18 +43,34 @@ if (-not (Test-Path -LiteralPath (Join-Path $pkg 'bin\qemu-system-aarch64.exe'))
 # The packaged copy carries the version it was built as: the app's new-version check reads it.
 Set-Content -LiteralPath (Join-Path $pkg 'VERSION') -Value $Version -Encoding ASCII
 
+# The commit of the git repository that is exactly $Dir. In a submodule folder that was never
+# initialised, `git rev-parse HEAD` answers with the commit of the repository around it, and
+# `git archive` of that commit then makes a nearly empty archive without any error.
+function Get-SourceCommit([string]$Dir, [string]$Name) {
+    if (-not (Test-Path -LiteralPath $Dir -PathType Container)) { throw "Source folder of $Name not found: $Dir" }
+    Push-Location -LiteralPath $Dir
+    try {
+        $top = [string](& git rev-parse --show-toplevel)
+        if ($LASTEXITCODE -ne 0 -or -not $top) { throw "$Dir is not a git repository ($Name)." }
+        $same = [IO.Path]::GetFullPath($top.Trim()).TrimEnd('\') -ieq [IO.Path]::GetFullPath($Dir).TrimEnd('\')
+        if (-not $same) { throw "$Dir is not the git repository of $Name (git found $($top.Trim()) instead). Run: git submodule update --init" }
+        $commit = [string](& git rev-parse --verify HEAD)
+        if ($LASTEXITCODE -ne 0 -or -not $commit) { throw "Could not resolve the commit of $Name." }
+        return $commit.Trim()
+    } finally { Pop-Location }
+}
+
 # Archive committed source from each submodule (or the supplied -Fork/-Graphics).
 # Uncommitted changes and generated build output are never included.
 $sources = @()
 foreach ($name in 'qemu-vphone', 'reims-vgpu', 'metal2vulkan') {
     $dir = if ($name -eq 'qemu-vphone') { $Fork } else { Join-Path $Graphics $name }
     $tar = Join-Path $dist "$name-$Version-source.tar.gz"
-    Push-Location $dir
+    $commit = Get-SourceCommit $dir $name
+    Push-Location -LiteralPath $dir
     try {
-        $commit = [string](& git rev-parse --verify HEAD)
-        if ($LASTEXITCODE -ne 0 -or -not $commit) { throw "Could not resolve the commit of $name." }
-        "Source ${name}: $($commit.Trim())"
-        & git archive --format=tar.gz --prefix="$name-$Version/" -o $tar $commit.Trim()
+        "Source ${name}: $commit"
+        & git archive --format=tar.gz --prefix="$name-$Version/" -o $tar $commit
         if ($LASTEXITCODE -ne 0) { throw "git archive failed for $name." }
     } finally { Pop-Location }
     $sources += $tar
