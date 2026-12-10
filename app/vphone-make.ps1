@@ -5,7 +5,7 @@ param(
     [string]$Distro = '',
     [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro,
     # A step that writes nothing to the log for this long is reported in the log (see Wait-QuietNotes).
-    [ValidateRange(1, 600)][int]$QuietMinutes = 15,
+    [ValidateRange(1, 600)][int]$QuietMinutes = 30,
     # Which phone to make: an Id of vphone-devices.ps1.
     [string]$Device = 'iPhone17,3',
     # Install iOS again on a phone that was made but does not start. Needs an empty destination.

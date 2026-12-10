@@ -30,7 +30,7 @@ These are project requirements and one-machine results, not evidence that every 
 
 The repository does not give a separate installed-emulator disk-space requirement. The WSL and Windows allowances above are for different stages; you need room for both when making and copying a phone.
 
-Allow a few hours to make a phone. The iPhone Duo takes longer: about 1 h 53 min on the test machine after the downloads (the downloads come on top). See [Make a phone folder](phone-folder.md) for setup details and the release verification record.
+Allow a few hours to make a phone. The iPhone Duo takes longer: about 1 h 28 min on the test machine with 0.5.11, without the downloads. See [Make a phone folder](phone-folder.md) for setup details and the release verification record.
 
 ## WSL2 for phone creation
 

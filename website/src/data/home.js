@@ -35,7 +35,7 @@ export const messages = {
   "works3": "iPhone 16 or iPhone Duo, with a list of phones to switch between. Fold, Home, Lock, volume, screenshots, window zoom and clean shutdown from the menus.",
   "works4": "Scripting and unencrypted .ipa installation. Tested Metal apps draw; see the compatibility results for limits.",
   "limitsTitle": "Know before you try",
-  "limits1": "The installer contains the emulator only. You make your own phone folder with WSL2 and firmware downloads: about two hours for an iPhone 16 on the test machine, and about 1 h 53 min for an iPhone Duo after the downloads.",
+  "limits1": "The installer contains the emulator only. You make your own phone folder with WSL2 and firmware downloads: about two hours for an iPhone 16 on the test machine, and about an hour and a half for an iPhone Duo, plus the downloads.",
   "limits2": "Windows 10/11 x64, 16 GB RAM or more, and a Vulkan GPU with VK_EXT_external_memory_host are required. Only NVIDIA has been tested; Windows 10 is unverified.",
   "limits3": "Tested on one machine; no long-run stability testing. Camera has no picture and OpenGL ES apps do not work.",
   "limits4": "The only game level finished is the osu! tutorial, on an iPhone 16 and played by a script. Apple ID and App Store sign-in have no known workable route; encrypted App Store apps do not run.",
