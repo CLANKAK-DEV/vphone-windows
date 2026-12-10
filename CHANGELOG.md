@@ -2,6 +2,28 @@
 
 ## Unreleased
 
+## 0.5.13 — 2026-12-10
+
+### Added
+
+- **A switch for AMD graphics cards to test: `VPHONE_PIXEL_INTERLOCK=0`.** The emulator then does not
+  use the Vulkan fragment shader interlock and draws the screens that need it the way it does on a
+  card without it. A reporter's trace (RX 9070 XT) showed one command buffer that never completes,
+  right after the first render passes that use the interlock; the driver times out 8.6 s later. That
+  is a reason to try without the interlock, not proof that it is the cause. See the Command line
+  page.
+
+### What was checked
+
+On the test machine (NVIDIA RTX 4080 SUPER), 2026-12-10, with the switch set: `qemu.err.log` had the
+`pixel interlock off` line, an iPhone 16 reached the Home Screen in 80 s, the lock screen, Home Screen
+and Maps drew, and there was no `fatal` line. Without the switch, with the installed 0.5.13: the Home Screen in
+76 s, no `pixel interlock off` line, no `fatal` line. Not checked: any AMD card, which is the point
+of the switch.
+
+The WSL tools archive is the one of 0.5.11. Its copy of the graphics library is one commit older
+than this version's; that copy is not used when a phone is made.
+
 ## 0.5.12 — 2026-12-10
 
 ### Fixed

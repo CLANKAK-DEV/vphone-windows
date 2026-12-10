@@ -94,6 +94,25 @@ started, shut down and started again without it. Not tried on a slow drive, so t
 measured. The report that led to this switch turned out to come from a PC with a fast, idle NVMe
 drive, so a slow drive was not its cause; whether the switch helps in that case is not known.
 
+### Pixel interlock: `VPHONE_PIXEL_INTERLOCK`
+
+Since 0.5.13, for AMD graphics cards that stop with `the Vulkan device was lost` (issue 12). iOS draws
+some of its screens by reading a pixel while writing it. The graphics library does that with a Vulkan
+feature called the fragment shader interlock where the card has it. With `VPHONE_PIXEL_INTERLOCK` set
+to `0` before the phone is started, it does not use that feature and draws those screens the way it
+does on a card without it. `qemu.err.log` then has a line that begins with
+`reims-vgpu: pixel interlock off`.
+
+```powershell
+$env:VPHONE_PIXEL_INTERLOCK = '0'
+```
+
+It is a test, not a fix: a reporter's trace showed the driver hanging right after the first passes
+that use the interlock, which is a reason to try without it and no proof. Run on 2026-12-10 on the
+NVIDIA test machine only: an iPhone 16 started, and the lock screen, Home Screen and Maps drew, with
+no `fatal` line. Where several fragments of one draw cover the same pixel, the result can differ from
+a real iPhone's.
+
 ### Graphics trace: `REIMS_VGPU_TRACE`
 
 For reports about graphics. The environment variable `REIMS_VGPU_TRACE`, set to a file name before the
