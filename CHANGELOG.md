@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- **The maker says when a step has gone quiet.** A step in WSL that stops answering (issue 28: the
+  guest of the SSH ramdisk used 7 of 8 processors while the install waited for it) left the log and the
+  status line as they were for hours, and a Cancel that has to end the maker by force wrote no report.
+  When the log has had no new line for 15 minutes (`-QuietMinutes`), the status line now says so and
+  what to do, and a report is saved while the maker is still running, with the emulator and install
+  processes and their CPU time. The step is not stopped: some steps are quiet for ten minutes or more
+  on purpose. The maker also writes its own log lines with a share mode that works while WSL has the
+  log open (`Add-Content` failed then). The cause of the hang in issue 28 is not fixed.
+
 - The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow").
   The user whose report led to it has an internal NVMe SSD that was idle, so the drive was not the
   cause there. The status now names what is seen, not a cause: "First start: iOS is running very
