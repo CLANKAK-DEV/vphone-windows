@@ -82,9 +82,10 @@ speed and games.
 | 0.5.9 | Fixes from issues and pull requests | Released: eleven pull requests from a contributor and two fixes from issue 9; nothing about speed |
 | 0.5.10 | New WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch | Released: changing iOS took 81 minutes for an iPhone Duo (126 in 0.5.8), the whole creation about 1 h 53 min, not the 1 h 35 min expected; the AMD change is in and not confirmed on an AMD card |
 | 0.5.11 | What 0.5.10 left open | The 17 minutes of the cache step outside the local copy are found and removed; the AMD change is corrected from reporters' answers, if any have come; three checks are made up |
-| 0.5.12 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
-| 0.5.13 | Making a phone without reading a log | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
-| 0.5.14 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
+| 0.5.12 | What 0.5.11 left open | The first-start status names the slowness, not the drive; the maker says when it reuses a phone it made before; a false error line leaves the log; the slow laptop report is acted on if its owner answers |
+| 0.5.13 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
+| 0.5.14 | Making a phone without reading a log | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
+| 0.5.15 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -95,7 +96,7 @@ issue 12 as soon as it is ready, without waiting for the rest of 0.5.7. A fault 
 moves to a later version instead of holding the release.
 
 On 2026-12-10 the order after 0.5.9 was set: first the PCs where the phone does not run at all (AMD
-graphics), then a shorter creation (0.5.12), then running speed (0.5.14), which is research with an
+graphics), then a shorter creation (0.5.13), then running speed (0.5.15), which is research with an
 uncertain result. There is no separate AMD test build: the change ships in 0.5.10 behind a switch, so
 there is one download for everyone. The switch is on for AMD cards and off for all others, and can be
 set by hand. Other cards keep the path they have today.
@@ -103,9 +104,14 @@ set by hand. Other cards keep the path they have today.
 On 2026-12-10, after 0.5.10, the order was looked at again. 0.5.10 measured about 1 h 53 min for an
 iPhone Duo, and making the phone is the first thing a new user meets. The project cannot hand out a
 ready-made phone ([why](guide/why-no-phone-image.md)), so the way to "install and use" is a creation
-that is short and needs no attention. So: 0.5.11 finishes what 0.5.10 left open, 0.5.12 changes iOS
-before it is installed, 0.5.13 makes creation a guided step, and running speed moves to 0.5.14. An AMD
+that is short and needs no attention. So: 0.5.11 finishes what 0.5.10 left open, 0.5.13 changes iOS
+before it is installed, 0.5.14 makes creation a guided step, and running speed moves to 0.5.15. An AMD
 fix has no version of its own: it goes into the next version after reporters answer.
+
+On 2026-12-10, after 0.5.11, a small 0.5.12 was put first for what 0.5.11 left open, and the versions
+after it moved up by one. 0.5.11 measured an iPhone 16 at 62 minutes without downloads: restore 19,
+userland and cryptex installation 22, copying the system cache to the PC 14, everything else 7. The
+22 and the 14 go through the running phone, which is what "change iOS before it is installed" removes.
 
 No dates are promised. Each version ships when its "done when" is true and measured.
 
@@ -284,9 +290,9 @@ everyday use are fixed or explained.
 - [x] Make a phone in less time. Each step is timed now. The iPhone Duo's X1 rewrite of the dyld shared cache
       runs on a copy in WSL, and only changed blocks are written back: an iPhone Duo in 2 h 32 min without
       downloads, against 3 h 58 min. The other cache patches and the app and cryptex
-      installation still go through the running phone at about 8 MB/s; 0.5.10 and 0.5.12 are meant to remove that.
+      installation still go through the running phone at about 8 MB/s; 0.5.10 and 0.5.13 are meant to remove that.
 
-## Where an iPhone Duo's creation time goes, and what 0.5.10 and 0.5.12 change
+## Where an iPhone Duo's creation time goes, and what 0.5.10 and 0.5.13 change
 
 Both versions shorten the same step, changing iOS after it is installed ("cfw"). They differ in how
 much of it they remove. Times are from the 0.5.8 test run (one machine, firmware already downloaded,
@@ -299,7 +305,7 @@ flowchart LR
 
 How the 126 minutes of cfw are spent, and which version removes each part:
 
-| Part of cfw | 0.5.8 | Way it travels in 0.5.8 | After 0.5.10 | After 0.5.12 |
+| Part of cfw | 0.5.8 | Way it travels in 0.5.8 | After 0.5.10 | After 0.5.13 |
 |---|---|---|---|---|
 | Install apps and cryptexes | 24 min | Through the phone, about 8 MB/s | 24 min | Done on the PC |
 | Copy the system cache into WSL and write the changed blocks back | 33 min | Through the phone | 33 min | Gone: nothing to copy |
@@ -308,16 +314,16 @@ How the 126 minutes of cfw are spent, and which version removes each part:
 | Other guest patches, checks and mounts | 12 min | Through the phone | 12 min | Mostly done on the PC |
 | **Whole creation** | **2 h 32 min** | | **about 1 h 35 min expected; about 1 h 53 min measured** | **about 35 to 45 min** |
 
-The 0.5.10 column was an estimate; what 0.5.10 measured is in the last row and in the changelog. The 0.5.12 figures are estimates, not measurements. In 0.5.10 the phone still has to be
-running for cfw: the system cache is copied off it and back. In 0.5.12 the changes are made to the
+The 0.5.10 column was an estimate; what 0.5.10 measured is in the last row and in the changelog. The 0.5.13 figures are estimates, not measurements. In 0.5.10 the phone still has to be
+running for cfw: the system cache is copied off it and back. In 0.5.13 the changes are made to the
 files before restore, so the running phone is not used to change iOS at all.
 
-What 0.5.10 leaves for 0.5.12: the patch code that runs on a local copy of the cache is the same in
+What 0.5.10 leaves for 0.5.13: the patch code that runs on a local copy of the cache is the same in
 both, so it is kept. The copying off and back through the phone (about 33 minutes) is only needed in
-0.5.10 and is dropped once 0.5.12 works.
+0.5.10 and is dropped once 0.5.13 works.
 
-Why not go straight to 0.5.12: whether iOS accepts a system volume changed before restore (its seal
-and signatures) is not known. If it does not, 0.5.12 is not possible in that form and 0.5.10 is where
+Why not go straight to 0.5.13: whether iOS accepts a system volume changed before restore (its seal
+and signatures) is not known. If it does not, 0.5.13 is not possible in that form and 0.5.10 is where
 the speed stays. 0.5.10 is small and known to work in part: all patches ran on the copy in 89 s in a
 first try.
 
@@ -386,7 +392,22 @@ Released 2026-12-10.
       17 s). The status bar now says so, and `VPHONE_DISK_CACHE=unsafe` is a switch for such a drive.
 - [x] Export an iPhone Duo and record the ZIP's size and time: 12.8 GB in 415 s on the test machine (2026-12-10; an iPhone 16 the same day, 15.4 GB in 456 s).
 
-## 0.5.12 — change iOS before it is installed
+## 0.5.12 — what 0.5.11 left open
+
+Decided on 2026-12-10.
+
+- [ ] The first-start status names what is seen ("iOS is running very slowly on this PC"), not the
+      drive. 0.5.11 blamed the drive; the reporting user has an idle NVMe SSD.
+- [ ] That report (a laptop, first start far slower than the test machine, drive idle): act on the
+      owner's answer if it comes. The cause is not known.
+- [ ] The maker says in its window when it finds a phone of the same model already made in the WSL
+      environment and only copies it, and offers to make it again. Today it says so in the log only.
+- [ ] Remove the line `FAILED open or read` that the log shows before the tools archive is first
+      downloaded. It is the check of a file that is not there yet, not an error.
+- [ ] Click **Help > Save logs for a report...** in the window; 0.5.11 ran only its code.
+- [ ] Record an iPhone Duo's creation time through the maker's own path.
+
+## 0.5.13 — change iOS before it is installed
 
 Decided on 2026-12-09. Not started until 0.5.10 is out.
 
@@ -397,7 +418,7 @@ Decided on 2026-12-09. Not started until 0.5.10 is out.
 - [ ] Make the cache patches, and the app and cryptex installation, on the PC; then restore.
 - [ ] Measure a whole iPhone Duo and iPhone 16 creation, and boot both on Windows.
 
-## 0.5.13 — making a phone without reading a log
+## 0.5.14 — making a phone without reading a log
 
 Decided on 2026-12-10. A ready-made phone cannot be given out, so the user's own PC has to make it. The
 aim is that this needs no knowledge and no attention.
@@ -411,9 +432,9 @@ aim is that this needs no knowledge and no attention.
 - [ ] When it is done, the phone starts by itself and the window shows the first start's progress.
 - [ ] Try it on a PC that has never had WSL.
 
-## 0.5.14 — running speed
+## 0.5.15 — running speed
 
-Decided on 2026-12-09, after 0.5.12. The prototype is time-boxed, and a change is released only if a
+Decided on 2026-12-09, after 0.5.13. The prototype is time-boxed, and a change is released only if a
 clear gain is measured; otherwise only the result is written down. Only the speed of the running phone counts here, not the time to
 make it. Opening an app is a chain of steps that wait for each other: 2.4 of the 8 guest CPUs were busy,
 and graphics used under 5% of the host CPU. So the speed is that of one translated CPU. Of the busy time
@@ -427,8 +448,8 @@ gains are smaller.
 
 | Idea | Removes | At most | Effort | Plan |
 |---|---|---|---|---|
-| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.14: prototype and measure |
-| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.14: try once, no long A/B run |
+| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.15: prototype and measure |
+| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.15: try once, no long A/B run |
 | The processor's own page tables, inside a virtual machine | TLB checks and page walks | About a quarter | Very large: a new execution engine | Only if the prototype shows a clear gain |
 | A compiler such as LLVM for often-used code, or iOS's shared cache compiled once on the user's PC | Better integer code, less register traffic | Unknown | Very large; needs the first row | Only if the prototype shows a clear gain |
 | One TLB check for neighbouring memory accesses | Part of the TLB checks | About 3% | Medium | Not planned |
@@ -491,7 +512,7 @@ app (3 to 6 s now) gets shorter, not close to a second.
 
 ## Alongside these versions
 
-Launch speed has its own version, 0.5.14, and between versions gains are expected from upstream's
+Launch speed has its own version, 0.5.15, and between versions gains are expected from upstream's
 translation engine; we merge it regularly. Needed from people with other
 hardware: AMD graphics, Windows 10, a second PC, a real game controller, and osu! played by hand.
 
