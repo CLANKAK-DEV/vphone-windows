@@ -25,7 +25,9 @@ while [ $# -gt 0 ]; do
   case $1 in
     -y|--yes)        VSETUP_ASSUME_YES=1 ;;
     --src)           VSETUP_SRC=$2; shift ;;
-    --workdir)       mkdir -p "$2"; VSETUP_SRC=$2/src; VSETUP_RELEASE=$2/vphone-release; shift ;;
+    # The sources are the checkout's own (external/ submodules): --workdir moves only the release
+    # folder. It used to point VSETUP_SRC at "$2/src", which no phase creates.
+    --workdir)       mkdir -p "$2"; VSETUP_RELEASE=$2/vphone-release; shift ;;
     deps|sources|build|release|all) VSETUP_PHASE=$1 ;;
     *) die "unknown option: $1" ;;
   esac; shift

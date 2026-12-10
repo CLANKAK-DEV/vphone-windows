@@ -502,6 +502,225 @@ class ScriptFixTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(dst.read_bytes(), b"hello world")
 
+    # ---- guest-read.py: the file must arrive intact and without holding five copies of it ----
+    def run_guest_read(self, size):
+        reply = self.dir / "reply.bin"
+        data = os.urandom(size)
+        import base64
+        import json
+        body = json.dumps({"id": 1, "result": {"content": base64.b64encode(data).decode(), "size": size}})
+        body = body.replace("/", "\\/").encode()          # vphoned's JSON escapes slashes
+        reply.write_bytes(b"HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
+        del body
+        driver = self.dir / "driver.py"
+        driver.write_text(
+            "import resource, runpy, socket, sys\n"
+            "reply = open(sys.argv[1], 'rb').read()\n"
+            "class Fake:\n"
+            "    pos = 0\n"
+            "    def setsockopt(self, *a): pass\n"
+            "    def connect(self, *a): pass\n"
+            "    def settimeout(self, *a): pass\n"
+            "    def sendall(self, *a): pass\n"
+            "    def recv(self, n):\n"
+            "        c = reply[self.pos:self.pos + n]; self.pos += n; return c\n"
+            "socket.socket = lambda *a, **k: Fake()\n"
+            "before = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss\n"
+            "sys.argv = ['guest-read.py', '3', '/x', sys.argv[2]]\n"
+            "runpy.run_path(sys.argv[0] if False else %r, run_name='__main__')\n"
+            "print('PEAK_KB', resource.getrusage(resource.RUSAGE_SELF).ru_maxrss - before)\n"
+            % str(ROOT / "tools" / "guest-read.py"))
+        out = self.dir / "got.bin"
+        code, text = run(["python3", "-I", str(driver), str(reply), str(out)], self.dir, self.env(), timeout=120)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(out.read_bytes(), data)
+        return int(re.search(r"PEAK_KB (\d+)", text).group(1)) * 1024
+
+    def test_guest_read_keeps_the_file_and_the_memory_down(self):
+        size = 48 << 20
+        peak = self.run_guest_read(size)
+        # The peak counted here is what the script adds on top of the reply the fake socket
+        # already holds: 2.6x the file size before, 0.3x after (48 MiB file, WSL Ubuntu).
+        print(f"\nguest-read.py: {size >> 20} MiB file, extra peak {peak / size:.1f}x its size")
+        self.assertLess(peak / size, 1.5, "too many copies of the reply are held at once")
+
+    # ---- vusb-usbip.py: the exporter must stop when QEMU closes the chardev ----
+    def test_exporter_exits_when_the_chardev_closes(self):
+        import socket
+        import struct
+        import threading
+        import time
+        sock_path = self.dir / "vusb.sock"
+        srv = socket.socket(socket.AF_UNIX)
+        srv.bind(str(sock_path))
+        srv.listen(1)
+        self.addCleanup(srv.close)
+        close_now = threading.Event()
+        dev = bytes([18, 1, 0, 2, 0, 0, 0, 64, 0xac, 0x05, 0xa8, 0x12, 0, 1, 1, 2, 3, 1])
+        cfg = bytes([9, 2, 9, 0, 0, 1, 0, 0x80, 50])
+
+        def fake_qemu():
+            c, _ = srv.accept()
+
+            def reply(code, ep, data=b""):
+                m = bytes([code, ep]) + data
+                c.sendall(struct.pack("<I", len(m)) + m)
+            buf = b""
+            while not close_now.is_set():
+                c.settimeout(0.2)
+                try:
+                    d = c.recv(4096)
+                except socket.timeout:
+                    continue
+                if not d:
+                    break
+                buf += d
+                while len(buf) >= 6:
+                    n, ep, typ = struct.unpack_from("<IBB", buf)
+                    if len(buf) < 6 + n:
+                        break
+                    pl = buf[6:6 + n]
+                    buf = buf[6 + n:]
+                    if typ == 2:
+                        reply(4, 0)
+                    elif typ == 1 and ep == 0:
+                        w = struct.unpack_from("<H", pl, 6)[0]
+                        v = struct.unpack_from("<H", pl, 2)[0]
+                        reply(1, 0, (dev if v == 0x100 else cfg)[:w])
+            c.close()
+        threading.Thread(target=fake_qemu, daemon=True).start()
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
+        proc = subprocess.Popen(["python3", "-I", "-u", str(ROOT / "tools" / "vusb-usbip.py"), str(sock_path),
+                                 "--port", str(port)], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                start_new_session=True)
+        self.addCleanup(lambda: proc.poll() is None and os.killpg(proc.pid, 9))
+        up = threading.Event()
+        lines = []
+
+        def read():
+            for line in proc.stdout:
+                lines.append(line)
+                if "listening" in line:
+                    up.set()
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
+        self.assertTrue(up.wait(20), "the exporter did not come up against the fake QEMU: " + "".join(lines))
+        close_now.set()
+        deadline = time.time() + 10
+        while proc.poll() is None and time.time() < deadline:
+            time.sleep(0.2)
+        self.assertIsNotNone(proc.poll(), "the exporter is still running after QEMU closed the chardev")
+        # A real run (restore of a phone, 2026-12-10) ended in "BrokenPipeError" from the final
+        # writer.wait_closed(): QEMU was gone, so closing the chardev's writer failed. Stopping
+        # because QEMU left is the normal end, not an error.
+        reader.join(5)
+        output = "".join(lines)
+        self.assertNotIn("Traceback", output, output)
+        self.assertEqual(proc.returncode, 0, output)
+
+    def test_exporter_closing_the_chardev_writer_survives_a_dead_qemu(self):
+        # QEMU killed (SIGTERM) while the exporter still has data for its socket: closing the writer
+        # raised BrokenPipeError and the exporter ended with a traceback (seen in a real restore).
+        import asyncio
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vusb_usbip", ROOT / "tools" / "vusb-usbip.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        class DeadWriter:
+            closed = False
+
+            def close(self):
+                self.closed = True
+
+            async def wait_closed(self):
+                raise BrokenPipeError(32, "Broken pipe")
+        writer = DeadWriter()
+        asyncio.run(module.close_writer(writer))
+        self.assertTrue(writer.closed)
+
+    # ---- firstfault.py: no wait for a QEMU that never started; no temp folder left; a short log ----
+    def firstfault(self, run_vphone):
+        tree = self.dir / "fftree"
+        write(tree / "tools" / "firstfault.py", (ROOT / "tools" / "firstfault.py").read_text())
+        write(tree / "run-vphone.sh", run_vphone)
+        vm = tree / "vm"
+        vm.mkdir(exist_ok=True)
+        tmp = self.dir / "fftmp"
+        tmp.mkdir(exist_ok=True)
+        code, out = run(["python3", "-I", str(tree / "tools" / "firstfault.py"), str(vm), "--n", "1"], tree,
+                        self.env(TMPDIR=str(tmp)), timeout=20)
+        return code, out, tmp
+
+    def test_firstfault_does_not_wait_for_a_qemu_that_never_started(self):
+        code, out, tmp = self.firstfault("#!/bin/bash\nexit 1\n")
+        self.assertNotEqual(code, 124, "firstfault.py waits for ever for a FIFO nobody opens")
+        self.assertEqual(list(tmp.iterdir()), [], "the temp folder was left behind")
+
+    def test_firstfault_handles_a_log_that_ends_after_the_fault(self):
+        code, out, tmp = self.firstfault('#!/bin/bash\n{ echo "Guarded Execution Enter"; echo "Taking exception 3 [Data Abort]"; echo x1; } > "$LOG"\n')
+        self.assertEqual(code, 0, out)
+        self.assertIn("Taking exception 3", out)
+        self.assertNotIn("StopIteration", out)
+        self.assertEqual(list(tmp.iterdir()), [])
+
+    # ---- setup.sh --workdir: it must not point the sources at a folder nothing creates ----
+    def test_setup_workdir_leaves_the_sources_alone(self):
+        fake_src = self.dir / "fake-src"
+        fake_src.mkdir()
+        home = self.dir / "home"
+        home.mkdir()
+        code, out = run(["bash", str(ROOT / "setup" / "setup.sh"), "sources", "--workdir", str(self.dir / "wd")],
+                        self.dir, self.env(HOME=str(home), VSETUP_SRC=str(fake_src)), timeout=60)
+        self.assertNotIn("wd/src", out)
+        self.assertIn(str(fake_src), out)
+
+    # ---- create-vm.sh: a resume without --cid must keep the CID the VM was made with ----
+    def create_vm_cid(self, existing, env_cid=None):
+        text = (ROOT / "setup" / "create-vm.sh").read_text()
+        block = re.search(r"^NAME=\$\{NAME:-vphone-.*?(?=^# iOS 27 does not)", text, re.S | re.M).group(0)
+        dev = self.dir / f"cvdev-{existing}-{env_cid}"
+        vm = dev / "vphone-iPhone17-3-270"
+        vm.mkdir(parents=True)
+        if existing:
+            (vm / "cid").write_text(existing + "\n")
+        defaults = re.search(r"^SCALE=\$\{SCALE:-1\}.*$", text, re.M).group(0)   # where CID gets its default
+        write(self.dir / "cv.sh", 'DEVICE="iPhone17,3" IOS="27.0"\n' + defaults + '\n'
+                                  f'VSETUP_DEVICES="{dev}"\n' + block + '\ncat "$VM/cid"\n')
+        env = {k: v for k, v in self.env().items() if k not in ("CID", "NAME")}   # WSL exports NAME=<hostname>
+        if env_cid:
+            env["CID"] = env_cid
+        code, out = run(["bash", str(self.dir / "cv.sh")], self.dir, env, timeout=30)
+        self.assertEqual(code, 0, out)
+        return out.strip()
+
+    def test_create_vm_keeps_the_recorded_cid_on_a_resume(self):
+        self.assertEqual(self.create_vm_cid("7"), "7")
+        self.assertEqual(self.create_vm_cid("7", env_cid="9"), "9")   # an explicit one still wins
+        self.assertEqual(self.create_vm_cid(None), "3")
+
+    # ---- ssh-ramdisk-trustcache.py: a stock file with two strings is a clean error, not IndexError ----
+    def test_trustcache_with_too_few_strings(self):
+        import runpy
+        import sys as _sys
+
+        def tlv(tag, value):
+            return bytes([tag, len(value)]) + value
+        body = tlv(0x16, b"IM4P") + tlv(0x16, b"rtsc") + tlv(0x04, b"\0" * 24)
+        stock = self.dir / "stock.im4p"
+        stock.write_bytes(tlv(0x30, body))
+        old = _sys.argv
+        _sys.argv = ["ssh-ramdisk-trustcache.py", str(stock), str(self.dir), str(self.dir / "out.im4p")]
+        try:
+            with self.assertRaises(SystemExit) as caught:
+                runpy.run_path(str(ROOT / "tools" / "ssh-ramdisk-trustcache.py"), run_name="__main__")
+        finally:
+            _sys.argv = old
+        self.assertIn("unexpected stock rtsc DER shape", str(caught.exception.code))
+
 
 if __name__ == "__main__":
     unittest.main()
