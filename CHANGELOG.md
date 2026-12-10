@@ -119,6 +119,18 @@ fixes to the WSL scripts below are in the source and reach the maker with the ne
 
 Contributed by CLANKAK-DEV (pull requests 15 to 25).
 
+### What was checked (one machine, i9-14900F, NVIDIA, Windows 11)
+
+- The tests added with the pull requests: `app/tests` (8 scripts, Windows PowerShell 5.1),
+  `tools/test_tools.py`, and `vphone-linux/tests` in WSL (19 tests). `installer/test-install.ps1`
+  compiled the installer with NSIS and ran 18 install and uninstall checks.
+- The log box's new rule (follow the end only while it is in view) with a test window: at the end,
+  scrolled to the top, scrolled to the middle, and after resizing.
+- The 0.5.9 installer installed silently over 0.5.8 in the same folder, and started the iPhone Duo
+  from 0.5.8: unlock, Settings, Mute through `vphoned.py`, shutdown.
+- Not checked: Phone > Mute and a second X clicked in the real window (the tests run the window's
+  own code with stand-ins), the maker with WSL 1 as the default, a phone made with this version.
+
 ## 0.5.8 — 2026-12-09
 
 ### Changed
