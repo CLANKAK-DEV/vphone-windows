@@ -63,6 +63,20 @@
   `app/tests/build-source-commit.ps1` runs the real `Get-SourceCommit` on throwaway git repositories.
   Not verified: compiling the installer with `makensis` (not installed here), running the installer
   or the uninstaller, and a full `build.ps1` run.
+- **Phone maker: a failed copy to Windows was ignored.** Step 6 copied everything but `Disk.img`
+  with `find ... -exec cp -r {} "$dest/" ';'`, and `find` exits 0 when `cp` fails. A refused file or
+  folder (the boot ROMs, `SEPStorage`, the restore folder) was then not noticed: only `nvram.bin`,
+  `ecid` and `config.plist` are compared afterwards, so the maker said DONE, and with **Remove the
+  build environment afterwards** it then deleted the only complete copy. The copy now uses
+  `cp -r -t "$dest/" {} +`, which makes `find` fail, so the maker stops.
+- **Transfer window:** a transfer that wrote `DONE` and exited between two reads of the log could
+  be shown as "Transfer stopped". The window now reads the log again once the process has exited.
+  Checked: `app/tests/maker-copy.ps1` runs the real copy line in WSL (Ubuntu) on throwaway folders,
+  with a file in the way of a folder: before, the step went on and exited 0; now it stops (a normal
+  copy still copies everything). `app/tests/transfer-ui-tick.ps1` runs the real timer handler with
+  fake controls and a fake process whose exit comes just after `DONE` (the timing is forced by the
+  fake; how often it happens for real was not measured). Not verified: a full phone build, a real
+  failing copy to a Windows drive, and the transfer window on screen.
 
 ## 0.5.8 — 2026-12-09
 

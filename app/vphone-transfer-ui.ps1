@@ -33,6 +33,8 @@ function Show-PhoneTransfer($Owner, [string]$Mode, [string]$VM, [string]$File) {
             if ($messages.Count -and -not $job.cancel) { $status.Text = $messages[-1] }
             if (-not $job.process -or -not $job.process.HasExited) { return }
             $timer.Stop()
+            # The process may have written DONE after the read above and exited before the check.
+            $lines = @(); if (Test-Path -LiteralPath $log) { $lines = @(Get-Content -LiteralPath $log -Tail 120 -Encoding UTF8) }
             $job.success = $job.process.ExitCode -eq 0 -and -not $job.cancel -and @($lines | Where-Object { $_ -like 'DONE *' }).Count -gt 0
             if ($job.success) { $f.Close() } else { $cancel.Text = 'Close'; $status.Text = "Transfer stopped. See $log" }
         } catch { $status.Text = $_.Exception.Message }
