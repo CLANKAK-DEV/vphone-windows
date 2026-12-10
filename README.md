@@ -379,8 +379,10 @@ The plan, with what is realistic and the open tasks for each version, is in
   failed download, the installer no longer deletes folders in a folder that is not its own, and the
   maker asks for WSL 2 and has a log box that can be scrolled back.
 - **Next:** 0.5.10 runs every system-cache patch on the PC (the iPhone Duo is expected to take about
-  1 h 35 min, not measured). 0.5.11 is meant to change iOS on the PC before it is installed,
-  instead of through the running phone. Neither has started. iPad mini and more apps follow in a
+  1 h 35 min, not measured) and brings a new WSL tools archive. 0.5.11 is for AMD graphics, where the
+  phone does not run yet; it depends on reporters trying a test build. 0.5.12 is meant to change iOS
+  on the PC before it is installed, instead of through the running phone. 0.5.13 is about running
+  speed. None has started. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
