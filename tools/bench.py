@@ -119,7 +119,7 @@ def cores_over(pid, seconds):
 def rpc(method, params=None, timeout=60):
     try:
         return vphoned.rpc(method, params, timeout)
-    except SystemExit as e:  # vphoned.py exits on errors; a benchmark step should not end the run
+    except (RuntimeError, SystemExit) as e:  # vphoned.rpc raises on an error reply; a benchmark step should not end the run
         return {"error": str(e)}
 
 

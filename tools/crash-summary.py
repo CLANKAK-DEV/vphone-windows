@@ -38,7 +38,8 @@ def summarize(name):
         if t.get('triggered'):
             print('crashed thread:', t.get('name') or t.get('queue') or '')
             for f in t.get('frames', [])[:14]:
-                img = images[f['imageIndex']].get('name', '?') if f.get('imageIndex', -1) < len(images) else '?'
+                i = f.get('imageIndex', -1)
+                img = images[i].get('name', '?') if isinstance(i, int) and 0 <= i < len(images) else '?'
                 print('  %-28s %s' % (img, f.get('symbol', hex(f.get('imageOffset', 0)))))
 
 

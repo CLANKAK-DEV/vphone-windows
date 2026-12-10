@@ -35,7 +35,7 @@ GROUPS = [(name, re.compile(pattern, re.I)) for name, pattern in [
     ("translation", r"tcg_|gen_|translate|disas|tb_gen_code|liveness|optimize"),
     ("locks/waits", r"qemu_mutex|bql|WaitFor|(?:Nt|Zw).*Wait|cond"),
     ("softfloat", r"softfloat|float(?:16|32|64|128|x80)_"),
-    ("pointer authentication", r"pauth|pac|qarma"),
+    ("pointer authentication", r"pauth|helper_pac|helper_aut|qarma"),
     ("atomics", r"helper_atomic|cas"),
     ("system registers", r"sysreg|msr|mrs"),
     ("other helpers", r"helper_"),
