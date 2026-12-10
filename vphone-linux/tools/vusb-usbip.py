@@ -809,7 +809,14 @@ async def main_async(args):
                                             args.host, args.port)
         log(f"USB/IP listening on {args.host}:{args.port} (busid {BUSID.decode()})")
         async with server:
-            await server.serve_forever()
+            serving = asyncio.create_task(server.serve_forever())
+            # The chardev closing means QEMU is gone: stop, and free the port, instead of retrying
+            # to talk to it for ever (the first stage's discovery above already gives up that way).
+            await asyncio.wait({serving, pump}, return_when=asyncio.FIRST_COMPLETED)
+            if pump.done() and not serving.done():
+                log(f"USB chardev closed ({pump.exception() or 'QEMU exited'}): stopping")
+            serving.cancel()
+        follower.cancel()
     finally:
         pump.cancel()
         writer.close()

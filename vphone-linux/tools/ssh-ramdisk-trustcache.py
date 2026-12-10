@@ -157,7 +157,7 @@ def main():
     items = read_der(stock)
     strings = [v for t, v in items if t == 0x16]
     octets = [v for t, v in items if t == 0x04]
-    if len(strings) < 2 or not octets:
+    if len(strings) < 3 or not octets:   # fourcc, type and description are all read below
         raise SystemExit("unexpected stock rtsc DER shape")
     fourcc, ptype, desc = strings[0], strings[1], strings[2]
     if fourcc != b"IM4P" or ptype != b"rtsc":

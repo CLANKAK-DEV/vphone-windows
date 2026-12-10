@@ -11,14 +11,25 @@ for opt in (socket.SO_VM_SOCKETS_BUFFER_MAX_SIZE, socket.SO_VM_SOCKETS_BUFFER_SI
     s.setsockopt(socket.AF_VSOCK, opt, 4 << 20)
 s.connect((cid, 1339)); s.settimeout(600)
 s.sendall(b"POST /v1/rpc HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
-chunks = []
+# One buffer, trimmed in place: a list of chunks, its join and a partition each held a whole copy
+# of a reply that is a third larger than the file (base64), so a file took five times its size.
+raw = bytearray()
 while True:
     c = s.recv(1 << 22)
     if not c: break
-    chunks.append(c)
-raw = b"".join(chunks)
-r = json.loads(raw.partition(b"\r\n\r\n")[2])
+    raw += c
+del raw[:raw.find(b"\r\n\r\n") + 4]
+r = json.loads(raw)
+del raw
 if "error" in r: sys.exit(r["error"]["message"])
-data = base64.b64decode(r["result"]["content"])
-open(dst, "wb").write(data)
-print(f"{dst}: {len(data)} of {r['result']['size']} bytes{' (truncated)' if r['result'].get('truncated') else ''}")
+res = r["result"]
+content = res.pop("content")
+if "\n" in content or "\r" in content:   # wrapped base64 would misalign the slices below
+    content = "".join(content.split())
+written = 0
+with open(dst, "wb") as out:
+    for i in range(0, len(content), 4 << 20):   # a multiple of 4: each slice decodes on its own
+        piece = base64.b64decode(content[i:i + (4 << 20)])
+        out.write(piece)
+        written += len(piece)
+print(f"{dst}: {written} of {res['size']} bytes{' (truncated)' if res.get('truncated') else ''}")

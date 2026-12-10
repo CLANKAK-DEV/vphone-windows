@@ -24,7 +24,7 @@ VPHONE_SHUTDOWN_TIMEOUT=${VPHONE_SHUTDOWN_TIMEOUT:-600}
 VPHONE_MIGRATION_TIMEOUT=${VPHONE_MIGRATION_TIMEOUT:-0}
 
 DEVICE=${DEVICE:-} IOS=${IOS:-} CLOUDOS_PICK=${CLOUDOS_PICK:-}
-SCALE=${SCALE:-1} NAME=${NAME:-} DRY=0 LIST=0 CID=${CID:-3} TRIM=${TRIM:-0} FIRST_BOOT=${FIRST_BOOT:-1}
+SCALE=${SCALE:-1} NAME=${NAME:-} DRY=0 LIST=0 CID=${CID:-} TRIM=${TRIM:-0} FIRST_BOOT=${FIRST_BOOT:-1}
 while [ $# -gt 0 ]; do
   case $1 in
     --device)  DEVICE=$2; shift ;;
@@ -121,6 +121,9 @@ fi
 NAME=${NAME:-vphone-${DEVICE//,/-}-${IOS//./}}
 VM=$VSETUP_DEVICES/$NAME
 STATE=$VM/.create-state
+# The CID: --cid or $CID, else the one an earlier run of this VM recorded (a resume must keep it), else 3.
+[ -n "$CID" ] || CID=$(cat "$VM/cid" 2>/dev/null || true)
+CID=${CID:-3}
 [ "$DRY" = 1 ] || { mkdir -p "$VM"; printf '%s\n' "$CID" > "$VM/cid"; }   # for start-vm.sh
 
 # iOS 27 does not go below 2x (docs/ADVANCED.md "Display scale").
