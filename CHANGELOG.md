@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Fixed
+
+- The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow").
+  The user whose report led to it has an internal NVMe SSD that was idle, so the drive was not the
+  cause there. The status now names what is seen, not a cause: "First start: iOS is running very
+  slowly on this PC (a disk write waited N s). This can take hours". The cause on that PC is not
+  known yet.
+
 ## 0.5.11 — 2026-12-10
 
 ### Added

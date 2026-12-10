@@ -73,7 +73,8 @@ $env:VPHONE_DISK_CACHE = 'unsafe'
 
 Checked on 2026-12-10 on the test machine's SSD: QEMU's command line had `cache=unsafe`, an iPhone 16
 started, shut down and started again without it. Not tried on a slow drive, so the gain there is not
-measured.
+measured. The report that led to this switch turned out to come from a PC with a fast, idle NVMe
+drive, so a slow drive was not its cause; whether the switch helps in that case is not known.
 
 ### Graphics trace: `REIMS_VGPU_TRACE`
 

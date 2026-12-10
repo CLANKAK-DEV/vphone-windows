@@ -1092,8 +1092,9 @@ public struct RECT { public int L, T, R, B; }
                     $a.text = 'First start finished'
                 } else {
                     $a.text = 'First start: iOS is preparing its data (20 minutes or more)'
-                    # iOS's own log says when a write to the disk waited for seconds. Then the wait is
-                    # the PC's drive (a hard disk, a USB drive), and it is worth saying so.
+                    # iOS's own log says when a write to its disk waited for seconds. The cause can be the
+                    # PC's drive or the emulator itself running slowly (one report: a fast NVMe drive,
+                    # idle, with waits up to 17 s), so the text names the symptom, not a cause.
                     try {
                         $in = New-Object IO.FileStream((Join-Path $p.folder 'serial.log'), 'Open', 'Read', 'ReadWrite')
                         try {
@@ -1102,7 +1103,7 @@ public struct RECT { public int L, T, R, B; }
                         } finally { $in.Dispose() }
                         $worst = 0
                         foreach ($m in [regex]::Matches($tail, 'tx_flush:\d+: \S+ tx xid \d+ took (\d+) us')) { $us = [long]$m.Groups[1].Value; if ($us -gt $worst) { $worst = $us } }
-                        if ($worst -ge 3000000) { $a.text = ('First start: the drive of this phone folder is slow (a write waited {0:N0} s). This can take hours' -f ($worst / 1000000)) }
+                        if ($worst -ge 3000000) { $a.text = ('First start: iOS is running very slowly on this PC (a disk write waited {0:N0} s). This can take hours' -f ($worst / 1000000)) }
                     } catch {}
                 }
             } catch {}
