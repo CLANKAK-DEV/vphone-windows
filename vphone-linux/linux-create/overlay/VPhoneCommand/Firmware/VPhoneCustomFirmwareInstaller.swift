@@ -2150,74 +2150,94 @@ struct VPhoneCustomFirmwareInstaller {
                 print("  [·] \(id): unsupported binary layout; no writes: \(error)")
             }
         }
-        if on(cacheKey) {
-            try probeGLES(cacheKey) {
-                _ = try DyldSharedCacheMetalCacheReusePatcher.patch(
-                    chunksDirectory: URL(fileURLWithPath: dsc), dryRun: true, log: nil)
-            }
-        }
-        if on(FirmwareGuestSystemPatchSet.metalVertexIDFormat) {
-            try probeGLES(FirmwareGuestSystemPatchSet.metalVertexIDFormat) {
-                _ = try DyldSharedCacheMetalVertexFormatPatcher.patch(
-                    chunksDirectory: URL(fileURLWithPath: dsc), dryRun: true, log: nil)
-            }
-        }
-        if on(FirmwareGuestSystemPatchSet.glesPrimitiveRestart) {
-            try probeGLES(FirmwareGuestSystemPatchSet.glesPrimitiveRestart) {
-                _ = try DyldSharedCacheGLESPrimitiveRestartPatcher.patch(
-                    chunksDirectory: URL(fileURLWithPath: dsc), dryRun: true, log: nil)
-            }
-        }
-        if on(FirmwareGuestSystemPatchSet.glesPointDraw) {
-            try probeGLES(FirmwareGuestSystemPatchSet.glesPointDraw) {
-                _ = try DyldSharedCacheGLESPointDrawPatcher.patch(
-                    chunksDirectory: URL(fileURLWithPath: dsc), dryRun: true, log: nil)
-            }
-        }
-        if on(compilerIdentity), on(gpuBundleID) {
-            try probeGLES(compilerIdentity) {
-                let driver: Data
-                if let restore {
-                    driver = try restore.readData(".pcc-gpu/\(VPhonePCCGPUDriver.name)/AppleParavirtGPUMetalIOGPUFamily")
-                } else {
-                    let path = FirmwareGuestSystemPatchSet.paravirtGPUDriverPath
-                    driver = try system.readData(system.exists("\(path).bak") ? "\(path).bak" : path)
+        // The probes read the cache as often as the patches do. On Linux they and the patches
+        // share one local copy of it (`VPhoneLinuxCacheStage`); through the phone each probe
+        // took minutes.
+        func probeAndPatch(_ probeCache: String, staged: VPhoneConfinedDirectory?, mayStage: Bool) throws {
+            if on(cacheKey) {
+                try probeGLES(cacheKey) {
+                    _ = try DyldSharedCacheMetalCacheReusePatcher.patch(
+                        chunksDirectory: URL(fileURLWithPath: probeCache), dryRun: true, log: nil)
                 }
-                _ = try CustomFirmwareParavirtGPUCompilerCache.resolve(in: driver)
             }
-        }
-        if on(depthClip),
-           FirmwareGuestPatchResolution.missingGLESDepthDependencies(
-               enabled: enabledGLES, previouslyApplied: priorGuest).isEmpty {
-            try probeGLES(depthClip) {
-                try DyldSharedCacheGLESDepthClipPatcher.patch(
-                    chunksDirectory: URL(fileURLWithPath: dsc), dryRun: true, log: nil)
+            if on(FirmwareGuestSystemPatchSet.metalVertexIDFormat) {
+                try probeGLES(FirmwareGuestSystemPatchSet.metalVertexIDFormat) {
+                    _ = try DyldSharedCacheMetalVertexFormatPatcher.patch(
+                        chunksDirectory: URL(fileURLWithPath: probeCache), dryRun: true, log: nil)
+                }
             }
-            if unavailableGLES.isDisjoint(with: [depthClip, compilerIdentity]),
-               FirmwareGuestPatchResolution.missingCompilerCacheDependencies(enabled: enabledGLES).isEmpty {
-                var plugin = try restore.map {
-                    try $0.readData(".pcc-gpu/\(VPhonePCCGPUDriver.name)/\(pluginLeaf)")
-                } ?? Data(contentsOf: resources.gpuCompilerPlugin)
-                _ = try CustomFirmwareGLESDepthConfiguration.configure(&plugin, enabled: true)
+            if on(FirmwareGuestSystemPatchSet.glesPrimitiveRestart) {
+                try probeGLES(FirmwareGuestSystemPatchSet.glesPrimitiveRestart) {
+                    _ = try DyldSharedCacheGLESPrimitiveRestartPatcher.patch(
+                        chunksDirectory: URL(fileURLWithPath: probeCache), dryRun: true, log: nil)
+                }
             }
+            if on(FirmwareGuestSystemPatchSet.glesPointDraw) {
+                try probeGLES(FirmwareGuestSystemPatchSet.glesPointDraw) {
+                    _ = try DyldSharedCacheGLESPointDrawPatcher.patch(
+                        chunksDirectory: URL(fileURLWithPath: probeCache), dryRun: true, log: nil)
+                }
+            }
+            if on(compilerIdentity), on(gpuBundleID) {
+                try probeGLES(compilerIdentity) {
+                    let driver: Data
+                    if let restore {
+                        driver = try restore.readData(".pcc-gpu/\(VPhonePCCGPUDriver.name)/AppleParavirtGPUMetalIOGPUFamily")
+                    } else {
+                        let path = FirmwareGuestSystemPatchSet.paravirtGPUDriverPath
+                        driver = try system.readData(system.exists("\(path).bak") ? "\(path).bak" : path)
+                    }
+                    _ = try CustomFirmwareParavirtGPUCompilerCache.resolve(in: driver)
+                }
+            }
+            if on(depthClip),
+               FirmwareGuestPatchResolution.missingGLESDepthDependencies(
+                   enabled: enabledGLES, previouslyApplied: priorGuest).isEmpty {
+                try probeGLES(depthClip) {
+                    try DyldSharedCacheGLESDepthClipPatcher.patch(
+                        chunksDirectory: URL(fileURLWithPath: probeCache), dryRun: true, log: nil)
+                }
+                if unavailableGLES.isDisjoint(with: [depthClip, compilerIdentity]),
+                   FirmwareGuestPatchResolution.missingCompilerCacheDependencies(enabled: enabledGLES).isEmpty {
+                    var plugin = try restore.map {
+                        try $0.readData(".pcc-gpu/\(VPhonePCCGPUDriver.name)/\(pluginLeaf)")
+                    } ?? Data(contentsOf: resources.gpuCompilerPlugin)
+                    _ = try CustomFirmwareGLESDepthConfiguration.configure(&plugin, enabled: true)
+                }
+            }
+            let policy = FirmwareGuestPatchResolution.glesUpdatePolicy(
+                enabled: enabledGLES, previouslyApplied: priorGuest, unavailable: unavailableGLES,
+                gpuInstalled: try system.isRegularFile("\(gpuPath)/\(pluginLeaf)"))
+            skippedGLES = policy.skipped
+            preservedGLES = policy.preserved
+            live.formUnion(priorGuest.intersection(preservedGLES))
+            if !preservedGLES.isEmpty {
+                print("  [·] GLES update prerequisites unavailable; preserving the installed GPU, compiler, renderer and cache group.")
+            } else if skippedGLES.contains(depthClip) {
+                print("  [·] GLES signed depth clipping skipped as a pair; renderer and compiler retain the unconverted depth convention.")
+            }
+            try applyDyldPatches(
+                dyld.filter { !preservedGLES.contains($0.id) },
+                dsc: dsc, cacheRelative: cacheRelative, system: system, work: work, plan: plan, priorGuest: priorGuest,
+                disabled: skippedGLES,
+                staged: staged.map { (path: probeCache, directory: $0) }, mayStage: mayStage,
+                live: &live, failures: &failures,
+            )
         }
-        let policy = FirmwareGuestPatchResolution.glesUpdatePolicy(
-            enabled: enabledGLES, previouslyApplied: priorGuest, unavailable: unavailableGLES,
-            gpuInstalled: try system.isRegularFile("\(gpuPath)/\(pluginLeaf)"))
-        skippedGLES = policy.skipped
-        preservedGLES = policy.preserved
-        live.formUnion(priorGuest.intersection(preservedGLES))
-        if !preservedGLES.isEmpty {
-            print("  [·] GLES update prerequisites unavailable; preserving the installed GPU, compiler, renderer and cache group.")
-        } else if skippedGLES.contains(depthClip) {
-            print("  [·] GLES signed depth clipping skipped as a pair; renderer and compiler retain the unconverted depth convention.")
-        }
-        try applyDyldPatches(
-            dyld.filter { !preservedGLES.contains($0.id) },
-            dsc: dsc, cacheRelative: cacheRelative, system: system, work: work, plan: plan, priorGuest: priorGuest,
-            disabled: skippedGLES,
-            live: &live, failures: &failures,
+        #if os(Linux)
+        let stagedProbes = try VPhoneLinuxCacheStage.run(
+            cache: { try system.directory(cacheRelative) }, work: work.directory,
+            workURL: work.url, undoLeaf: Self.dscUndoLogLeaf,
+            operation: { local, directory in
+                try probeAndPatch(local, staged: directory, mayStage: false)
+            }
         )
+        if !stagedProbes {
+            try probeAndPatch(dsc, staged: nil, mayStage: false)
+        }
+        #else
+        try probeAndPatch(dsc, staged: nil, mayStage: true)
+        #endif
         timing.next("remaining guest patches")
         try requireX1Bootstrap()
 
@@ -3067,6 +3087,8 @@ struct VPhoneCustomFirmwareInstaller {
         plan: VPhoneVirtualMachinePatchPlan?,
         priorGuest: Set<String>,
         disabled: Set<String> = [],
+        staged: (path: String, directory: VPhoneConfinedDirectory)? = nil,
+        mayStage: Bool = true,
         live: inout Set<String>,
         failures: inout [String],
     ) throws {
@@ -3196,8 +3218,13 @@ struct VPhoneCustomFirmwareInstaller {
                 }
             }
         }
+        // The caller staged the cache already, for its probes too.
+        if let staged {
+            try run(cachePath: staged.path, undoDirectory: staged.directory, undoRelative: Self.dscUndoLogLeaf)
+            return
+        }
         #if os(Linux)
-        if try VPhoneLinuxCacheStage.run(
+        if mayStage, try VPhoneLinuxCacheStage.run(
             cache: { try system.directory(cacheRelative) }, work: work.directory,
             workURL: work.url, undoLeaf: Self.dscUndoLogLeaf,
             operation: { local, directory in
