@@ -52,7 +52,7 @@ function Get-SourceCommit([string]$Dir, [string]$Name) {
     try {
         $top = [string](& git rev-parse --show-toplevel)
         if ($LASTEXITCODE -ne 0 -or -not $top) { throw "$Dir is not a git repository ($Name)." }
-        $same = [IO.Path]::GetFullPath($top.Trim()).TrimEnd('\') -ieq [IO.Path]::GetFullPath($Dir).TrimEnd('\')
+        $same = [IO.Path]::GetFullPath($top.Trim()).TrimEnd('\') -ieq (Resolve-Path -LiteralPath $Dir).ProviderPath.TrimEnd('\')
         if (-not $same) { throw "$Dir is not the git repository of $Name (git found $($top.Trim()) instead). Run: git submodule update --init" }
         $commit = [string](& git rev-parse --verify HEAD)
         if ($LASTEXITCODE -ne 0 -or -not $commit) { throw "Could not resolve the commit of $Name." }

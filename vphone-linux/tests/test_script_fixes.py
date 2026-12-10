@@ -78,7 +78,6 @@ class ScriptFixTests(unittest.TestCase):
     # ---- boot-test.sh: exit codes and messages must tell the truth ----
     def boot_test(self, vphoned_mode):
         tree = self.dir / "tree"
-        shutil.copy(ROOT / "tools" / "boot-test.sh", tree / "tools" / "boot-test.sh") if (tree / "tools").exists() else None
         write(tree / "tools" / "boot-test.sh", (ROOT / "tools" / "boot-test.sh").read_text())
         write(tree / "run-vphone.sh", "#!/bin/bash\nexit 0\n")
         write(tree / "tools" / "vphoned.sh",
@@ -125,7 +124,7 @@ class ScriptFixTests(unittest.TestCase):
         (vm / "ecid").write_text("0x1234\n")
         write(self.bin / "qemu-fake", '#!/bin/bash\necho "QEMU-STARTED $*"\n')
         code, out = run(["bash", str(ROOT / "run-vphone.sh"), str(vm)], self.dir,
-                        self.env(QEMU=str(self.bin / "qemu-fake"), SMP="2", MEM="1G"), timeout=30)
+                        self.env(QEMU=str(self.bin / "qemu-fake"), SMP="2", MEM="1G", CID="0"), timeout=30)
         self.assertIn("QEMU-STARTED", out, "the script ended before it reached QEMU; output: %r" % out)
         self.assertIn("AVPBooter.vresearch1.bin", out)  # the documented fallback ROM name
 
@@ -164,6 +163,8 @@ class ScriptFixTests(unittest.TestCase):
         tree = self.dir / "tree"
         write(tree / "tools" / "stuck.sh", (ROOT / "tools" / "stuck.sh").read_text())
         write(tree / "run-vphone.sh", '#!/bin/bash\necho "$@" > "$(dirname "$0")/args.txt"\n')
+        # A fake gdb: the real one would attach to whatever listens on the port and kill it.
+        write(self.bin / "gdb", "#!/bin/bash\nexit 0\n")
         vm = self.dir / "vm"
         vm.mkdir()
         run(["bash", str(tree / "tools" / "stuck.sh"), str(vm)], tree, self.env(), timeout=20)
@@ -236,9 +237,9 @@ class ScriptFixTests(unittest.TestCase):
             finally:
                 _sys.argv = old
 
-    # ---- make-bundle.py: ZERO_DISK=1 skips the placeholders, as its docstring says ----
+    # ---- make-bundle.py: ZERO_DISK=0 skips the placeholders, as its docstring says ----
     def test_make_bundle_zero_disk_skips_the_placeholders(self):
-        for value, expect_disk in (("1", False), ("", True)):
+        for value, expect_disk in (("0", False), ("", True)):
             vm = self.dir / f"bundle-{value or 'unset'}"
             vm.mkdir()
             env = self.env(**({"ZERO_DISK": value} if value else {}))

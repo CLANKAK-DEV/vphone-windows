@@ -306,9 +306,9 @@ fetch() {
     after=$(stat -c %s "$out.part" 2>/dev/null || echo 0)
     # 416: the part is already whole (or larger than the file); anything else: try again.
     [ -n "$want" ] && [ "$after" -ge "$want" ] && break
-    # A dead or expired URL (404, 403) never makes progress: give up after 30 tries in a row (about
-    # five minutes) that added nothing, instead of retrying for ever. A slow link that keeps adding
-    # bytes is never stopped.
+    # A dead or expired URL (404, 403) never makes progress: give up after 30 tries in a row that
+    # added nothing, instead of retrying for ever. Each try is curl with its own five retries and
+    # back-off, so that is about 20 minutes. A slow link that keeps adding bytes is never stopped.
     if [ "$after" -gt "$before" ]; then stuck=0; else stuck=$((stuck + 1)); fi
     before=$after
     [ "$stuck" -lt 30 ] || die "$(basename "$out"): the download made no progress in $stuck tries; check the URL and your connection, then re-run (it resumes from $out.part)"

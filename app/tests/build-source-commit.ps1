@@ -16,6 +16,8 @@ function Check([string]$Name, [bool]$Ok, [string]$Detail = '') {
     if ($Ok) { "ok   $Name" } else { "FAIL $Name $Detail"; $failures.Add($Name) }
 }
 function Invoke-Git([string]$Dir, [string[]]$GitArgs) {
+    # Git's hints on stderr must not become errors under Windows PowerShell 5.1.
+    $ErrorActionPreference = 'Continue'
     & git -C $Dir -c user.name=t -c user.email=t@example.invalid -c commit.gpgsign=false @GitArgs 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git $GitArgs failed in $Dir" }
 }

@@ -86,7 +86,7 @@ The current source includes **Follow on X**. At startup the app checks GitHub's 
 
 ## Shut down and change phones
 
-Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown, which took about 20 seconds in testing. Let it finish before starting again, copying the phone folder or replacing the emulator.
+Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown, which took about 20 seconds in testing. Let it finish before starting again, copying the phone folder or replacing the emulator. If iOS seems stuck while shutting down, closing the window again asks "iOS is still shutting down. Stop it now?"; stopping it is like pulling the power, so use it only when the shutdown does not finish.
 
 The window helper and iOS are separate processes. Forcibly closing the helper can leave iOS running without a picture. From the install folder, request shutdown with:
 

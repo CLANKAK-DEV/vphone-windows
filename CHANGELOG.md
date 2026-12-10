@@ -77,40 +77,27 @@
   fake controls and a fake process whose exit comes just after `DONE` (the timing is forced by the
   fake; how often it happens for real was not measured). Not verified: a full phone build, a real
   failing copy to a Windows drive, and the transfer window on screen.
-- **WSL scripts in `vphone-linux`** (each one reproduced by running the real script with fakes):
-  - `setup/create-vm.sh`: the firmware download retried for ever when the URL was dead or expired
-    (HTTP 404 or 403). It now stops after 30 tries in a row that added no bytes (about five
-    minutes) and says to re-run; a slow download that keeps growing is never stopped.
-  - `tools/boot-test.sh`: it printed "vphoned up" even when vphoned never came up, and exited 0 when
-    the phone never unlocked. It now says "vphoned not up" and exits 1 in both cases.
-  - `tools/scroll-measure.sh`, `tools/screen-changed.py`: no more `awk: division by zero` when there
-    is no frame or CPU data, and the screen dumps go to a private temp directory instead of the
-    hard-coded `/tmp/claude-1000`, which nothing created.
-  - `run-vphone.sh`: a missing or unreadable `config.plist` ended the script silently (exit 1, no
-    output) before the fallback ROM names could apply. The fallback now works.
-  - `tools/import-vm.sh`: a failed or interrupted copy left `vms/NAME`, so the retry said "already
-    exists"; it copies to `vms/NAME.partial` and moves it at the end. A source without `SEPStorage`
-    (optional for `run-vphone.sh`) made the import fail with rsync code 23; it is now skipped.
-  - `tools/stuck.sh`: with only the VM argument, `shift 2` failed and the VM path reached QEMU twice.
-  - `tools/dfu-diagnose.sh`: it said "USB/IP exporter: NOT running" while it ran, because `dfu-up.sh`
-    starts it with an absolute path and the pattern expected `tools/vusb-usbip.py`.
-  - `tools/boot-test.sh`, `tools/dfu-up.sh`: a space in the directory split the `-qmp` and
-    `-chardev` values into two arguments (the `boot-test.sh` case was run; `dfu-up.sh` got the same
-    quoting but was not run, because it needs QEMU and USB/IP).
-  - `tools/install-ipa.py`: the upload path was not percent-encoded, so an IPA named `My App.ipa`
-    sent a malformed request line and `Fish&Chips.ipa` was cut at the `&`. (What vphoned does with
-    such a request was not tested; the test checks the request the tool sends.)
-  - `setup/lib/make-bundle.py`: `ZERO_DISK=1` (documented as "skip the placeholders") did the
-    opposite of its docstring: only `ZERO_DISK=0` skipped them. `=1` skips them now.
-  - `setup/lib/get-firmware.py`: the cache file name for a cloudOS image with an unrecognised name
-    used Python's `hash()`, which changes with every run, so an interrupted 1 GB download could not
-    be resumed. It is now `zlib.crc32` of the URL.
-  - `vphone-linux/docs/SETUP.md` said creating a VM needs about 45 GB; the setup checks for 60 GB.
-  Checked: `vphone-linux/tests/test_script_fixes.py` runs the real scripts in WSL (Ubuntu) with fake
-  `curl`, `sleep`, `vphoned.sh`, QEMU and `qmp.py`: 13 of its 15 tests fail on the old scripts, all
-  pass now (the other two guard that a download that makes progress and a good boot still succeed).
-  Not verified: a real download, a real VM boot, a real ssh import, and `screen-changed.py` itself
-  (only compiled; it needs Pillow and a running QEMU).
+- **Making a phone: a dead firmware link was retried for ever.** When Apple's download address
+  was dead or expired (HTTP 404 or 403), the maker kept retrying without end. It now stops after 30
+  tries in a row that added nothing (about 20 minutes) and says to re-run; a slow download that
+  keeps growing is never stopped.
+- **Making a phone: an interrupted cloudOS download could not resume** when its name was not
+  recognised, because its cache file name changed with every run. It is now the same each run.
+- **Developer tools in `vphone-linux/tools`:** `boot-test.sh` reports when vphoned never came up or
+  the phone never unlocked, and exits 1; `scroll-measure.sh` no longer divides by zero; `stuck.sh`
+  works with one argument; `dfu-diagnose.sh` sees the USB/IP exporter; `import-vm.sh` can be retried
+  after a failed copy; `install-ipa.py` encodes the file name; `run-vphone.sh` falls back to the
+  default ROM names when `config.plist` is missing; paths with spaces work in `-qmp` and `-chardev`.
+  `vphone-linux/docs/SETUP.md` gives the free-space check correctly (stops below 25 GB, warns below
+  60 GB), and the `make-bundle.py` docstring now says that `ZERO_DISK=0` skips the empty disk files.
+  Checked: `vphone-linux/tests/test_script_fixes.py` runs the real scripts with fake `curl`,
+  `sleep`, `gdb`, QEMU and helpers, without network. Not verified: a real download, VM boot or import.
+- **The window: a second X while iOS shuts down** now asks "iOS is still shutting down. Stop it now?"
+  instead of doing nothing, so a shutdown that hangs can still be ended.
+- Removed `vphone-linux/tools/dl-duo2.sh`, a one-off download script copied in from upstream with
+  another person's local paths in it.
+
+Contributed by CLANKAK-DEV (pull requests 15 to 20, 22 to 25).
 
 ## 0.5.8 — 2026-12-09
 

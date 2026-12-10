@@ -90,7 +90,7 @@ reported by ldd. `ldd-packages.txt` records their Ubuntu library providers;
 
 - **Root** (sudo) for a few steps while creating the VM.
 - **An internet connection**: about 13 GB of firmware comes from Apple's servers.
-- **Disk:** the builds take about 15 GB; creating the VM needs about 60 GB free (the setup checks for 60 GB) on a file system with
+- **Disk:** the builds take about 15 GB; creating the VM needs about 60 GB free (the setup stops below 25 GB and warns below 60 GB) on a file system with
   reflink copies (btrfs, XFS), not tmpfs; the finished VM uses about 16 GB.
 
 The minimum column is an estimate: vphone-linux was tested on one PC so far (Fedora 44, Intel

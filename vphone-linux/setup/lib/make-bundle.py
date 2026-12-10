@@ -8,7 +8,7 @@ Usage: make-bundle.py <vm-dir> [DEVICE_ID]  — the device's own screen comes
 from data/compatibility.json (devices[].screen = [w, h, ppi, scale]);
 the default stays the iPhone17,3's 1290x2796.
 
-Value ZERO_DISK=1 skips truncating Disk.img (dry-run validation)."""
+ZERO_DISK=0 skips creating the empty Disk.img, nvram.bin and SEPStorage (dry-run validation)."""
 import json
 import os
 import plistlib
@@ -53,7 +53,7 @@ plistlib.dump({
 }, open(os.path.join(vm, "config.plist"), "wb"))
 open(os.path.join(vm, "ecid"), "w").write("0x%x\n" % ecid)
 
-if os.environ.get("ZERO_DISK", "") != "1":   # ZERO_DISK=1 skips them (see the docstring)
+if os.environ.get("ZERO_DISK", "") != "0":   # ZERO_DISK=0 skips them (see the docstring)
     # sparse placeholders (truncate costs nothing but needs the fs though)
     for name, size in (("Disk.img", 64 * 2**30),
                        ("nvram.bin", 33570816),

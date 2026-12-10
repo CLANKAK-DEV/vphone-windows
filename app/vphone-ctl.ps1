@@ -989,7 +989,11 @@ public struct RECT { public int L, T, R, B; }
         $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue } else { $null }
         if (-not $q -or [string]$st.closing -eq 'now') { return }
         $e.Cancel = $true
-        if ($st.closing) { return }
+        if ($st.closing) {
+            # iOS may hang while shutting down; a second X offers to stop it instead of doing nothing.
+            if ([Windows.Forms.MessageBox]::Show($f, 'iOS is still shutting down. Stop it now?', 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
+            $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue; $f.Close(); return
+        }
         if ($st.ready) {
             if ([Windows.Forms.MessageBox]::Show($f, 'Shut iOS down and close?', 'vphone-windows', 'OKCancel', 'Question') -ne 'OK') { return }
             $st.closing = $true; $state.Text = 'iOS is shutting down'
