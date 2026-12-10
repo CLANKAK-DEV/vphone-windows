@@ -316,6 +316,26 @@ failed.
 - [ ] Find why the GLES viewport update failed after the staged patches, and fix it.
 - [ ] Make one iPhone Duo end to end, boot it on Windows, and record each step's time.
 
+Also in 0.5.9, from issue reports:
+
+- [ ] The maker asks for WSL 2 when it creates its Ubuntu environment. It used WSL's default version,
+      and on a PC whose default is WSL 1 the environment could not work (issue 9).
+- [ ] The maker's log box grows with the window, and stays where it is when scrolled up instead of
+      jumping to the end at each update (issue 9).
+
+## AMD graphics, test build (between versions)
+
+Reports from RX 9070 and 9070 XT, AMD driver 26.11.2 (issues 12 and 27). 0.5.7's change works there: the
+device is made and drawing starts. Two problems are left. Nothing here has been reproduced: there is no
+AMD card in the project.
+
+- [ ] Placing a texture directly over the phone's memory (`replaceBackingWithRanges:readOnly:`) is
+      refused (`HostMemory`), and the emulator stops. Use a copy on AMD instead.
+- [ ] The GPU is lost (`the Vulkan device was lost`) about 13 minutes into the first start, or the
+      driver times out. Log what was running before the loss.
+- [ ] Post a test build in issue 12 and ask the reporters to try it. Do not ask anyone to turn off the
+      Windows GPU timeout: one reporter's PC froze when they did.
+
 ## 0.5.10 — change iOS before it is installed
 
 Decided on 2026-12-09. Not started until 0.5.9 is out.
