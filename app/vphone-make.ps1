@@ -199,10 +199,11 @@ try {
         if (-not $exists) {
             Write-ProgressLine 'PROGRESS Installing the isolated Ubuntu build environment.'
             # Native invocation passes --location as one argument even when the path has spaces.
+            # --version 2: on a PC whose WSL default is version 1 the environment would otherwise be WSL 1.
             try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch {}   # wsl.exe writes UTF-8 here
             $said = New-Object Collections.Generic.List[string]; $code = 1
             try {
-                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --no-launch | ForEach-Object {
+                & wsl.exe --install Ubuntu-26.04 --name vphone-make --location $WslFolder --version 2 --no-launch | ForEach-Object {
                     $line = ($_ -replace "`0", '').Trim()
                     if ($line -and $line -notmatch '%') { $said.Add($line) }
                 }

@@ -2,8 +2,18 @@
 
 ## Unreleased
 
+## 0.5.9 — 2026-12-10
+
+The QEMU and graphics library builds are the same as in 0.5.8, and so is the WSL tools archive: the
+fixes to the WSL scripts below are in the source and reach the maker with the next tools archive.
+
 ### Fixed
 
+- **Making a phone on a PC whose WSL default is version 1** gave a WSL 1 environment that could not
+  work. The maker now asks for WSL 2 when it creates its Ubuntu environment (issue 9).
+- **The maker's log box** did not grow with the window, and jumped back to the end at every update,
+  so earlier lines could not be read. It now grows with the window, and stays where it is while
+  scrolled up; scrolling back to the end follows the log again (issue 9).
 - **A phone folder with [ or ] in its path.** The launcher said "VM folder ... has no Disk.img" for a folder that has it,
   and the step after that, writing `qemu.err.log`, stopped with a wildcard error. It now says that the path has [ or ] in
   it and what to do, and the maker refuses such a destination in its first step instead of after the phone is made.
@@ -86,11 +96,12 @@
   fake controls and a fake process whose exit comes just after `DONE` (the timing is forced by the
   fake; how often it happens for real was not measured). Not verified: a full phone build, a real
   failing copy to a Windows drive, and the transfer window on screen.
-- **Making a phone: a dead firmware link was retried for ever.** When Apple's download address
-  was dead or expired (HTTP 404 or 403), the maker kept retrying without end. It now stops after 30
+- **Making a phone: a dead firmware link was retried for ever** (WSL scripts; reaches the maker with
+  the next tools archive). When Apple's download address was dead or expired (HTTP 404 or 403), the
+  maker kept retrying without end. It now stops after 30
   tries in a row that added nothing (about 20 minutes) and says to re-run; a slow download that
   keeps growing is never stopped.
-- **Making a phone: an interrupted cloudOS download could not resume** when its name was not
+- **Making a phone: an interrupted cloudOS download could not resume** (WSL scripts; next tools archive) when its name was not
   recognised, because its cache file name changed with every run. It is now the same each run.
 - **Developer tools in `vphone-linux/tools`:** `boot-test.sh` reports when vphoned never came up or
   the phone never unlocked, and exits 1; `scroll-measure.sh` no longer divides by zero; `stuck.sh`

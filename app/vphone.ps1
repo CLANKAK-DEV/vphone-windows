@@ -201,6 +201,11 @@ function Show-MakePhone($Owner) {
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
     $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 474, 100, 32)
     $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 474, 100, 32)
+    # The log grows with the window; the rest keeps its place.
+    foreach ($c in $intro, $destination, $progress, $remove, $again) { $c.Anchor = 'Top, Left, Right' }
+    $browse.Anchor = 'Top, Right'; $tail.Anchor = 'Top, Bottom, Left, Right'
+    $start.Anchor = 'Bottom, Right'; $cancel.Anchor = 'Bottom, Right'
+    $f.MinimumSize = $f.Size
     $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null }
     $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
     $start.Add_Click({
@@ -238,8 +243,13 @@ function Show-MakePhone($Owner) {
         if (-not $job.process) { return }
         try {
             if (Test-Path -LiteralPath $job.log) {
-                $lines = @(Get-Content -LiteralPath $job.log -Tail 120 -Encoding UTF8)
-                $tail.Text = $lines -join "`r`n"; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret()
+                $lines = @(Get-Content -LiteralPath $job.log -Tail 300 -Encoding UTF8)
+                $text = $lines -join "`r`n"
+                # Follow the end only while the end is in view: someone who scrolled up to read keeps
+                # that place until they scroll back down.
+                $bottom = $tail.GetLineFromCharIndex($tail.GetCharIndexFromPosition((New-Object Drawing.Point(1, ($tail.ClientSize.Height - 1)))))
+                $atEnd = $tail.TextLength -eq 0 -or $bottom -ge $tail.GetLineFromCharIndex($tail.TextLength) - 1
+                if ($text -ne $tail.Text -and $atEnd) { $tail.Text = $text; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
                 $status = @($lines | Where-Object { $_ -match '^(STEP |PROGRESS |DONE |FAILED )' })
                 if ($status.Count -and -not $job.cancel) { $progress.Text = $status[-1] }
             }

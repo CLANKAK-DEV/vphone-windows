@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.8, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.9, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -374,10 +374,14 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.8, done:** making a phone is faster: an iPhone Duo took 2 h 32 min without downloads on the
   test machine, against 3 h 58 min in 0.5.3; each step's time is in the log. vphone-linux is now part
   of this repository.
-- **Next:** 0.5.9 runs every system-cache patch on the PC (the iPhone Duo is expected to take about
-  1 h 35 min, not measured). 0.5.10 is meant to change iOS on the PC before it is installed,
-  instead of through the running phone. Neither has started. iPad mini and more apps follow in a later 0.5.x version, then
-  Apple TV and OpenGL ES.
+- **0.5.9, done:** fixes from issues and from a contributor's pull requests: the maker stops when the
+  copy to Windows fails, Phone > Mute works from the window, `vphoned.py get` keeps the old file on a
+  failed download, the installer no longer deletes folders in a folder that is not its own, and the
+  maker asks for WSL 2 and has a log box that can be scrolled back.
+- **Next:** 0.5.10 runs every system-cache patch on the PC (the iPhone Duo is expected to take about
+  1 h 35 min, not measured). 0.5.11 is meant to change iOS on the PC before it is installed,
+  instead of through the running phone. Neither has started. iPad mini and more apps follow in a
+  later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
