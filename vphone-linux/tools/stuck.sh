@@ -1,7 +1,7 @@
 #!/bin/bash
 # Boot the VM, wait, then show where every CPU is (pc, sp, lr, cpsr) and the
 # code around CPU0's pc.   stuck.sh <vm-dir> <seconds> [extra qemu args]
-VM=$1; WAIT=${2:-90}; shift 2
+VM=$1; WAIT=${2:-90}; shift $(( $# < 2 ? $# : 2 ))   # with one argument, "shift 2" fails and leaves the VM in "$@"
 PORT=$((12400 + RANDOM % 500))
 SMP=${SMP:-8} timeout $((WAIT + 60)) "$(dirname "$0")/../run-vphone.sh" "$VM" -gdb tcp::$PORT "$@" > "$VM/stuck.out" 2>&1 &
 sleep "$WAIT"

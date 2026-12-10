@@ -1,0 +1,271 @@
+"""Run the real scripts against fakes: no VM, no QEMU, no network, no Apple files. Linux/WSL only.
+
+Each test copies a script into a throwaway tree with fake helpers (curl, sleep, vphoned.sh ...) on
+PATH, so a script that would loop for ever or report success wrongly is caught by a short timeout.
+"""
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(cmd, cwd, env=None, timeout=30):
+    """Run in its own session; on a timeout kill the whole group and return code 124."""
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            start_new_session=True, text=True)
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+        return proc.returncode, out
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, 9)
+        out, _ = proc.communicate()
+        return 124, out
+
+
+def write(path, text, mode=0o755):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text(text)
+    Path(path).chmod(mode)
+
+
+@unittest.skipUnless(shutil.which("bash"), "needs bash")
+class ScriptFixTests(unittest.TestCase):
+    def setUp(self):
+        self.dir = Path(tempfile.mkdtemp(prefix="vphone-script-tests-"))
+        self.addCleanup(shutil.rmtree, self.dir, ignore_errors=True)
+        self.bin = self.dir / "bin"
+        write(self.bin / "sleep", "#!/bin/bash\nexit 0\n")  # no waiting in tests
+
+    def env(self, **extra):
+        return dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", **extra)
+
+    # ---- create-vm.sh fetch(): a permanent error must end, a slow download must not ----
+    def fetch(self, curl_body):
+        text = (ROOT / "setup" / "create-vm.sh").read_text()
+        block = re.search(r"^remote_size\(\) \{.*?^do_firmware\(\) \{", text, re.S | re.M).group(0)
+        block = block.rsplit("do_firmware() {", 1)[0]
+        write(self.dir / "harness.sh", 'log() { :; }\nwarn() { echo "WARN $*" >&2; }\n'
+                                       'die() { echo "ERROR $*" >&2; exit 1; }\n' + block +
+                                       '\nfetch "http://fake.invalid/f.ipsw" "$1"\necho FETCH-RETURNED\n')
+        write(self.bin / "curl", curl_body)
+        return run(["bash", str(self.dir / "harness.sh"), str(self.dir / "f.ipsw")], self.dir, self.env(), timeout=20)
+
+    HEAD = ('#!/bin/bash\nfor a in "$@"; do [ "$a" = -sIL ] && { printf "HTTP/1.1 200 OK\\r\\nContent-Length: 100\\r\\n\\r\\n"; exit 0; }; done\n'
+            'while [ $# -gt 0 ]; do [ "$1" = -o ] && out=$2; shift; done\n')
+
+    def test_fetch_gives_up_on_a_permanent_error(self):
+        code, out = self.fetch(self.HEAD + "exit 22\n")
+        self.assertNotEqual(code, 124, "fetch() retried for ever on a 404/403")
+        self.assertNotEqual(code, 0)
+        self.assertNotIn("FETCH-RETURNED", out)
+
+    def test_fetch_keeps_going_while_the_download_makes_progress(self):
+        counter = self.dir / "count"
+        body = self.HEAD + (
+            f'n=$(cat "{counter}" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "{counter}"\n'
+            'head -c 5 /dev/zero >> "$out"\n'            # 5 bytes more every call
+            '[ "$(stat -c %s "$out")" -ge 100 ] && exit 0\nexit 18\n')  # 20 calls, 19 of them "interrupted"
+        code, out = self.fetch(body)
+        self.assertEqual(code, 0, out)
+        self.assertIn("FETCH-RETURNED", out)
+        self.assertEqual((self.dir / "f.ipsw").stat().st_size, 100)
+
+    # ---- boot-test.sh: exit codes and messages must tell the truth ----
+    def boot_test(self, vphoned_mode):
+        tree = self.dir / "tree"
+        shutil.copy(ROOT / "tools" / "boot-test.sh", tree / "tools" / "boot-test.sh") if (tree / "tools").exists() else None
+        write(tree / "tools" / "boot-test.sh", (ROOT / "tools" / "boot-test.sh").read_text())
+        write(tree / "run-vphone.sh", "#!/bin/bash\nexit 0\n")
+        write(tree / "tools" / "vphoned.sh",
+              '#!/bin/bash\nm=' + vphoned_mode + '\ncase "$2" in\n'
+              '/v1/health) [ "$m" = down ] && exit 1; echo \'{"status":"ok"}\';;\n'
+              '/v1/rpc) [ "$m" = ok ] && echo \'{"locked":false}\' || echo \'{"locked":true}\';;\nesac\n')
+        return run(["bash", str(tree / "tools" / "boot-test.sh"), "t1", "3"], tree, self.env(VMDIR="vms/x"))
+
+    def test_boot_test_vphoned_never_up_fails(self):
+        code, out = self.boot_test("down")
+        self.assertNotEqual(code, 0, out)
+        self.assertNotIn("vphoned up", out)
+
+    def test_boot_test_never_unlocked_fails(self):
+        code, out = self.boot_test("locked")
+        self.assertIn("not unlocked", out)
+        self.assertNotEqual(code, 0, out)
+
+    def test_boot_test_success(self):
+        code, out = self.boot_test("ok")
+        self.assertEqual(code, 0, out)
+        self.assertIn("vphoned up", out)
+        self.assertIn("unlocked", out)
+
+    # ---- scroll-measure.sh: no data must not divide by zero; no /tmp/claude-1000 ----
+    def test_scroll_measure_with_no_data(self):
+        tree = self.dir / "tree"
+        write(tree / "tools" / "scroll-measure.sh", (ROOT / "tools" / "scroll-measure.sh").read_text())
+        write(tree / "tools" / "qmp.py", "#!/bin/bash\nexit 0\n")
+        write(tree / "tools" / "thread-cpu.py", "")  # run as `python3 tools/thread-cpu.py`: prints nothing
+        write(tree / "tools" / "screen-changed.py", '#!/bin/bash\necho "$@" >> "$(dirname "$0")/../screen-args.txt"\nexit 0\n')
+        (tree / "runs" / "r1").mkdir(parents=True)
+        (tree / "runs" / "r1" / "stderr.log").write_text("")
+        code, out = run(["bash", str(tree / "tools" / "scroll-measure.sh"), "r1", "3"], tree, self.env(), timeout=30)
+        self.assertNotIn("division by zero", out)
+        self.assertEqual(code, 0, out)
+        args = (tree / "screen-args.txt").read_text()
+        self.assertNotIn("claude-1000", args)
+
+    # ---- run-vphone.sh: a missing or unreadable config.plist must not end the script silently ----
+    def test_run_vphone_without_config_plist_says_something(self):
+        vm = self.dir / "vm"
+        vm.mkdir()
+        (vm / "ecid").write_text("0x1234\n")
+        write(self.bin / "qemu-fake", '#!/bin/bash\necho "QEMU-STARTED $*"\n')
+        code, out = run(["bash", str(ROOT / "run-vphone.sh"), str(vm)], self.dir,
+                        self.env(QEMU=str(self.bin / "qemu-fake"), SMP="2", MEM="1G"), timeout=30)
+        self.assertIn("QEMU-STARTED", out, "the script ended before it reached QEMU; output: %r" % out)
+        self.assertIn("AVPBooter.vresearch1.bin", out)  # the documented fallback ROM name
+
+    # ---- import-vm.sh: a failed copy must not leave a folder that blocks the retry ----
+    def import_vm(self, src, name="myphone"):
+        tree = self.dir / "tree"
+        write(tree / "tools" / "import-vm.sh", (ROOT / "tools" / "import-vm.sh").read_text())
+        return run(["bash", str(tree / "tools" / "import-vm.sh"), str(src), name], tree, self.env(), timeout=60)
+
+    def make_source(self, with_sep=True):
+        src = self.dir / "src"
+        src.mkdir(exist_ok=True)
+        import plistlib
+        ident = plistlib.dumps({"ECID": 0x1234})
+        (src / "config.plist").write_bytes(plistlib.dumps({"machineIdentifier": ident, "romImages": {}}))
+        for name in ("Disk.img", "nvram.bin", "AVPBooter.vresearch1.bin", "AVPSEPBooter.vresearch1.bin"):
+            (src / name).write_bytes(b"x" * 100)
+        if with_sep:
+            (src / "SEPStorage").write_bytes(b"s" * 10)
+        return src
+
+    @unittest.skipUnless(shutil.which("rsync"), "needs rsync")
+    def test_import_vm_a_failed_copy_can_be_retried(self):
+        src = self.make_source(with_sep=False)
+        (src / "AVPBooter.vresearch1.bin").unlink()  # a copy that fails halfway
+        code, out = self.import_vm(src)
+        self.assertNotEqual(code, 0, out)
+        (src / "AVPBooter.vresearch1.bin").write_bytes(b"x" * 100)
+        code, out = self.import_vm(src)
+        self.assertNotIn("already exists", out)
+        self.assertEqual(code, 0, out)
+        self.assertTrue((self.dir / "tree" / "vms" / "myphone" / "ecid").exists())
+
+    # ---- stuck.sh: with only a VM argument the VM path must not reach QEMU a second time ----
+    def test_stuck_with_only_the_vm_argument(self):
+        tree = self.dir / "tree"
+        write(tree / "tools" / "stuck.sh", (ROOT / "tools" / "stuck.sh").read_text())
+        write(tree / "run-vphone.sh", '#!/bin/bash\necho "$@" > "$(dirname "$0")/args.txt"\n')
+        vm = self.dir / "vm"
+        vm.mkdir()
+        run(["bash", str(tree / "tools" / "stuck.sh"), str(vm)], tree, self.env(), timeout=20)
+        args = (tree / "args.txt").read_text().split()
+        self.assertEqual(args.count(str(vm)), 1, "the VM path was passed twice: %r" % args)
+
+    # ---- dfu-diagnose.sh: the exporter that dfu-up.sh starts (absolute path) is "running" ----
+    def test_dfu_diagnose_sees_the_exporter_started_with_an_absolute_path(self):
+        exporter = self.dir / "tools" / "vusb-usbip.py"
+        exporter.parent.mkdir(exist_ok=True)
+        proc = subprocess.Popen(["bash", "-c", "sleep 30; true", "--", str(exporter)])  # cmdline names the exporter ("; true": no exec)
+        self.addCleanup(proc.kill)
+        tree = self.dir / "tree"
+        write(tree / "tools" / "dfu-diagnose.sh", (ROOT / "tools" / "dfu-diagnose.sh").read_text())
+        code, out = run(["bash", str(tree / "tools" / "dfu-diagnose.sh")], tree, os.environ.copy(), timeout=30)
+        self.assertIn("USB/IP exporter: running", out)
+
+    # ---- boot-test.sh: a run directory with a space reaches QEMU as one -qmp argument ----
+    def test_boot_test_with_a_space_in_the_directory(self):
+        tree = self.dir / "my tree"
+        write(tree / "tools" / "boot-test.sh", (ROOT / "tools" / "boot-test.sh").read_text())
+        write(tree / "run-vphone.sh", '#!/bin/bash\nprintf "%s\\n" "$@" > "$(dirname "$0")/args.txt"\n')
+        write(tree / "tools" / "vphoned.sh", "#!/bin/bash\nexit 1\n")
+        run(["bash", str(tree / "tools" / "boot-test.sh"), "t1", "3"], tree, self.env(VMDIR="vms/x"), timeout=20)
+        args = (tree / "args.txt").read_text().splitlines()
+        qmp = [a for a in args if a.startswith("unix:")]
+        self.assertEqual(len(qmp), 1, "the -qmp value was split: %r" % args)
+        self.assertTrue(qmp[0].endswith("qmp.sock,server,nowait"), qmp)
+
+    # ---- install-ipa.py: the upload path in the URL must be percent-encoded ----
+    def test_install_ipa_encodes_the_upload_path(self):
+        import importlib.util
+        import sys as _sys
+        spec = importlib.util.spec_from_file_location("install_ipa", ROOT / "tools" / "install-ipa.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sent = []
+
+        class FakeSocket:
+            def __init__(self):
+                self.buf = b""
+
+            def sendall(self, data):
+                self.buf += data
+                sent.append(data)
+
+            def recv(self, n):
+                return b'HTTP/1.1 200 OK\r\nContent-Length: 13\r\n\r\n{"result":{}}'
+
+            def close(self):
+                pass
+
+        mod.connect = lambda cid: FakeSocket()
+        for name in ("My App.ipa", "Fish&Chips.ipa"):
+            sent.clear()
+            ipa = self.dir / name
+            ipa.write_bytes(b"ipa")
+            old = _sys.argv
+            _sys.argv = ["install-ipa.py", str(ipa)]
+            try:
+                with self.subTest(name=name):
+                    mod.main()
+                    line = sent[0].split(b"\r\n", 1)[0].decode()
+                    self.assertTrue(line.startswith("PUT /v1/files/content?path="), line)
+                    target = line[len("PUT /v1/files/content?path="):-len(" HTTP/1.1")]
+                    self.assertNotIn(" ", target, line)       # a space ends the request target
+                    self.assertNotIn("&", target, line)       # an & would start another query parameter
+                    from urllib.parse import unquote
+                    self.assertEqual(unquote(target), "/var/root/Library/Caches/" + name)
+            finally:
+                _sys.argv = old
+
+    # ---- make-bundle.py: ZERO_DISK=1 skips the placeholders, as its docstring says ----
+    def test_make_bundle_zero_disk_skips_the_placeholders(self):
+        for value, expect_disk in (("1", False), ("", True)):
+            vm = self.dir / f"bundle-{value or 'unset'}"
+            vm.mkdir()
+            env = self.env(**({"ZERO_DISK": value} if value else {}))
+            env.pop("ZERO_DISK", None) if not value else None
+            code, out = run(["python3", "-I", str(ROOT / "setup" / "lib" / "make-bundle.py"), str(vm)], self.dir, env, timeout=30)
+            self.assertEqual(code, 0, out)
+            self.assertEqual((vm / "Disk.img").exists(), expect_disk, f"ZERO_DISK={value!r}: {out}")
+
+    # ---- get-firmware.py: the cache name of an unrecognised cloudOS must not change per run ----
+    def test_get_firmware_cache_name_is_stable(self):
+        catalog = ('{"device": "iPhone17,3", "pairings": [{"ios": {"name": "iOS 27.0.1", "url": '
+                   '"https://example.invalid/iPhone17,3_27.0.1_24A446_Restore.ipsw", "size": 1}, '
+                   '"recommendedCloudOS": {"name": "something odd", "url": "https://example.invalid/opaque-hash-123", "size": 2}}]}')
+        write(self.bin / "vc", "#!/bin/bash\necho '" + catalog + "'\n")
+        names = set()
+        for seed in ("1", "2", "3"):
+            code, out = run(["python3", "-I", str(ROOT / "setup" / "lib" / "get-firmware.py"), str(self.bin / "vc"),
+                             "iPhone17,3", "27.0.1"], self.dir, self.env(PYTHONHASHSEED=seed), timeout=30)
+            self.assertEqual(code, 0, out)
+            names.add([l for l in out.splitlines() if "cloudOS-unknown" in l][0].split("\t")[0])
+        self.assertEqual(len(names), 1, "the cache name changes with every run: %r" % names)
+
+    @unittest.skipUnless(shutil.which("rsync"), "needs rsync")
+    def test_import_vm_works_without_sepstorage(self):
+        code, out = self.import_vm(self.make_source(with_sep=False))
+        self.assertEqual(code, 0, out)
+
+
+if __name__ == "__main__":
+    unittest.main()

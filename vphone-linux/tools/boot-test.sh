@@ -35,15 +35,17 @@ for p in $(pgrep -f -- "$VMDIR/vm/Disk.img"); do
 done
 (WINDOW=${WINDOW:-1} REIMS_VGPU_LOG=${REIMS_VGPU_LOG:-info} GFX=1 CID=$CID SMP=${SMP:-8} \
   DFLAGS=guest_errors LOG=$R/qemu.log timeout 14400 \
-  ./run-vphone.sh "$PWD/$VMDIR/vm" -qmp unix:$R/qmp.sock,server,nowait "$@" \
+  ./run-vphone.sh "$PWD/$VMDIR/vm" -qmp "unix:$R/qmp.sock,server,nowait" "$@" \
   >"$R/serial.log" 2>"$R/stderr.log" &)
 start=$SECONDS
+up=
 for i in $(seq 1 60); do
   CID=$CID VPHONED_TIMEOUT=8 timeout 10 tools/vphoned.sh GET /v1/health 2>/dev/null \
-    | grep -q '"status":"ok"' && break
+    | grep -q '"status":"ok"' && { up=1; break; }
   grep -a -q 'fatal' "$R/stderr.log" && { echo "fatal t=$((SECONDS-start))"; exit 1; }
   sleep 10
 done
+[ -n "$up" ] || { echo "vphoned not up t=$((SECONDS-start))"; exit 1; }
 echo "vphoned up t=$((SECONDS-start))"
 for i in $(seq 1 20); do
   r=$(CID=$CID timeout 90 tools/vphoned.sh POST /v1/rpc \
@@ -53,3 +55,4 @@ for i in $(seq 1 20); do
   sleep 15
 done
 echo "not unlocked t=$((SECONDS-start))"
+exit 1

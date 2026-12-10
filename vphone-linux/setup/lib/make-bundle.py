@@ -53,7 +53,7 @@ plistlib.dump({
 }, open(os.path.join(vm, "config.plist"), "wb"))
 open(os.path.join(vm, "ecid"), "w").write("0x%x\n" % ecid)
 
-if os.environ.get("ZERO_DISK", "") != "0":
+if os.environ.get("ZERO_DISK", "") != "1":   # ZERO_DISK=1 skips them (see the docstring)
     # sparse placeholders (truncate costs nothing but needs the fs though)
     for name, size in (("Disk.img", 64 * 2**30),
                        ("nvram.bin", 33570816),

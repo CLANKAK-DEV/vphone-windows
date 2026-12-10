@@ -13,11 +13,14 @@ done
 # Home, then Settings: retry the tap until the screen changes (a tap during the Home animation
 # is lost), and give up if Settings never opens.
 tools/qmp.py $Q home; sleep 4
+# The screen dumps go to a private temp directory, removed when the script ends.
+shots=$(mktemp -d "${TMPDIR:-/tmp}/scroll-measure.XXXXXX")
+trap 'rm -rf "$shots"' EXIT
 opened=
 for try in 1 2 3; do
-  tools/screen-changed.py $Q save /tmp/claude-1000/screen-home.ppm
+  tools/screen-changed.py $Q save "$shots/screen-home.ppm"
   tools/qmp.py $Q tap 1089 1953; sleep 8
-  if tools/screen-changed.py $Q /tmp/claude-1000/screen-home.ppm; then opened=1; break; fi
+  if tools/screen-changed.py $Q "$shots/screen-home.ppm"; then opened=1; break; fi
 done
 [ -n "$opened" ] || { echo "Settings did not open"; exit 1; }
 for i in 1 2; do
@@ -33,5 +36,5 @@ for i in 1 2 3 4 5 6; do
 done
 wait; sleep 2
 tail -n +$((n0+1)) runs/$R/stderr.log | grep -a "reims-vgpu stats" | sed -E 's/.*guest ([0-9.]+)\/s, max gap ([0-9.]+) ms.*/\1 \2/' |
-  awk '$1>0 {n++; f+=$1; if ($2>g) g=$2; printf "%s/%s ", $1, int($2)} END {printf "\nframes/s avg %.1f over %d s, worst gap %d ms\n", f/n, n, g}'
-awk '{s=0; for(i=5;i<=12;i++) s+=$i; print s/8}' runs/$R/scroll-thr.txt | awk '{t+=$1; n++} END {printf "vCPU busy avg %.0f%%\n", t/n}'
+  awk '$1>0 {n++; f+=$1; if ($2>g) g=$2; printf "%s/%s ", $1, int($2)} END {if (n == 0) print "\nno frame statistics (boot with REIMS_VGPU_STATS=1)"; else printf "\nframes/s avg %.1f over %d s, worst gap %d ms\n", f/n, n, g}'
+awk '{s=0; for(i=5;i<=12;i++) s+=$i; print s/8}' runs/$R/scroll-thr.txt | awk '{t+=$1; n++} END {if (n == 0) print "no vCPU data"; else printf "vCPU busy avg %.0f%%\n", t/n}'
