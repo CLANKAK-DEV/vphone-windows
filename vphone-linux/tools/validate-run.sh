@@ -20,4 +20,8 @@ CID=$CID timeout 200 tools/vphoned.sh POST /v1/rpc \
   "{\"method\":\"apps.launch\",\"params\":{\"bundle_id\":\"$B\"},\"id\":1}" | head -c 100; echo
 sleep 40
 journalctl -k --since "$since" --no-pager 2>/dev/null | grep -i xid | tail -2
-echo "validation errors: $(grep -c 'Validation Error' runs/$RUN/validation.log 2>/dev/null)"
+if [ -f "runs/$RUN/validation.log" ]; then
+  echo "validation errors: $(grep -c 'Validation Error' "runs/$RUN/validation.log" || true)"
+else
+  echo "validation errors: unknown (runs/$RUN/validation.log was not written: the validation layer did not load)"
+fi

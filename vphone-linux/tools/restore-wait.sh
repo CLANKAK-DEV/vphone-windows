@@ -33,6 +33,8 @@ stop_tool() {
   wait "$pid" 2>/dev/null
   [ -n "$tailer" ] && kill "$tailer" 2>/dev/null
 }
+# The tool is in its own session, so Ctrl-C or a kill of this script does not reach it: stop it here.
+trap 'stop_tool; exit 130' INT TERM HUP
 while kill -0 "$pid" 2>/dev/null; do
   if [ -z "$finished_at" ] && grep -q -i -E 'status: restore finished|restore finished' "$LOG"; then
     finished_at=$SECONDS

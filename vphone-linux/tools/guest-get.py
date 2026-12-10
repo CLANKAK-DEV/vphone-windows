@@ -10,7 +10,10 @@ if os.path.exists(uds):  # a VSOCK=uds VM (qemu branch vsock-uds)
     s.sendall(b"CONNECT 1339\n")
     line = b""
     while not line.endswith(b"\n"):
-        line += s.recv(1)
+        c = s.recv(1)
+        if not c:
+            sys.exit("the vsock socket closed during CONNECT")
+        line += c
 else:
     s = socket.socket(socket.AF_VSOCK, socket.SOCK_STREAM)
     for opt in (socket.SO_VM_SOCKETS_BUFFER_MAX_SIZE, socket.SO_VM_SOCKETS_BUFFER_SIZE):

@@ -19,6 +19,8 @@ for line in open(sys.argv[1]):
     m = re.match(r'\s*([\d.]+)%\s+(\d+)\s+\[(.)\]\s+(.*)', line)
     if m: cnt[m.group(4).strip()] += int(m.group(2))
 tot = sum(cnt.values()); acc = {k: 0 for k in cats}
+if not tot:
+    sys.exit("no samples in %s (did perf record anything? is the perf version able to read it?)" % sys.argv[1][:-5])
 for s, n in cnt.items():
     for k, r in cats.items():
         if r.search(s): acc[k] += n; break

@@ -22,6 +22,8 @@ if payload[:3] == b"bvx":
     lib.lzfse_decode_buffer.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_char_p, ctypes.c_size_t, ctypes.c_void_p]
     out = ctypes.create_string_buffer(len(payload) * 16)
     n = lib.lzfse_decode_buffer(out, len(out), payload, len(payload), None)
-    payload = out.raw[:n]
+    if not n:   # corrupt data, or it expands to more than 16 times its size
+        sys.exit("LZFSE decoding failed: not writing %s" % sys.argv[2])
+    payload = ctypes.string_at(out, n)   # not out.raw[:n]: that copies the whole 16x buffer first
 open(sys.argv[2], "wb").write(payload)
 print(len(payload), "bytes", payload[:4])

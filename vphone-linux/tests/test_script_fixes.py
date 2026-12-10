@@ -267,6 +267,241 @@ class ScriptFixTests(unittest.TestCase):
         code, out = self.import_vm(self.make_source(with_sep=False))
         self.assertEqual(code, 0, out)
 
+    # ---- perf-tlb-share.sh: an empty perf.data must say so, not crash with a traceback ----
+    def test_perf_tlb_share_with_no_samples(self):
+        write(self.bin / "perf", "#!/bin/bash\nexit 0\n")  # `perf report` printing nothing
+        data = self.dir / "perf.data"
+        data.write_text("")
+        code, out = run(["bash", str(ROOT / "tools" / "perf-tlb-share.sh"), str(data)], self.dir, self.env(), timeout=30)
+        self.assertNotIn("Traceback", out)
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("no samples", out)
+
+    # ---- validate-run.sh: a missing validation.log must not print an empty error count ----
+    def validate_run(self, log_text):
+        tree = self.dir / "vtree"
+        write(tree / "tools" / "validate-run.sh", (ROOT / "tools" / "validate-run.sh").read_text())
+        write(tree / "tools" / "boot-test.sh", "#!/bin/bash\nexit 0\n")
+        write(tree / "tools" / "vphoned.sh", "#!/bin/bash\necho '{}'\n")
+        write(self.bin / "journalctl", "#!/bin/bash\nexit 0\n")
+        if log_text is not None:
+            write(tree / "runs" / "r1" / "validation.log", log_text, 0o644)
+        return run(["bash", str(tree / "tools" / "validate-run.sh"), "r1", "3", "com.example.app"], tree, self.env(), timeout=30)
+
+    def test_validate_run_without_a_log_says_so(self):
+        code, out = self.validate_run(None)
+        self.assertNotRegex(out, r"validation errors: *$", out)
+        self.assertIn("validation.log", out.split("validation errors:")[-1])
+
+    def test_validate_run_counts_errors(self):
+        code, out = self.validate_run("Validation Error: a\nValidation Error: b\nnote\n")
+        self.assertIn("validation errors: 2", out)
+
+    # ---- set-scale.sh: a QEMU without guest-cid in its command line must not end the script silently ----
+    def test_set_scale_without_guest_cid_in_the_command_line(self):
+        import threading
+        import time
+        for cmd_extra, want in (("", "vsock CID 3"), (",guest-cid=5", "vsock CID 5")):
+            with self.subTest(cmdline=cmd_extra or "no guest-cid"):
+                tree = self.dir / ("stree" + str(len(cmd_extra)))
+                vm = tree / "vms" / "x"
+                vm.mkdir(parents=True)
+                for name in ("nvram.bin", "Disk.img"):
+                    (vm / name).write_bytes(b"")
+                (vm / "gfx-res.3x").write_text("1290x2796\n")
+                write(tree / "tools" / "set-scale.sh", (ROOT / "tools" / "set-scale.sh").read_text())
+                write(tree / "tools" / "display-scale.py", "print('boot video (3x)')\n", 0o644)
+                write(tree / "tools" / "guest-dt-scale.py", "", 0o644)
+                pidfile = tree / "qemu.pid"
+                write(tree / "tools" / "vphoned.sh",
+                      f'#!/bin/bash\n[[ "$*" == *system.shutdown* ]] && kill $(cat "{pidfile}")\nexit 0\n')
+                fake = self.dir / "fakebin"
+                fake.mkdir(exist_ok=True)
+                if not (fake / "qemu-system-aarch64").exists():
+                    (fake / "qemu-system-aarch64").symlink_to(shutil.which("python3"))
+                proc = subprocess.Popen([str(fake / "qemu-system-aarch64"), "-c", "import time; time.sleep(60)",
+                                         f"file={vm}/Disk.img,format=raw{cmd_extra}"], start_new_session=True)
+                threading.Thread(target=proc.wait, daemon=True).start()   # reap it, or kill -0 still sees a zombie
+                pidfile.write_text(str(proc.pid))
+                time.sleep(0.5)
+                try:
+                    code, out = run(["bash", str(tree / "tools" / "set-scale.sh"), "vms/x", "2"], tree, self.env(), timeout=30)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                self.assertIn(want, out)
+                self.assertEqual(code, 0, out)
+
+    # ---- guest-get.py: a closed socket during the CONNECT handshake must end it, not spin ----
+    def test_guest_get_stops_when_the_socket_closes_during_connect(self):
+        import socket
+        import threading
+        vs = self.dir / "vs"
+        vs.mkdir()
+        srv = socket.socket(socket.AF_UNIX)
+        srv.bind(str(vs / "7.sock"))
+        srv.listen(1)
+
+        def accept_and_close():
+            c, _ = srv.accept()
+            c.recv(64)          # take the CONNECT line, then close without answering
+            c.close()
+        threading.Thread(target=accept_and_close, daemon=True).start()
+        self.addCleanup(srv.close)
+        code, out = run(["python3", "-I", str(ROOT / "tools" / "guest-get.py"), "7", "/x", str(self.dir / "o")],
+                        self.dir, self.env(VSOCK_DIR=str(vs)), timeout=8)
+        self.assertNotEqual(code, 124, "guest-get.py spins on a closed connection")
+        self.assertNotEqual(code, 0, out)
+
+    # ---- restore-wait.sh: interrupting it must stop the restore tool it started ----
+    def test_restore_wait_stops_the_tool_when_interrupted(self):
+        import signal
+        import time
+        env = dict(os.environ)       # the real sleep: the tool must keep running until it is stopped
+        proc = subprocess.Popen(["bash", str(ROOT / "tools" / "restore-wait.sh"), str(self.dir / "r.log"),
+                                 "/bin/sleep", "7771"], env=env, start_new_session=True,
+                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        self.addCleanup(subprocess.run, ["pkill", "-f", "^/bin/sleep 7771"])
+        time.sleep(1.5)
+        proc.send_signal(signal.SIGTERM)
+        try:
+            proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+        time.sleep(1)
+        left = subprocess.run(["pgrep", "-f", "^/bin/sleep 7771"], capture_output=True, text=True).stdout.split()
+        self.assertEqual(left, [], "the restore tool is still running after the wrapper was terminated")
+
+    # ---- dfu-stop.sh: a VM directory with a space in its name ----
+    def test_dfu_stop_with_a_space_in_the_vm_path(self):
+        import threading
+        import time
+        vm = self.dir / "my vm"
+        vm.mkdir()
+        (vm / "Disk.img").write_bytes(b"")
+        fake = self.dir / "fakebin"
+        fake.mkdir(exist_ok=True)
+        if not (fake / "qemu-system-aarch64").exists():
+            (fake / "qemu-system-aarch64").symlink_to(shutil.which("python3"))
+        proc = subprocess.Popen([str(fake / "qemu-system-aarch64"), "-c", "import time; time.sleep(60)",
+                                 f"file={vm}/Disk.img,format=raw"], start_new_session=True)
+        threading.Thread(target=proc.wait, daemon=True).start()
+        time.sleep(0.5)
+        try:
+            code, out = run(["bash", str(ROOT / "tools" / "dfu-stop.sh"), str(vm)], self.dir, self.env(), timeout=30)
+            time.sleep(0.5)
+            self.assertIsNotNone(proc.poll(), "the VM keeps running: " + out)
+            self.assertIn("stopped QEMU", out)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+
+    # ---- new-vm.sh: bad arguments must not leave a half-made VM ----
+    def test_new_vm_with_a_bad_ecid_leaves_nothing(self):
+        tree = self.dir / "nvtree"
+        write(tree / "tools" / "new-vm.sh", (ROOT / "tools" / "new-vm.sh").read_text())
+        write(tree / "OpenAVB" / "OpenAVB.bin", "OpenBootROM: x\n", 0o644)
+        write(tree / "OpenSEP" / "OpenSEP.bin", "sep\n", 0o644)
+        for args, env in ((["zzzz"], {}), ([], {"MEM_GIB": "abc"})):
+            vm = tree / ("vm-" + (args[0] if args else "mem"))
+            code, out = run(["bash", str(tree / "tools" / "new-vm.sh"), str(vm)] + args, tree, self.env(**env), timeout=30)
+            with self.subTest(args=args, env=env):
+                self.assertNotEqual(code, 0, out)
+                self.assertFalse(vm.exists(), "a half-made VM was left behind: " + out)
+
+    # ---- scroll-bench.sh: a failed boot must stop it ----
+    def test_scroll_bench_stops_when_the_boot_fails(self):
+        tree = self.dir / "sbtree"
+        write(tree / "tools" / "scroll-bench.sh", (ROOT / "tools" / "scroll-bench.sh").read_text())
+        write(tree / "tools" / "boot-test.sh", "#!/bin/bash\necho 'fatal t=3'\nexit 1\n")
+        write(tree / "tools" / "scroll-measure.sh", "#!/bin/bash\necho MEASURE-RAN\n")
+        code, out = run(["bash", str(tree / "tools" / "scroll-bench.sh"), "r1", "3"], tree, self.env(), timeout=30)
+        self.assertNotIn("MEASURE-RAN", out)
+        self.assertNotEqual(code, 0, out)
+
+    # ---- start-vm.sh: a launcher that dies at once is reported at once; --cid needs a value ----
+    def test_start_vm_reports_a_dead_launcher_at_once(self):
+        src = self.dir / "svsrc"
+        write(src / "run-vphone.sh", "#!/bin/bash\necho 'ecid: No such file' >&2\nexit 1\n")
+        dev = self.dir / "svdev"
+        (dev / "a").mkdir(parents=True)
+        (dev / "a" / "Disk.img").write_bytes(b"")
+        sleeps = self.dir / "sleeps"
+        write(self.bin / "sleep", f'#!/bin/bash\necho "$@" >> "{sleeps}"\nexit 0\n')
+        env = self.env(VSETUP_SRC=str(src), VSETUP_DEVICES=str(dev))
+        code, out = run(["bash", str(ROOT / "setup" / "start-vm.sh"), "--no-unlock", "a"], self.dir, env, timeout=30)
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("QEMU did not start", out)
+        waited = len(sleeps.read_text().split("\n")) - 1 if sleeps.exists() else 0
+        self.assertLess(waited, 10, f"waited {waited} times for a launcher that had already exited")
+        code, out = run(["bash", str(ROOT / "setup" / "start-vm.sh"), "--cid"], self.dir, env, timeout=30)
+        self.assertNotIn("unbound variable", out)
+
+    # ---- perf-apps.sh: no hard-wired /tmp/claude-1000 ----
+    def test_perf_apps_default_output_dir_is_private(self):
+        tree = self.dir / "patree"
+        write(tree / "tools" / "perf-apps.sh", (ROOT / "tools" / "perf-apps.sh").read_text())
+        write(tree / "tools" / "boot-test.sh", "#!/bin/bash\necho booted\n")
+        tmp = self.dir / "tmp"
+        tmp.mkdir()
+        code, out = run(["bash", str(tree / "tools" / "perf-apps.sh"), "r1", "3"], tree,
+                        self.env(TMPDIR=str(tmp), PERF_OUT=""), timeout=30)
+        self.assertFalse(Path("/tmp/claude-1000/perf-apps").exists() and not list(tmp.iterdir()),
+                         "the output went to the hard-wired /tmp/claude-1000")
+        self.assertTrue(list(tmp.iterdir()), "no output folder was made under $TMPDIR: " + out)
+
+    # ---- pin-threads.sh / json_query.py: say what is wrong ----
+    def test_pin_threads_with_no_such_process(self):
+        code, out = run(["bash", str(ROOT / "tools" / "pin-threads.sh"), "999999", "show"], self.dir, self.env(), timeout=30)
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("no process", out)
+
+    def test_json_query_without_arguments_prints_usage(self):
+        code, out = run(["python3", "-I", str(ROOT / "setup" / "lib" / "json_query.py")], self.dir, self.env(), timeout=30)
+        self.assertNotIn("Traceback", out)
+        self.assertNotEqual(code, 0, out)
+
+    # ---- im4p_payload.py: a failed LZFSE decode must not write an empty file and exit 0 ----
+    def run_im4p(self, decoded):
+        import ctypes
+        import runpy
+        import sys as _sys
+        payload = b"bvx2" + b"\0" * 8
+        buf = b"\x30" + bytes([2 + len(payload)]) + b"\x04" + bytes([len(payload)]) + payload
+        src, dst = self.dir / "in.im4p", self.dir / "out.bin"
+        src.write_bytes(buf)
+        dst.unlink(missing_ok=True)
+
+        class Lib:
+            pass
+
+        def decode(out, outlen, inp, inlen, scratch):
+            if decoded:
+                ctypes.memmove(out, decoded, len(decoded))
+            return len(decoded)
+        lib = Lib()
+        lib.lzfse_decode_buffer = decode
+        old_cdll, old_argv = ctypes.CDLL, _sys.argv
+        ctypes.CDLL = lambda *a, **k: lib
+        _sys.argv = ["im4p_payload.py", str(src), str(dst)]
+        try:
+            runpy.run_path(str(ROOT / "tools" / "im4p_payload.py"), run_name="__main__")
+            return 0, dst
+        except SystemExit as e:
+            return (e.code if e.code is not None else 0), dst
+        finally:
+            ctypes.CDLL, _sys.argv = old_cdll, old_argv
+
+    def test_im4p_payload_reports_a_failed_decode(self):
+        code, dst = self.run_im4p(b"")
+        self.assertNotEqual(code, 0)
+        self.assertFalse(dst.exists() and dst.stat().st_size == 0, "an empty output file was written")
+
+    def test_im4p_payload_writes_the_decoded_bytes(self):
+        code, dst = self.run_im4p(b"hello world")
+        self.assertEqual(code, 0)
+        self.assertEqual(dst.read_bytes(), b"hello world")
+
 
 if __name__ == "__main__":
     unittest.main()

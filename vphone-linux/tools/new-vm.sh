@@ -27,6 +27,11 @@ for f in "$OPENAVB" "$OPENSEP"; do
   [ -f "$f" ] || { echo "missing $f (unzip vphone-cli's release, see docs/CREATE-ON-LINUX.md)" >&2; exit 1; }
 done
 grep -aq 'OpenBootROM:' "$OPENAVB" || { echo "$OPENAVB is not OpenAVB" >&2; exit 1; }
+# Check the numbers now: the Python below would fail on them after the files were made.
+[[ -z $ECID || $ECID =~ ^(0[xX])?[0-9a-fA-F]{1,16}$ ]] || { echo "ECID must be 1 to 16 hex digits: $ECID" >&2; exit 1; }
+for v in "${MEM_GIB:-8}" "${CPUS:-8}"; do
+  [[ $v =~ ^[0-9]+$ ]] || { echo "MEM_GIB and CPUS must be whole numbers: $v" >&2; exit 1; }
+done
 
 mkdir -p "$VM"
 cp "$OPENAVB" "$VM/OpenAVB.bin"
