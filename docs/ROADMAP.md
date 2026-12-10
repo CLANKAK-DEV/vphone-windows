@@ -81,6 +81,7 @@ speed and games.
 | 0.5.8 | Faster phone creation | Released: an iPhone Duo was made in 2 h 32 min without downloads (3 h 58 min in 0.5.3) |
 | 0.5.9 | All system-cache patches on the PC | Every dyld shared cache patch runs on the copy in WSL; an iPhone Duo in about 1 h 35 min without downloads |
 | 0.5.10 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
+| 0.5.11 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -325,6 +326,41 @@ Decided on 2026-12-09. Not started until 0.5.9 is out.
 - [ ] Make the cache patches, and the app and cryptex installation, on the PC; then restore.
 - [ ] Measure a whole iPhone Duo and iPhone 16 creation, and boot both on Windows.
 
+## 0.5.11 — running speed
+
+Decided on 2026-12-09, after 0.5.10. Only the speed of the running phone counts here, not the time to
+make it. Opening an app is a chain of steps that wait for each other: 2.4 of the 8 guest CPUs were busy,
+and graphics used under 5% of the host CPU. So the speed is that of one translated CPU. Of the busy time
+while opening an app, translated iOS code was 58%, address translation 11%, locks and waking 6%, and
+translating 2.6% ([benchmarks](benchmarks.md#where-the-guest-cpus-time-goes-while-opening-an-app)). In the
+translated code, writing the phone's registers back to memory was 23%, TLB checks 17%, and interrupt
+checks and finding the next block 16% ([translation research](research-translation.md#what-the-translated-code-consists-of)).
+
+What could still be done, largest possible gain first. The limits are arithmetic on those profiles; real
+gains are smaller.
+
+| Idea | Removes | At most | Effort | Plan |
+|---|---|---|---|---|
+| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.11: prototype and measure |
+| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.11: try once, no long A/B run |
+| The processor's own page tables, inside a virtual machine | TLB checks and page walks | About a quarter | Very large: a new execution engine | Only if the prototype shows a clear gain |
+| A compiler such as LLVM for often-used code, or iOS's shared cache compiled once on the user's PC | Better integer code, less register traffic | Unknown | Very large; needs the first row | Only if the prototype shows a clear gain |
+| One TLB check for neighbouring memory accesses | Part of the TLB checks | About 3% | Medium | Not planned |
+| Keep translations between starts | Translating (2.6%) | A few percent; a better first start | Medium | Not planned |
+| iOS does less while opening an app (more services trimmed) | Steps in the chain | Depends on the app | Small | Only as a menu choice, keeping iOS's own defaults |
+| Upstream's translation-engine changes | — | A few percent each time | Ongoing | Merged regularly |
+
+Already done or tried (0.5.6): longer blocks are on (7–9% sooner); the return-address prefetch is off
+(about 2%); dropping unread condition flags and dropping only the oldest translations showed no clear gain.
+
+- [ ] Prototype: keep guest registers in x86 registers across memory accesses within a block, and measure
+      opening apps on the iPhone 16 and iPhone Duo in one start with a switch.
+- [ ] Try large pages for the translated-code buffer.
+- [ ] Write down the result and decide on the larger plans.
+
+A phone that feels like a real one is not within reach on x86. Even if the prototype works well, opening an
+app (3 to 6 s now) gets shorter, not close to a second.
+
 ## Later 0.5.x — iPad and more apps
 
 - [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
@@ -339,8 +375,8 @@ Decided on 2026-12-09. Not started until 0.5.9 is out.
 
 ## Alongside these versions
 
-Launch speed has no version of its own. Most of the time is spent in translated iOS code, so gains
-are expected from upstream's translation engine; we merge it regularly. Needed from people with other
+Launch speed has its own version, 0.5.11, and between versions gains are expected from upstream's
+translation engine; we merge it regularly. Needed from people with other
 hardware: AMD graphics, Windows 10, a second PC, a real game controller, and osu! played by hand.
 
 Version 0.6.0 waits until several other people's PCs have made a phone from nothing and use it.
