@@ -443,6 +443,18 @@ Decided on 2026-12-09. Not started until 0.5.10 is out.
 - [ ] Make the cache patches, and the app and cryptex installation, on the PC; then restore.
 - [ ] Measure a whole iPhone Duo and iPhone 16 creation, and boot both on Windows.
 
+## Alongside 0.5.14 — two small parts of 0.5.15, brought forward
+
+Decided on 2026-12-10. Two reports that day (a first start that took far too long on six performance
+cores, and a user who could not tell why) were about the first use, and were only understood from
+the logs. These two parts are small and do not wait for the rest of 0.5.15.
+
+- [ ] Before making a phone, and before a first start, check the PC and say plainly whether it will
+      do: performance cores (and how many CPUs the phone will get), memory, free space on the drive,
+      WSL. Today the maker checks memory and space only, and the launcher says nothing.
+- [ ] While making a phone and during the first start, show which step it is and about how long is
+      left, from the step times that are already recorded, instead of one line of status.
+
 ## 0.5.15 — making a phone without reading a log
 
 Decided on 2026-12-10. A ready-made phone cannot be given out, so the user's own PC has to make it. The
