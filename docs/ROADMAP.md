@@ -373,6 +373,9 @@ Decided on 2026-12-10.
       (The item under 0.5.10 above.)
 - [ ] AMD cards: act on the reporters' answers to 0.5.10 in issues 12 and 27, if any have come. Add the
       log of what ran before a device loss, which 0.5.10 did not do.
+- [ ] **Help > Save logs for a report...**: one ZIP with the phone folder's `qemu.err.log` and `serial.log`,
+      the version, and the PC's processor, graphics card and memory. Today **Report a problem** only opens
+      GitHub, and a user has to be told which files to find. Nothing is sent: the user attaches the ZIP.
 - [ ] Make a phone through the maker window's default path, which downloads the tools archive.
 - [ ] Make an iPhone 16 with the current version and record its times.
 - [x] Export an iPhone Duo and record the ZIP's size and time: 12.8 GB in 415 s on the test machine (2026-12-10; an iPhone 16 the same day, 15.4 GB in 456 s).
