@@ -4,6 +4,15 @@
 
 ### Fixed
 
+- **The launcher checks what it takes from the phone folder.** The `ecid` and `gfx-res` files and the
+  two boot ROM names in `config.plist` went into QEMU's command line as they were, so an imported
+  phone could add QEMU options (a comma) or name a boot ROM outside its folder (`../..`). They are
+  now checked (hexadecimal ECID, `WIDTHxHEIGHT`, plain file names) and the launcher stops with a
+  message. A comma in the phone folder's path, which already broke QEMU's `-M` and `-drive`
+  options, is now refused with a message, like `[` and `]`; the Import and Make dialogs refuse it
+  too. Checked with a new test (`app/tests/phone-config.ps1`) that runs the real function on 2
+  good and 9 hostile phone folders; QEMU itself was not started with these values.
+
 - The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow").
   The user whose report led to it has an internal NVMe SSD that was idle, so the drive was not the
   cause there. The status now names what is seen, not a cause: "First start: iOS is running very

@@ -5,6 +5,8 @@ title: Troubleshooting
 | What you see | What to do |
 |---|---|
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run **Phones** from the Start menu, choose **Add a phone folder...** and pick the folder that contains those files. |
+| "The path of the phone folder has a comma in it" | Move or rename the phone folder so that its path has no comma. QEMU reads a comma in a path as the start of another option. |
+| "ecid does not hold an ECID", "gfx-res does not hold a screen size", "names a boot ROM that is not a plain file name" | A file in the phone folder holds something the launcher will not pass to QEMU. This happens with a phone imported from an export that someone edited. Import the phone again from a trusted export. |
 | "The path of the phone folder has [ or ] in it" | Move or rename the phone folder so that its path has no square brackets. Windows PowerShell cannot write the emulator's log files to such a folder. |
 | "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. See [recovery mode](#recovery-mode). |
 | "The emulator stopped because of an error", or the window closes at once | See [the section below](#the-emulator-stopped-because-of-an-error). |
