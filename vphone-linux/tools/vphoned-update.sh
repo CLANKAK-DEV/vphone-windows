@@ -50,12 +50,17 @@ s.sendall((
     "Host: localhost\r\nContent-Type: application/octet-stream\r\n"
     f"Content-Length: {len(data)}\r\n\r\n").encode() + data)
 reply = b""
+def more():
+    chunk = s.recv(65536)
+    if not chunk:  # an early close returns b"" for ever: stop instead of looping
+        sys.exit("vphoned closed the connection before the reply was complete")
+    return chunk
 while b"\r\n\r\n" not in reply:
-    reply += s.recv(65536)
+    reply += more()
 head, body = reply.split(b"\r\n\r\n", 1)
 length = next(int(l.split(b":")[1]) for l in head.split(b"\r\n") if l.lower().startswith(b"content-length"))
 while len(body) < length:
-    body += s.recv(65536)
+    body += more()
 s.close()
 dt = time.time() - t0
 print(f"uploaded {len(data)} bytes in {dt:.1f} s ({len(data) / dt / 1e6:.2f} MB/s): {body.decode()}")

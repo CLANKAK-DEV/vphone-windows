@@ -42,6 +42,15 @@
   Checked: `app/tests/transfer.ps1` runs the real script on small fake phones; the four checks fail on
   the old script and pass now. Not verified: a real phone, a share on another PC (the test uses
   `\\localhost\C$`), and that the "not enough free space" error still fires.
+- **WSL tools `vphoned.sh` and `vphoned-update.sh`:**
+  - `vphoned-update.sh` looped for ever, using a whole CPU core, when vphoned closed the connection
+    before its reply was complete. It now stops with "vphoned closed the connection".
+  - `vphoned.sh` sent a character count as `Content-Length`, so for a JSON body with a non-ASCII
+    character the header was smaller than the body that followed. It now counts bytes. (What
+    vphoned does with such a request was not tested.)
+  Checked: `vphone-linux/tests/test_vphoned_tools.py` runs both real scripts in WSL (Ubuntu) against
+  a fake guest and a fake `socat`; 3 of its 4 tests fail on the old scripts, all 4 pass now.
+  Not verified: a real phone, and a real `socat` or `AF_VSOCK` connection.
 
 ## 0.5.8 — 2026-12-09
 

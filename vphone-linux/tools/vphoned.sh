@@ -28,7 +28,8 @@ else target=VSOCK-CONNECT:$cid:1339,setsockopt=40:2:$buf,setsockopt=40:0:$buf; f
   [ -S "$uds" ] && printf 'CONNECT 1339\n'
   printf '%s %s HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n' "$method" "$path"
   if [ -n "$body" ]; then
-    printf 'Content-Type: application/json\r\nContent-Length: %d\r\n' "${#body}"
+    # bytes, not characters: ${#body} counts characters in a UTF-8 locale
+    printf 'Content-Type: application/json\r\nContent-Length: %d\r\n' "$(printf '%s' "$body" | wc -c)"
   fi
   printf '\r\n%s' "$body"
 } | socat -T "${VPHONED_TIMEOUT:-300}" STDIN,ignoreeof!!STDOUT "$target" | sed '1,/^\r$/d'
