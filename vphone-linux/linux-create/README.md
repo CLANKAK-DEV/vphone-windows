@@ -72,14 +72,9 @@ selection: it must reject an absent or ambiguous match rather than try another a
 `VPHONE_GUEST_SYSTEM`, `VPHONE_GUEST_XART`, and `VPHONE_GUEST_PREBOOT` select absolute guest
 mount paths, passed as literal arguments. Askpass helpers are private to each run.
 
-Linux `cfw install` stages the shared cache once for all dyld verbs, on every device,
-under its existing private work directory (`/var/tmp` by default). It downloads the
-cache chunks and undo files, keeps an original and a patched local copy, and copies
-changed 1 MiB blocks back over SSHFS once before continuing with installation.
-Apply, re-run, undo conversion and revert all use that local copy. Failed optional
-verbs retain their resulting local bytes; a failed required X1 bootstrap stops the
-install before copy-back. If staging fails before any verb runs, the install uses
-the mounted cache directly. Diff or copy-back errors abort rather than retrying verbs.
+Linux `cfw install` stages the two X1 shared-cache patch verbs under its existing private
+work directory (`/var/tmp` by default). Each verb downloads the cache chunks, keeps an
+original and a patched local copy, and copies changed 1 MiB blocks back over SSHFS.
 Allow space for two copies of the cache and its undo files on that local filesystem.
 The patcher, re-attestation and word undo format are unchanged. Copy-back synchronizes
 each changed chunk and compares the written blocks with a mounted-volume read-back;
@@ -91,10 +86,9 @@ recovery after process termination or power loss is provided.
 
 `[time] <phase> <seconds> s` lines use a monotonic clock and include failed phases.
 They cover mounts, guest deployment, standalone X1 images, dyld patches, Preboot and
-receipt work, with one line per invoked verb and separate cache download, local
-patch, diff, upload and rollback times, plus `cache stage total`. Nested phase times
-overlap; do not add them together. This all-verbs staging revision has not yet been
-compiled or verified against a running guest.
+receipt work, with separate cache download, local patch, diff, upload and rollback
+times. Nested phase times overlap; do not add them together. This staging path has
+not yet been compiled or verified against a running guest.
 
 Guest-free transport checks need Swift 6.4.1, Python 3.12 or later with `uv`, OpenSSH,
 and the FUSE 3 userspace library:

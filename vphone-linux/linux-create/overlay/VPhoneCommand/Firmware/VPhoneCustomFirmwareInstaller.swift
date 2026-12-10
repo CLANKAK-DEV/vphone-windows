@@ -3092,123 +3092,114 @@ struct VPhoneCustomFirmwareInstaller {
                 throw ValidationError("Required X1 boot patch \(id) failed; installation stopped before setup boot: \(error)")
             }
         }
-        func run(cachePath: String, undoDirectory: VPhoneConfinedDirectory, undoRelative: String) throws {
-            // Include cache-file arguments (camera) as well as the folder itself.
-            func dyldPatch(_ verb: String, _ args: [String]) throws {
-                let localArgs = args.map { argument -> String in
-                    if argument == dsc { return cachePath }
-                    if argument.hasPrefix(dsc + "/") {
-                        return cachePath + String(argument.dropFirst(dsc.count))
-                    }
-                    return argument
+        let undoAbsolute = (dsc as NSString).appendingPathComponent(Self.dscUndoLogLeaf)
+        let undoRelative = "\(cacheRelative)/\(Self.dscUndoLogLeaf)"
+        func apply(_ entry: (id: String, verb: String, args: [String])) throws {
+            #if os(Linux)
+            if DyldSharedCacheArm64eX1BootstrapPatcher.wordUndoPatchIDs.contains(entry.id),
+               DyldSharedCacheChunkSet.mainCacheURL(in: URL(fileURLWithPath: dsc))
+                   .lastPathComponent.hasSuffix("arm64e_x1") {
+                try VPhoneLinuxCacheStage.run(
+                    cache: system.directory(cacheRelative), work: work.directory,
+                    workURL: work.url, undoLeaf: Self.dscUndoLogLeaf
+                ) { local, undo in
+                    let args = entry.args.map { $0 == dsc ? local : $0 }
+                    try patch(entry.verb, args + ["--undo-log", undo, "--undo-id", entry.id])
                 }
-                try patch(verb, localArgs)
+                return
             }
-            let undoAbsolute = (cachePath as NSString).appendingPathComponent(Self.dscUndoLogLeaf)
-            func apply(_ entry: (id: String, verb: String, args: [String])) throws {
-                try dyldPatch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+            #endif
+            try patch(entry.verb, entry.args + ["--undo-log", undoAbsolute, "--undo-id", entry.id])
+        }
+        // A log from 2.15.0 or earlier keeps the X1 lowering as gigabytes of
+        // page runs; convert it once, before anything here decodes it.
+        if dyld.contains(where: { DyldSharedCacheArm64eX1BootstrapPatcher.wordUndoPatchIDs.contains($0.id) }),
+           (try? system.exists(undoRelative)) == true
+        {
+            do {
+                try patch("patch-dsc-undo-words", [dsc, "--undo-log", undoAbsolute])
+            } catch {
+                print("  [!] dyld undo log: keeping the X1 page runs as they are: \(error)")
             }
-            // A log from 2.15.0 or earlier keeps the X1 lowering as gigabytes of
-            // page runs; convert it once, before anything here decodes it.
-            if dyld.contains(where: { DyldSharedCacheArm64eX1BootstrapPatcher.wordUndoPatchIDs.contains($0.id) }),
-               (try? undoDirectory.exists(undoRelative)) == true
-            {
-                do {
-                    try dyldPatch("patch-dsc-undo-words", [dsc, "--undo-log", undoAbsolute])
-                } catch {
-                    print("  [!] dyld undo log: keeping the X1 page runs as they are: \(error)")
-                }
-            }
-            let undoWords = DyldSharedCacheUndoLog.wordsPath(forLog: undoRelative)
-            let undoLog = (try? undoDirectory.readData(undoRelative)).flatMap { json in
-                let words = (try? undoDirectory.exists(undoWords)) == true ? try? undoDirectory.readData(undoWords) : nil
-                return try? DyldSharedCacheUndoLog.decode(json, words: words)
-            }
-            let recorded = undoLog?.patchIDs ?? []
+        }
+        let undoWords = DyldSharedCacheUndoLog.wordsPath(forLog: undoRelative)
+        let undoLog = (try? system.readData(undoRelative)).flatMap { json in
+            let words = (try? system.exists(undoWords)) == true ? try? system.readData(undoWords) : nil
+            return try? DyldSharedCacheUndoLog.decode(json, words: words)
+        }
+        let recorded = undoLog?.patchIDs ?? []
 
-            var revertable: [String] = []
-            for entry in dyld {
-                let want = enabled(entry.id)
-                let had = priorGuest.contains(entry.id)
-                switch (want, had) {
-                case (true, true):
-                    // Already applied; leave it, no scan — unless the bytes on disk
-                    // are an earlier implementation of the same identifier. Then put
-                    // the originals back and apply the current one, in this run.
-                    if Self.dyldPatchesRerunWhenLive.contains(entry.id) {
-                        do {
-                            try apply(entry)
-                        } catch {
-                            failures.append(entry.id)
-                            print("  [!] \(entry.id): re-running the applied patch failed, left as it was: \(error)")
-                            try requireBootstrap(entry.id, error: error)
-                        }
-                    } else if let undoLog, undoLog.hasOutdatedImplementation(of: entry.id) {
-                        print("  [*] \(entry.id): an earlier implementation is applied; reverting it and applying the current one")
-                        do {
-                            try dyldPatch("patch-dsc-revert", [dsc, "--undo-log", undoAbsolute, "--patch", entry.id])
-                        } catch {
-                            failures.append(entry.id)
-                            live.insert(entry.id)
-                            print("  [!] \(entry.id): reverting the earlier implementation failed, left as it was: \(error)")
-                            try requireBootstrap(entry.id, error: error)
-                            continue
-                        }
-                        do {
-                            try apply(entry)
-                        } catch {
-                            failures.append(entry.id)
-                            print("  [!] \(entry.id): the earlier implementation was reverted but the current one failed; the cache is unpatched for it: \(error)")
-                            try requireBootstrap(entry.id, error: error)
-                            continue
-                        }
-                    }
-                    live.insert(entry.id)
-                case (true, false):
+        var revertable: [String] = []
+        for entry in dyld {
+            let timing = VPhoneCFWPhaseTimer("dyld " + entry.verb)
+            defer { timing.finish() }
+            let want = enabled(entry.id)
+            let had = priorGuest.contains(entry.id)
+            switch (want, had) {
+            case (true, true):
+                // Already applied; leave it, no scan — unless the bytes on disk
+                // are an earlier implementation of the same identifier. Then put
+                // the originals back and apply the current one, in this run.
+                if Self.dyldPatchesRerunWhenLive.contains(entry.id) {
                     do {
                         try apply(entry)
-                        live.insert(entry.id)
                     } catch {
                         failures.append(entry.id)
-                        print("  [!] \(entry.id): dyld patch failed; inspect the error for recovery details: \(error)")
+                        print("  [!] \(entry.id): re-running the applied patch failed, left as it was: \(error)")
                         try requireBootstrap(entry.id, error: error)
                     }
-                case (false, true):
-                    if recorded.contains(entry.id) {
-                        revertable.append(entry.id)
-                    } else {
-                        print("  [!] \(entry.id): off now but the dyld undo log has no record (patched before the undo log existed); not revertible")
+                } else if let undoLog, undoLog.hasOutdatedImplementation(of: entry.id) {
+                    print("  [*] \(entry.id): an earlier implementation is applied; reverting it and applying the current one")
+                    do {
+                        try patch("patch-dsc-revert", [dsc, "--undo-log", undoAbsolute, "--patch", entry.id])
+                    } catch {
+                        failures.append(entry.id)
                         live.insert(entry.id)
+                        print("  [!] \(entry.id): reverting the earlier implementation failed, left as it was: \(error)")
+                        try requireBootstrap(entry.id, error: error)
+                        continue
                     }
-                case (false, false):
-                    break
+                    do {
+                        try apply(entry)
+                    } catch {
+                        failures.append(entry.id)
+                        print("  [!] \(entry.id): the earlier implementation was reverted but the current one failed; the cache is unpatched for it: \(error)")
+                        try requireBootstrap(entry.id, error: error)
+                        continue
+                    }
                 }
-            }
-            if !revertable.isEmpty {
+                live.insert(entry.id)
+            case (true, false):
                 do {
-                    try dyldPatch("patch-dsc-revert", [dsc, "--undo-log", undoAbsolute] + revertable.flatMap { ["--patch", $0] })
+                    try apply(entry)
+                    live.insert(entry.id)
                 } catch {
-                    failures.append(contentsOf: revertable)
-                    print("  [!] dyld revert failed, left in prior state: \(error)")
-                    for id in revertable {
-                        live.insert(id)
-                    }
+                    failures.append(entry.id)
+                    print("  [!] \(entry.id): dyld patch failed; inspect the error for recovery details: \(error)")
+                    try requireBootstrap(entry.id, error: error)
+                }
+            case (false, true):
+                if recorded.contains(entry.id) {
+                    revertable.append(entry.id)
+                } else {
+                    print("  [!] \(entry.id): off now but the dyld undo log has no record (patched before the undo log existed); not revertible")
+                    live.insert(entry.id)
+                }
+            case (false, false):
+                break
+            }
+        }
+        if !revertable.isEmpty {
+            do {
+                try patch("patch-dsc-revert", [dsc, "--undo-log", undoAbsolute] + revertable.flatMap { ["--patch", $0] })
+            } catch {
+                failures.append(contentsOf: revertable)
+                print("  [!] dyld revert failed, left in prior state: \(error)")
+                for id in revertable {
+                    live.insert(id)
                 }
             }
         }
-        #if os(Linux)
-        if try VPhoneLinuxCacheStage.run(
-            cache: { try system.directory(cacheRelative) }, work: work.directory,
-            workURL: work.url, undoLeaf: Self.dscUndoLogLeaf,
-            operation: { local, directory in
-                try run(cachePath: local, undoDirectory: directory, undoRelative: Self.dscUndoLogLeaf)
-            }
-        ) {
-            return
-        }
-        #endif
-        try run(cachePath: dsc, undoDirectory: system,
-                undoRelative: "\(cacheRelative)/\(Self.dscUndoLogLeaf)")
     }
 
     /// Add the host's MIL sources for TextRecognition's E5 models, replacing
