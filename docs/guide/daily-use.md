@@ -4,7 +4,7 @@ title: Daily use
 
 Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and hold the mouse button for a long press. Type with the keyboard. The mouse supplies one finger. Hold Ctrl and drag to pinch. Keys and a controller can be bound to places on the screen; see [Game controls](game-controls.md).
 
-![Settings in the Windows window](/img/window-settings.png)
+![Settings in the Windows window](../images/window-settings.png)
 
 ## Phone menu
 
@@ -43,7 +43,7 @@ Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vph
 
 ## Fold and unfold an iPhone Duo
 
-![An unfolded iPhone Duo in the Windows window](/img/window-duo.png)
+![An unfolded iPhone Duo in the Windows window](../images/window-duo.png)
 
 **Phone > Fold / Unfold** (Ctrl+F) opens or closes the phone. Open, iOS shows its wide inner display and the
 window turns with it; apps such as Settings change to two columns. Folding locks the phone, so press

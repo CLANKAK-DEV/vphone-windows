@@ -69,7 +69,7 @@ QEMU provides USB touch and keyboard input. A mouse supplies taps, swipes and lo
 
 The launcher waits for iOS's control service, sets the clock and unlocks. Boot to the lock screen took about a minute. Closing the shell asks before requesting iOS shutdown, which took about 20 seconds. If the helper is forcibly closed, iOS may keep running without its picture. Use `vphone.cmd -Stop` for clean shutdown.
 
-An emulated Apple virtual-platform power source supplies battery state. QEMU's control socket can change the charge and connection state. A virtio sound device supplies audio; sound was heard but is quiet and untuned. Camera opens but has no frame source. These are separate device paths, so a working display does not establish camera or audio completeness.
+An emulated Apple virtual-platform power source supplies battery state. QEMU's control socket can change the charge and connection state. A virtio sound device supplies audio; sound was heard; since 0.5.7 it is raised four times on the PC side, and how late it comes has not been measured. Camera opens but has no frame source. These are separate device paths, so a working display does not establish camera or audio completeness.
 
 The launcher selects a free loopback TCP port and passes it to the graphics window and shell. A persistent background client sends profile and rotation requests; the shell drains replies on a timer. Profile discovery and editing run in background runspaces. The shell resizes from the window's rotated picture dimensions. Socket I/O never runs on the shell's UI thread. This local control path is separate from vphoned and has no authentication beyond its loopback restriction.
 

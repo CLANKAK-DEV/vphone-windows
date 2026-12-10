@@ -396,9 +396,14 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
             if (-not $VM) { exit 0 }
         }
     }
-    [void](New-Item -ItemType Directory -Force -Path (Split-Path $savedFile -Parent))
-    Add-Phone $VM
-    Set-Content -LiteralPath $savedFile -Value $VM -Encoding UTF8
+    # Only a folder that holds a phone is remembered: a mistyped -VM must not become the last phone
+    # (the next start without -VM would then fail) or stay in the list. It still stops below with
+    # the message that says what is missing.
+    if (Test-PhoneFolder $VM) {
+        [void](New-Item -ItemType Directory -Force -Path (Split-Path $savedFile -Parent))
+        Add-Phone $VM
+        Set-Content -LiteralPath $savedFile -Value $VM -Encoding UTF8
+    }
 }
 if ($Export) {
     if (Show-PhoneTransfer $null 'Export' $VM $Export) { exit 0 }

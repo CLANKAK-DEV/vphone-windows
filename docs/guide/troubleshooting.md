@@ -181,11 +181,11 @@ only; it has not been run against a real incomplete driver. If the extraction en
 
 Location Services are off in a fresh image, and the phone has no GPS. Choose **Phone > Set location...**, type a latitude and longitude, and answer Weather's permission prompt once. From a source checkout, `python app/vphoned.py location <lat> <lon>` does the same. See [Command line](../command-line.md).
 
-![Weather with live data](/img/window-weather.png)
+![Weather with live data](../images/window-weather.png)
 
 ## Slow startup, quiet sound or blank camera
 
-The first minutes after boot are slower because of iOS background activity. The [benchmarks](../benchmarks.md) document the measurement conditions; this remains slow compared with a real phone. Sound is quiet and has not been tuned. Camera opens but receives no frames yet.
+The first minutes after boot are slower because of iOS background activity. The [benchmarks](../benchmarks.md) document the measurement conditions; this remains slow compared with a real phone. Sound was raised four times in 0.5.7 (`VPHONE_SOUND_GAIN` changes it); how late it comes has not been measured. Camera opens but receives no frames yet.
 
 ## An app installs but does not work
 
