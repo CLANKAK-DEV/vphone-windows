@@ -422,7 +422,7 @@ each depending on the one before:
 - Step 2 has a risk of its own: it needs hardware virtualization on the user's PC, next to WSL 2 and
   Hyper-V, through the interface Windows offers. Whether that interface is fast enough is not measured.
 - Pointer authentication is not headroom: the fork already translates it as no-ops
-  ([experiment log](experiment-log.md)).
+  ([experiment log](https://github.com/atomsprout/vphone-windows/blob/main/docs/experiment-log.md)).
 - With all three steps done, opening an app would take about 2 seconds, down from 3.5 to 5.
 
 Two things that do not need a faster translator, both untested: a saved state to start from, which would
