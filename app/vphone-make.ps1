@@ -312,7 +312,7 @@ archive="$local_tools"
 if [ -z "$archive" ]; then
     archive="$VSETUP_CACHE/wsl-tools-$commit.tar.zst"
     # A whole file from an earlier run is not asked for again (the server would refuse to resume it).
-    echo "$expected  $archive" | sha256sum -c --status 2>/dev/null ||
+    { [ -f "$archive" ] && echo "$expected  $archive" | sha256sum -c --status 2>/dev/null; } ||
         curl --fail -L -C - --retry 8 --retry-all-errors --connect-timeout 20 -o "$archive" "$url"
     actual=$(sha256sum "$archive" | cut -d ' ' -f1)
     if [ "$actual" != "$expected" ]; then rm -f "$archive"; echo 'Tools archive SHA256 mismatch; deleted it. Try again.'; exit 1; fi
@@ -382,7 +382,8 @@ elif [ "$reinstall" = 1 ]; then
     echo 'PROGRESS There is no installed phone to repeat; making it from where it stopped.'
 fi
 if grep -qxs cfw "$state" 2>/dev/null; then
-    echo 'PROGRESS Phone already made; skipping creation.'
+    # Said with its date: someone who expects a new phone should know this one is older.
+    echo "PROGRESS REUSED A phone of this model was made here on $(date -r "$state" '+%Y-%m-%d %H:%M'); it is copied, not made again."
 else
     # The phone's RAM (8 GB) lives in /dev/shm, which WSL makes half its memory: on 10 to 16 GB
     # that is too small, and QEMU would stop.

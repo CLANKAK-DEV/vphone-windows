@@ -261,7 +261,14 @@ function Show-MakePhone($Owner) {
             $success = $job.process.ExitCode -eq 0 -and -not $job.cancel
             $job.process.Dispose(); $job.process = $null
             if ($success) { $success = Test-PhoneFolder $job.folder }
-            if ($success) { $f.DialogResult = 'OK'; $f.Close(); return }
+            if ($success) {
+                # The build environment already had this model finished, and only copied it.
+                $reused = @($lines | Where-Object { $_ -match '^PROGRESS REUSED (.+)$' })
+                if ($reused.Count) {
+                    [void][Windows.Forms.MessageBox]::Show($f, ($reused[-1] -replace '^PROGRESS REUSED ', '') + "`n`nNothing new was downloaded or installed. To make a new phone instead, choose a new empty folder, tick ""Install iOS again"" and click Start.", 'vphone-windows', 'OK', 'Information')
+                }
+                $f.DialogResult = 'OK'; $f.Close(); return
+            }
             $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
             $report = [IO.Path]::ChangeExtension($job.log, '.report.txt')
             if (Test-Path -LiteralPath $report) {

@@ -9,6 +9,12 @@
   cause there. The status now names what is seen, not a cause: "First start: iOS is running very
   slowly on this PC (a disk write waited N s). This can take hours". The cause on that PC is not
   known yet.
+- **The maker says when it reuses a phone.** When the build environment already has a finished phone
+  of the chosen model, the maker copies it instead of making a new one. It said so only in the log.
+  The window now shows a message when it is done, with the date that phone was made, and how to make
+  a new one.
+- The maker's log no longer shows `FAILED open or read` before the tools archive is first downloaded.
+  It was the check of a file that was not there yet, not an error.
 
 ## 0.5.11 — 2026-12-10
 

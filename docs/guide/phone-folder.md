@@ -97,6 +97,14 @@ build environment, the tools and the cloudOS download, and needs 60 GiB more in 
 70 GiB at its destination while it is made. The iPhone Duo stays at 3x: at 2x its Home Screen
 mishandles touch.
 
+## A phone that was made before
+
+The build environment keeps each phone it has made. If you start the maker again for the same model
+and the environment still has a finished one, it does not make a new phone: it copies the one it has,
+which takes a few minutes. From 0.5.12 the window says so when it is done, with the date that phone
+was made: **A phone of this model was made here on DATE; it is copied, not made again.** To get a new
+one instead, choose a new empty folder and tick **Install iOS again**.
+
 ## Install iOS again
 
 **Install iOS again** repeats only the part after the firmware was prepared, on a blank disk. Use it when
