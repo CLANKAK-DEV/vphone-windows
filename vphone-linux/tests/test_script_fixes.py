@@ -605,13 +605,42 @@ class ScriptFixTests(unittest.TestCase):
                 lines.append(line)
                 if "listening" in line:
                     up.set()
-        threading.Thread(target=read, daemon=True).start()
+        reader = threading.Thread(target=read, daemon=True)
+        reader.start()
         self.assertTrue(up.wait(20), "the exporter did not come up against the fake QEMU: " + "".join(lines))
         close_now.set()
         deadline = time.time() + 10
         while proc.poll() is None and time.time() < deadline:
             time.sleep(0.2)
         self.assertIsNotNone(proc.poll(), "the exporter is still running after QEMU closed the chardev")
+        # A real run (restore of a phone, 2026-12-10) ended in "BrokenPipeError" from the final
+        # writer.wait_closed(): QEMU was gone, so closing the chardev's writer failed. Stopping
+        # because QEMU left is the normal end, not an error.
+        reader.join(5)
+        output = "".join(lines)
+        self.assertNotIn("Traceback", output, output)
+        self.assertEqual(proc.returncode, 0, output)
+
+    def test_exporter_closing_the_chardev_writer_survives_a_dead_qemu(self):
+        # QEMU killed (SIGTERM) while the exporter still has data for its socket: closing the writer
+        # raised BrokenPipeError and the exporter ended with a traceback (seen in a real restore).
+        import asyncio
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("vusb_usbip", ROOT / "tools" / "vusb-usbip.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        class DeadWriter:
+            closed = False
+
+            def close(self):
+                self.closed = True
+
+            async def wait_closed(self):
+                raise BrokenPipeError(32, "Broken pipe")
+        writer = DeadWriter()
+        asyncio.run(module.close_writer(writer))
+        self.assertTrue(writer.closed)
 
     # ---- firstfault.py: no wait for a QEMU that never started; no temp folder left; a short log ----
     def firstfault(self, run_vphone):

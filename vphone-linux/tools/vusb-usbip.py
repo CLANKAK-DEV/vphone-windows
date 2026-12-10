@@ -819,8 +819,16 @@ async def main_async(args):
         follower.cancel()
     finally:
         pump.cancel()
-        writer.close()
+        await close_writer(writer)
+
+
+async def close_writer(writer):
+    writer.close()
+    try:
         await writer.wait_closed()
+    except OSError:
+        # QEMU is gone (broken pipe, connection reset): that is the end this runs for.
+        pass
 
 
 def main():
