@@ -267,6 +267,71 @@ class ScriptFixTests(unittest.TestCase):
         code, out = self.import_vm(self.make_source(with_sep=False))
         self.assertEqual(code, 0, out)
 
+    # ---- perf-tlb-share.sh: an empty perf.data must say so, not crash with a traceback ----
+    def test_perf_tlb_share_with_no_samples(self):
+        write(self.bin / "perf", "#!/bin/bash\nexit 0\n")  # `perf report` printing nothing
+        data = self.dir / "perf.data"
+        data.write_text("")
+        code, out = run(["bash", str(ROOT / "tools" / "perf-tlb-share.sh"), str(data)], self.dir, self.env(), timeout=30)
+        self.assertNotIn("Traceback", out)
+        self.assertNotEqual(code, 0, out)
+        self.assertIn("no samples", out)
+
+    # ---- validate-run.sh: a missing validation.log must not print an empty error count ----
+    def validate_run(self, log_text):
+        tree = self.dir / "vtree"
+        write(tree / "tools" / "validate-run.sh", (ROOT / "tools" / "validate-run.sh").read_text())
+        write(tree / "tools" / "boot-test.sh", "#!/bin/bash\nexit 0\n")
+        write(tree / "tools" / "vphoned.sh", "#!/bin/bash\necho '{}'\n")
+        write(self.bin / "journalctl", "#!/bin/bash\nexit 0\n")
+        if log_text is not None:
+            write(tree / "runs" / "r1" / "validation.log", log_text, 0o644)
+        return run(["bash", str(tree / "tools" / "validate-run.sh"), "r1", "3", "com.example.app"], tree, self.env(), timeout=30)
+
+    def test_validate_run_without_a_log_says_so(self):
+        code, out = self.validate_run(None)
+        self.assertNotRegex(out, r"validation errors: *$", out)
+        self.assertIn("validation.log", out.split("validation errors:")[-1])
+
+    def test_validate_run_counts_errors(self):
+        code, out = self.validate_run("Validation Error: a\nValidation Error: b\nnote\n")
+        self.assertIn("validation errors: 2", out)
+
+    # ---- set-scale.sh: a QEMU without guest-cid in its command line must not end the script silently ----
+    def test_set_scale_without_guest_cid_in_the_command_line(self):
+        import threading
+        import time
+        for cmd_extra, want in (("", "vsock CID 3"), (",guest-cid=5", "vsock CID 5")):
+            with self.subTest(cmdline=cmd_extra or "no guest-cid"):
+                tree = self.dir / ("stree" + str(len(cmd_extra)))
+                vm = tree / "vms" / "x"
+                vm.mkdir(parents=True)
+                for name in ("nvram.bin", "Disk.img"):
+                    (vm / name).write_bytes(b"")
+                (vm / "gfx-res.3x").write_text("1290x2796\n")
+                write(tree / "tools" / "set-scale.sh", (ROOT / "tools" / "set-scale.sh").read_text())
+                write(tree / "tools" / "display-scale.py", "print('boot video (3x)')\n", 0o644)
+                write(tree / "tools" / "guest-dt-scale.py", "", 0o644)
+                pidfile = tree / "qemu.pid"
+                write(tree / "tools" / "vphoned.sh",
+                      f'#!/bin/bash\n[[ "$*" == *system.shutdown* ]] && kill $(cat "{pidfile}")\nexit 0\n')
+                fake = self.dir / "fakebin"
+                fake.mkdir(exist_ok=True)
+                if not (fake / "qemu-system-aarch64").exists():
+                    (fake / "qemu-system-aarch64").symlink_to(shutil.which("python3"))
+                proc = subprocess.Popen([str(fake / "qemu-system-aarch64"), "-c", "import time; time.sleep(60)",
+                                         f"file={vm}/Disk.img,format=raw{cmd_extra}"], start_new_session=True)
+                threading.Thread(target=proc.wait, daemon=True).start()   # reap it, or kill -0 still sees a zombie
+                pidfile.write_text(str(proc.pid))
+                time.sleep(0.5)
+                try:
+                    code, out = run(["bash", str(tree / "tools" / "set-scale.sh"), "vms/x", "2"], tree, self.env(), timeout=30)
+                finally:
+                    if proc.poll() is None:
+                        proc.kill()
+                self.assertIn(want, out)
+                self.assertEqual(code, 0, out)
+
 
 if __name__ == "__main__":
     unittest.main()

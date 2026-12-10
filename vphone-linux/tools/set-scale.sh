@@ -61,7 +61,7 @@ for p in $(pgrep -x qemu-system-aar || true); do
   done
 done
 [ -n "$pid" ] || { echo "start the VM first: this clears iOS's cached screen scale through vphoned, then shuts the VM down" >&2; exit 1; }
-cid=$(tr '\0' '\n' </proc/$pid/cmdline | grep -oE 'guest-cid=[0-9]+' | head -1 | cut -d= -f2)
+cid=$(tr '\0' '\n' </proc/$pid/cmdline | grep -oE 'guest-cid=[0-9]+' | head -1 | cut -d= -f2 || true)   # no guest-cid: under pipefail the grep would end the script here
 cid=${CID:-${cid:-3}}
 
 CACHE=/private/var/containers/Shared/SystemGroup/systemgroup.com.apple.mobilegestaltcache/Library/Caches/com.apple.MobileGestalt.plist
