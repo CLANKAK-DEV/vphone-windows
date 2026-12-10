@@ -894,7 +894,18 @@ public struct RECT { public int L, T, R, B; }
             foreach ($c in Get-CimInstance Win32_Processor) { $lines.Add('processor: ' + $c.Name.Trim() + ', ' + $c.NumberOfCores + ' cores, ' + $c.NumberOfLogicalProcessors + ' threads') }
             foreach ($g in Get-CimInstance Win32_VideoController) { $lines.Add('graphics: ' + $g.Name + ', driver ' + $g.DriverVersion) }
         } catch { $lines.Add('PC details: ' + $_.Exception.Message) }
-        foreach ($n in 'VPHONE_HOST_MEMORY', 'REIMS_VGPU_WINDOW', 'REIMS_VGPU_TRACE') { $e = [Environment]::GetEnvironmentVariable($n); if ($e) { $lines.Add("$n is set") } }
+        foreach ($n in 'REIMS_VGPU_WINDOW', 'REIMS_VGPU_TRACE') { $e = [Environment]::GetEnvironmentVariable($n); if ($e) { $lines.Add("$n is set") } }
+        foreach ($n in 'VPHONE_HOST_MEMORY', 'VPHONE_CPUS', 'VPHONE_DISK_CACHE') { $e = [Environment]::GetEnvironmentVariable($n); if ($e) { $lines.Add("$n=$e") } }
+        # How the emulator runs: processor time over running time says how many cores it really gets.
+        try {
+            foreach ($q in Get-Process qemu-system-aarch64 -ErrorAction Stop) {
+                $up = ((Get-Date) - $q.StartTime).TotalSeconds
+                $lines.Add(('emulator: running {0:N0} s, processor time {1:N0} s ({2:N1} cores on average), {3} threads, {4:N1} GB, affinity 0x{5:X}' -f $up, $q.TotalProcessorTime.TotalSeconds, ($q.TotalProcessorTime.TotalSeconds / [Math]::Max(1, $up)), $q.Threads.Count, ($q.WorkingSet64 / 1GB), [long]$q.ProcessorAffinity))
+                $cl = (Get-CimInstance Win32_Process -Filter "ProcessId=$($q.Id)").CommandLine
+                if ($cl -match '"-smp" "([^"]+)"') { $lines.Add('guest processors: ' + $Matches[1]) }
+            }
+        } catch { $lines.Add('emulator: not running') }
+        try { $lines.Add('power: ' + $(if ([Windows.Forms.SystemInformation]::PowerStatus.PowerLineStatus -eq 'Online') { 'mains' } else { 'battery' }) + ', plan ' + ((powercfg /getactivescheme) -replace '^.*\((.*)\)\s*$', '$1')) } catch {}
         try { $d = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $folder).Path)); $lines.Add(('phone drive: {0}, free {1:N0} GB' -f $d.DriveFormat, ($d.AvailableFreeSpace / 1GB))) } catch {}
         $files = New-Object Collections.Generic.List[object]
         foreach ($n in 'qemu.err.log', 'serial.log', 'qemu.out.log', 'restore-info.json', 'gfx-res') { $files.Add(@($n, (Join-Path $folder $n))) }

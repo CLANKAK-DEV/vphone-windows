@@ -29,8 +29,9 @@ It then skips the setup assistant and unlocks. The status is **First start finis
 If the status changes to **First start: iOS is running very slowly on this PC (a disk write waited
 N s). This can take hours** (from the version after 0.5.11; 0.5.11 itself says "the drive of this
 phone folder is slow", which names a cause that is not always the right one), iOS's own log shows
-single writes to its disk waiting three seconds or more. The phone is not stuck. See
-[Troubleshooting](troubleshooting.md) for what is known.
+single writes to its disk waiting three seconds or more. The phone is not stuck. The one known cause,
+more guest CPUs than the PC has performance cores, is fixed in 0.5.12; see
+[Troubleshooting](troubleshooting.md).
 
 Like a real iPhone, a new phone locks itself after a minute without input and its screen goes dark.
 The status bar then says **Locked: press Ctrl+H to unlock**. To keep the screen on, choose

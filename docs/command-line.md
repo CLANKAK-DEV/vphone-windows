@@ -21,7 +21,7 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-Gui` | Open the graphical first-start flow |
 | `-Qemu <exe>` | Select a custom or debug QEMU executable |
 | `-AllCores` | Disable default performance-core pinning, in the launcher and in QEMU (sets `VPHONE_CPUS=all`) |
-| `-Smp 6` / `-Smp 4` | Set the number of guest CPUs. Without it the default is eight, or the number of threads QEMU may use when that is lower: performance-core threads on a hybrid CPU, otherwise all threads (never fewer than two) |
+| `-Smp 6` / `-Smp 4` | Set the number of guest CPUs. Without it the default is eight, or fewer when the PC has fewer: never more than the physical cores the guest CPUs run on (from 0.5.12; the performance cores of a hybrid CPU, otherwise all cores) and never more than their threads, and never fewer than two. `VPHONE_SMP_CORES=0` in the environment turns the physical-core limit off |
 | `-Export <file.zip>` | Export the selected stopped phone to a new ZIP; does not boot it |
 | `-Stop` | Shut the phone down cleanly |
 
@@ -55,6 +55,24 @@ $env:VPHONE_HOST_MEMORY = 'copy'
 available. On 2026-12-10 a user with an AMD Radeon RX 9070 XT (driver 26.11.2) reported that the
 refusal was gone in both modes and that the emulator then stopped with `the Vulkan device was lost`
 one to two minutes after the start, with a driver timeout reported by AMD's software.
+
+### Guest CPUs and cores
+
+Measured on 2026-12-10 on the test machine (Intel Core i9-14900F), with the emulator held to part of
+its cores by a processor affinity mask, an iPhone 16 (iOS 27.0.1) that had started before, one start
+each:
+
+| Cores the emulator may use | Guest CPUs | Home Screen | Slow disk writes in iOS's log |
+|---|---|---|---|
+| 8 performance cores (the normal case here) | 8 | 92 s | none |
+| 6 performance cores | 8 | not after 15 min | 27, up to 5.8 s |
+| 6 performance cores, other threads on 8 efficiency cores (`VPHONE_CPUS=tiered`) | 8 | not after 16 min | 19, up to 3.5 s |
+| 6 performance cores, other threads on 8 efficiency cores | 6 | 77 s | none |
+| 6 performance cores | 6 | 73 s | none |
+
+With more guest CPUs than physical cores, two guest CPUs share the two threads of one core, and iOS
+spends its time waiting for locks whose holders are not running. The log of a user's i9-13900H
+(6 performance cores) showed the same slow disk writes. That user's PC itself was not measured.
 
 ### Disk cache: `VPHONE_DISK_CACHE`
 

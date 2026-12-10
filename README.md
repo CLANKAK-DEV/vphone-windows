@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.11, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.12, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -389,8 +389,11 @@ The plan, with what is realistic and the open tasks for each version, is in
   `VPHONE_DISK_CACHE=unsafe` as a switch for it. An AMD user reported that 0.5.10 removed the refused
   import and that the device is still lost by a driver timeout; there is no fix yet, and
   `REIMS_VGPU_TRACE` is documented for the next report.
-- **Next:** 0.5.12 finishes what 0.5.11 left open (a status text that blamed the drive wrongly, a
-  maker that reuses a phone without saying so). 0.5.13 is meant to change iOS on the PC before it is installed, instead of
+- **0.5.12, done:** a PC with fewer than eight performance cores (for example an i9-13900H with six)
+  started very slowly, because the phone had eight CPUs; it now gets no more than the PC has such
+  cores. On the test machine held to six cores: not at the Home Screen after 15 minutes before, 73 s
+  after. Not yet confirmed on such a PC. The maker says when it copies a phone it made before.
+- **Next:** 0.5.13 is meant to change iOS on the PC before it is installed, instead of
   through the running phone. 0.5.14 makes creating a phone a guided step that needs no log. 0.5.15 is
   about running speed. None has started. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.

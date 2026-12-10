@@ -430,20 +430,23 @@ $env:Path = "$Dlls;$env:Path"
 
 # The performance-core threads of a hybrid CPU as an affinity mask, 0 where pinning does not
 # apply: -AllCores, a non-hybrid CPU, several processor groups, or any detection failure.
-$perfMask = [long]0
+$perfMask = [long]0; $physical = 0
 if (-not $AllCores) {
     # Optional optimization: unsupported topology or any failure leaves affinity alone.
     try {
-        if (-not ('VPhoneCores' -as [type])) {
+        if (-not ('VPhoneCores2' -as [type])) {
             Add-Type @'
 using System;
 using System.Runtime.InteropServices;
-public static class VPhoneCores {
+public static class VPhoneCores2 {
     [DllImport("kernel32.dll", SetLastError=true)]
     static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref int len);
     [DllImport("kernel32.dll")]
     static extern ushort GetActiveProcessorGroupCount();
+    // Physical cores that guest CPUs run on: the performance cores of a hybrid CPU, else all. 0 if unknown.
+    public static int Cores;
     public static long Performance() {
+        Cores = 0;
         if (IntPtr.Size != 8 || GetActiveProcessorGroupCount() != 1) return 0;
         int len = 0;
         GetLogicalProcessorInformationEx(0, IntPtr.Zero, ref len);
@@ -451,7 +454,7 @@ public static class VPhoneCores {
         IntPtr buf = Marshal.AllocHGlobal(len);
         try {
             if (!GetLogicalProcessorInformationEx(0, buf, ref len)) return 0;
-            long best = 0; int top = -1, off = 0; bool mixed = false;
+            long best = 0; int top = -1, off = 0, cores = 0; bool mixed = false;
             while (off < len) {
                 if (len - off < 48) return 0;
                 int size = Marshal.ReadInt32(buf, off + 4);
@@ -462,17 +465,18 @@ public static class VPhoneCores {
                 short group = Marshal.ReadInt16(buf, off + 40);
                 if (groups != 1 || group != 0) return 0;
                 if (top >= 0 && cls != top) mixed = true;
-                if (cls > top) { top = cls; best = mask; }
-                else if (cls == top) best |= mask;
+                if (cls > top) { top = cls; best = mask; cores = 1; }
+                else if (cls == top) { best |= mask; cores++; }
                 off += size;
             }
+            Cores = cores;
             return mixed ? best : 0;
         } finally { Marshal.FreeHGlobal(buf); }
     }
 }
 '@ -ErrorAction Stop
         }
-        $perfMask = [VPhoneCores]::Performance()
+        $perfMask = [VPhoneCores2]::Performance(); $physical = [VPhoneCores2]::Cores
     } catch { }
 }
 # More guest CPUs than host threads stall the start: iOS spins on locks whose holders are not
@@ -486,6 +490,12 @@ if ($perfMask) {
     for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
 }
 if (-not $PSBoundParameters.ContainsKey('Smp') -and $threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
+# The same holds for two guest CPUs on the two threads of one core. On six performance cores (twelve
+# threads) eight guest CPUs did not reach the Home Screen in 15 minutes, with iOS waiting seconds for
+# single disk writes; six did in 73 s (2026-12-10, the test machine held to six cores; a user's
+# i9-13900H showed the same log). So no more guest CPUs than physical cores either. VPHONE_SMP_CORES=0
+# turns this off.
+if (-not $PSBoundParameters.ContainsKey('Smp') -and $physical -gt 0 -and $physical -lt $Smp -and $env:VPHONE_SMP_CORES -ne '0') { $Smp = [Math]::Max(2, $physical) }
 # QEMU pins itself to the performance cores as well (os-win32.c); -AllCores must turn that off too.
 if ($AllCores) { $env:VPHONE_CPUS = 'all' }
 # With few performance cores the guest's CPUs fill them. QEMU then keeps only those threads and its

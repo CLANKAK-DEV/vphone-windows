@@ -7,7 +7,7 @@ title: Requirements
 | Part | Requirement and evidence |
 |---|---|
 | Windows | Windows 10/11 x64. Windows 11 was tested; Windows 10 remains unverified. |
-| CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. |
+| CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. From 0.5.12 the phone gets no more CPUs than the PC has performance cores (or cores, without efficiency cores): with six, the phone has six. Before that, a PC with fewer than eight such cores started very slowly; see [Troubleshooting](troubleshooting.md). |
 | RAM | 16 GB or more. The test machine has 32 GB; the launcher defaults to 8 GB of guest RAM. |
 | GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs are not known to work: on Radeon RX 9070 and 9070 XT the emulator started and then stopped ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)); 0.5.10 changes how it handles the request that driver refused, untested on an AMD card. Also, one user [reported](https://github.com/atomsprout/vphone-windows/issues/6) that the emulator does not start on a Radeon 780M. |
 | Phone | Most testing used iPhone17,3 (iPhone 16), iOS 27.0.1, at 2x display scale. iPhone19,4 (iPhone Duo), iOS 27.1, at 3x was tested for 0.5.3: first start, touch, folding and restart. Other combinations are not established here. |

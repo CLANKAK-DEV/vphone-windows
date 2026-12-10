@@ -377,7 +377,7 @@ Released 2026-12-10.
 
 - [x] Find where about 17 minutes of the cache step go outside the local copy, and remove them:
       six trial runs of the patches read the cache through the phone. They now read the local copy;
-      the dyld step equals its cache stage (861.6 s, iPhone 16). Not yet measured on an iPhone Duo.
+      the dyld step equals its cache stage (861.6 s, iPhone 16; 2284.5 s, iPhone Duo).
 - [x] AMD cards: one reporter answered. The refused import is gone; the device is still lost by a
       driver timeout in both modes, one to two minutes after the start. No fix. The log of what ran
       before a device loss exists already as `REIMS_VGPU_TRACE`; it is now documented and asked for.
@@ -394,18 +394,24 @@ Released 2026-12-10.
 
 ## 0.5.12 — what 0.5.11 left open
 
-Decided on 2026-12-10.
+Released 2026-12-10.
 
-- [ ] The first-start status names what is seen ("iOS is running very slowly on this PC"), not the
+- [x] The first-start status names what is seen ("iOS is running very slowly on this PC"), not the
       drive. 0.5.11 blamed the drive; the reporting user has an idle NVMe SSD.
-- [ ] That report (a laptop, first start far slower than the test machine, drive idle): act on the
-      owner's answer if it comes. The cause is not known.
-- [ ] The maker says in its window when it finds a phone of the same model already made in the WSL
+- [x] That report (a laptop, first start far slower than the test machine, drive idle): the owner
+      sent the logs. An i9-13900H has six performance cores and the phone had eight CPUs. Reproduced
+      on the test machine held to six cores, and fixed: no more guest CPUs than performance cores.
+- [x] The maker says in its window when it finds a phone of the same model already made in the WSL
       environment and only copies it, and offers to make it again. Today it says so in the log only.
-- [ ] Remove the line `FAILED open or read` that the log shows before the tools archive is first
+- [x] Remove the line `FAILED open or read` that the log shows before the tools archive is first
       downloaded. It is the check of a file that is not there yet, not an error.
-- [ ] Click **Help > Save logs for a report...** in the window; 0.5.11 ran only its code.
-- [ ] Record an iPhone Duo's creation time through the maker's own path.
+- [x] Click **Help > Save logs for a report...** in the window; 0.5.11 ran only its code. A user did,
+      and sent the ZIP. A scripted click on the test machine did not work.
+- [ ] Hear from a PC with fewer than eight performance cores that 0.5.12 starts in normal time.
+- [x] Record an iPhone Duo's creation time through the maker's own path: 1 h 28 min 25 s to make it
+      (restore 19 min 33 s, changing iOS 67 min 53 s) and 2 min 26 s to copy it, with the installed
+      0.5.11, which downloaded the tools archive itself (15 s). Firmware was already downloaded.
+      0.5.10: about 1 h 53 min. The dyld step equals its cache stage here too (2284.5 s).
 
 ## 0.5.13 — change iOS before it is installed
 

@@ -2,19 +2,50 @@
 
 ## Unreleased
 
+## 0.5.12 — 2026-12-10
+
 ### Fixed
 
-- The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow").
-  The user whose report led to it has an internal NVMe SSD that was idle, so the drive was not the
-  cause there. The status now names what is seen, not a cause: "First start: iOS is running very
-  slowly on this PC (a disk write waited N s). This can take hours". The cause on that PC is not
-  known yet.
+- **A PC with fewer than eight performance cores started very slowly.** The phone had eight CPUs
+  whenever the PC had eight threads to run them on, so on six performance cores two pairs of guest
+  CPUs shared a core each, and iOS spent its time waiting. The phone now gets no more CPUs than the
+  PC has performance cores (or cores, on a CPU without efficiency cores). From a user's report (an
+  i9-13900H: a first start on the Apple logo for a long time, with a fast, idle drive). On the test
+  machine held to six performance cores: eight guest CPUs did not reach the Home Screen in 15 minutes;
+  six did in 73 s.
+- The first-start status added in 0.5.11 blamed the drive ("the drive of this phone folder is slow"),
+  which was wrong for that report. It now names what is seen: "First start: iOS is running very
+  slowly on this PC (a disk write waited N s). This can take hours".
+- **Save logs for a report** also records how the emulator runs (processor time over running time,
+  threads, memory, guest CPUs), the `VPHONE_CPUS` and `VPHONE_DISK_CACHE` settings, and mains or
+  battery power with the power plan.
 - **The maker says when it reuses a phone.** When the build environment already has a finished phone
   of the chosen model, the maker copies it instead of making a new one. It said so only in the log.
   The window now shows a message when it is done, with the date that phone was made, and how to make
   a new one.
 - The maker's log no longer shows `FAILED open or read` before the tools archive is first downloaded.
   It was the check of a file that was not there yet, not an error.
+
+### What was checked
+
+On the test machine (Intel Core i9-14900F, 8 performance cores, NVIDIA RTX 4080 SUPER, 32 GB), 2026-12-10:
+
+- Guest CPUs and cores: five starts of an iPhone 16 with the emulator held to part of the cores; the
+  table is on the Command line page. These used `-Smp 6` by hand. The new rule itself counted 8
+  performance cores here and left the phone at eight CPUs; it has not run on a PC with fewer.
+- 0.5.12 installed over 0.5.11; the iPhone 16 reached the Home Screen in 88 s and shut down. No
+  `fatal` line.
+- The maker, run where a finished iPhone Duo existed: its log had the "made here on 2026-12-10 13:10;
+  it is copied, not made again" line. The message box in the window was not seen.
+- Save logs: the installed code was run while the phone was running and wrote the new emulator lines
+  (6.9 cores on average, 8 guest CPUs). A user sent a ZIP made with the menu in 0.5.11. Clicking the
+  menu by script here did not work.
+- An iPhone Duo made through the installed 0.5.11 maker, which downloaded the tools archive itself:
+  1 h 28 min 25 s without firmware downloads (about 1 h 53 min in 0.5.10), then 2 min 26 s to copy.
+
+The WSL tools archive is the one of 0.5.11; the scripts in it did not change. Not checked: the fix on
+the reporting user's PC or any PC with fewer than eight performance cores; a CPU without efficiency
+cores; any AMD graphics card.
 
 ## 0.5.11 — 2026-12-10
 
