@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.9, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.10, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -378,11 +378,13 @@ The plan, with what is realistic and the open tasks for each version, is in
   copy to Windows fails, Phone > Mute works from the window, `vphoned.py get` keeps the old file on a
   failed download, the installer no longer deletes folders in a folder that is not its own, and the
   maker asks for WSL 2 and has a log box that can be scrolled back.
-- **Next:** 0.5.10 runs every system-cache patch on the PC (the iPhone Duo is expected to take about
-  1 h 35 min, not measured) and brings a new WSL tools archive. It also carries a change for AMD
-  graphics, where the phone does not run yet, behind a switch that is on only for AMD cards; it cannot
-  be tested here on an AMD card. 0.5.11 is meant to change iOS on the PC before it is installed,
-  instead of through the running phone. 0.5.12 is about running speed. None has started. iPad mini and more apps follow in a
+- **0.5.10, done:** every system-cache patch runs on the PC: the step that changes iOS took 81
+  minutes for an iPhone Duo on the test machine (126 in 0.5.8), the whole creation about 1 h 53 min
+  without downloads, added from two runs. A new WSL tools archive carries 0.5.9's script fixes. On
+  AMD graphics cards, memory the driver refuses is copied instead (`VPHONE_HOST_MEMORY`); this
+  could not be tested on an AMD card.
+- **Next:** 0.5.11 is meant to change iOS on the PC before it is installed, instead of through the
+  running phone. 0.5.12 is about running speed. Neither has started. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

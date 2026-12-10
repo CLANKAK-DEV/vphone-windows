@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.9, 2026-12-10)
+## Where it stands (0.5.10, 2026-12-10)
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -80,7 +80,7 @@ speed and games.
 | 0.5.7 | More PCs, and everyday faults | Released: AMD's refused call is gone around (not yet confirmed on an AMD card); a failed phone creation writes a report; the iPhone Duo's memory crash and Maps' black screen were not reproduced; Mute, sound level and location are fixed, the sound's delay is not measured |
 | 0.5.8 | Faster phone creation | Released: an iPhone Duo was made in 2 h 32 min without downloads (3 h 58 min in 0.5.3) |
 | 0.5.9 | Fixes from issues and pull requests | Released: eleven pull requests from a contributor and two fixes from issue 9; nothing about speed |
-| 0.5.10 | New WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch | The merged WSL script fixes reach users; the AMD change is in, behind a switch that the default path does not pass through; every dyld shared cache patch runs on the copy in WSL; an iPhone Duo in about 1 h 35 min without downloads |
+| 0.5.10 | New WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch | Released: changing iOS took 81 minutes for an iPhone Duo (126 in 0.5.8), the whole creation about 1 h 53 min, not the 1 h 35 min expected; the AMD change is in and not confirmed on an AMD card |
 | 0.5.11 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | 0.5.12 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
@@ -297,9 +297,9 @@ How the 126 minutes of cfw are spent, and which version removes each part:
 | X1 rewrite of the system cache | 1.5 min | In WSL (new in 0.5.8) | 1.5 min | Done on the PC |
 | The other system-cache patches | 55 min | Through the phone, many small reads and writes | about 1.5 min, in WSL | Done on the PC |
 | Other guest patches, checks and mounts | 12 min | Through the phone | 12 min | Mostly done on the PC |
-| **Whole creation** | **2 h 32 min** | | **about 1 h 35 min** | **about 35 to 45 min** |
+| **Whole creation** | **2 h 32 min** | | **about 1 h 35 min expected; about 1 h 53 min measured** | **about 35 to 45 min** |
 
-The 0.5.10 and 0.5.11 figures are estimates, not measurements. In 0.5.10 the phone still has to be
+The 0.5.10 column was an estimate; what 0.5.10 measured is in the last row and in the changelog. The 0.5.11 figures are estimates, not measurements. In 0.5.10 the phone still has to be
 running for cfw: the system cache is copied off it and back. In 0.5.11 the changes are made to the
 files before restore, so the running phone is not used to change iOS at all.
 
@@ -323,18 +323,20 @@ copy to Windows was not noticed, and the maker could then remove the build envir
 
 ## 0.5.10 — new WSL tools archive; all system-cache patches on the PC; AMD graphics behind a switch
 
-Decided on 2026-12-09. In 0.5.8 only the iPhone Duo's X1 rewrite runs on the copy of the dyld shared
+Released 2026-12-10. In 0.5.8 only the iPhone Duo's X1 rewrite runs on the copy of the dyld shared
 cache in WSL. A first try at running all the cache patches on that copy failed: the camera patch needs
 the cache's `.symbols` file, which was not copied, and a later step, the GLES viewport update, then
 failed.
 
-- [ ] Build and publish a new WSL tools archive. 0.5.9 reused the 0.5.8 archive, so two merged script
+- [x] Build and publish a new WSL tools archive. 0.5.9 reused the 0.5.8 archive, so two merged script
       fixes (a dead download link retried without end, the cloudOS cache name) have not reached users.
-- [ ] Copy the `.symbols` file (and anything else the cache patches read) with the cache.
-- [ ] Find why the GLES viewport update failed after the staged patches, and fix it.
-- [ ] Make one iPhone Duo end to end with the released maker, boot it on Windows, and record each step's time.
+- [x] Copy the `.symbols` file with the cache. Every cache patch then succeeded on the copy.
+- [x] The GLES viewport failure had the same cause: its patch needs the `.symbols` file too.
+- [x] Make one iPhone Duo with this version's WSL scripts, boot it on Windows, and record each step's time
+      (in the changelog). Run by the scripts directly, in two runs, not through the maker window.
+- [ ] About 17 minutes of the cache step are still spent outside the local copy; find where.
 - [ ] Check the maker on a PC whose default WSL architecture is 1: the environment it creates must be
-      WSL 2 (the 0.5.9 fix, not yet run in that condition).
+      WSL 2 (the 0.5.9 fix). Not possible on the test machine, where WSL 1 is not available.
 
 
 ### AMD graphics, behind a switch
@@ -344,14 +346,14 @@ Reports from RX 9070 and 9070 XT, AMD driver 26.11.2 (issues 12 and 27). 0.5.7's
 device is made and drawing starts. Two problems are left. Nothing here has been reproduced: there is no
 AMD card in the project.
 
-- [ ] Placing a texture directly over the phone's memory (`replaceBackingWithRanges:readOnly:`) is
-      refused (`HostMemory`), and the emulator stops. Add a path that uses a copy instead, behind a
-      switch: on for AMD cards, off for all others, and settable by hand in both directions.
-- [ ] Start the phone on the test machine's NVIDIA card with the switch forced on, to check that the copy
-      path works at all, and with the switch off, to check that the default path is unchanged.
+- [x] Placing a texture directly over the phone's memory (`replaceBackingWithRanges:readOnly:`) is
+      refused (`HostMemory`), and the emulator stops. Memory the driver refuses is now copied, behind a
+      switch (`VPHONE_HOST_MEMORY`): on for AMD cards, off for all others, and settable by hand.
+- [x] Start the phone on the test machine's NVIDIA card with every setting. All three start; with `copy`
+      the copies are used. The path after a driver's refusal itself cannot be run on NVIDIA.
 - [ ] The GPU is lost (`the Vulkan device was lost`) about 13 minutes into the first start, or the
-      driver times out. Log what was running before the loss. No fix for this is in 0.5.10.
-- [ ] Ask the reporters in issues 12 and 27 to try 0.5.10. Do not ask anyone to turn off the Windows GPU
+      driver times out. Log what was running before the loss. Not done in 0.5.10: neither the log nor a fix.
+- [x] Ask the reporters in issues 12 and 27 to try 0.5.10. Do not ask anyone to turn off the Windows GPU
       timeout: one reporter's PC froze when they did.
 
 ## 0.5.11 — change iOS before it is installed

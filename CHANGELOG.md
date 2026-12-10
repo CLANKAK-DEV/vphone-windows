@@ -2,6 +2,60 @@
 
 ## Unreleased
 
+## 0.5.10 — 2026-12-10
+
+### Changed
+
+- **Making an iPhone Duo is faster again.** Every patch of the dyld shared cache now runs on a copy of
+  the cache in the WSL environment, not through the running phone. In 0.5.8 only the X1 rewrite did;
+  the other patches each took 140 to 200 s through the phone, about 55 minutes together. They now take
+  under a second each. The cache and its `.symbols` file are copied into WSL once, all patches run
+  there, and only the changed 1 MiB blocks are written back, each read back to check it.
+  On the test machine the step that changes iOS took 81 minutes (126 in 0.5.8): installing apps and
+  cryptexes 22 min, copying the cache into WSL 15 min, all cache patches 78 s, writing back 3,376
+  changed blocks (3.52 GB) 19 min, the rest about 24 min. The whole creation adds up to about
+  1 h 53 min without downloads (2 h 32 min in 0.5.8). The 1 h 35 min expected beforehand was not
+  reached: about 17 minutes of the cache step are still spent outside the local copy, and restore
+  took 29 minutes in this run (20 in 0.5.8) while other tests ran on the same PC. The iPhone 16 was
+  not made with this version.
+- **AMD graphics cards: memory the driver refuses is copied.** On Radeon RX 9070 and 9070 XT (driver
+  26.11.2) the emulator stopped with `replaceBackingWithRanges:readOnly:` ... `HostMemory`: iOS asked
+  the graphics card to use a part of the phone's memory directly and the driver refused (issues 12 and
+  27). Such memory is now copied instead on AMD cards. Other cards keep the path they had. The setting
+  can be changed by hand with the environment variable `VPHONE_HOST_MEMORY` (`import`, `fallback`,
+  `copy`); see [command-line.md](docs/command-line.md). **Not tested on an AMD card**: there is none
+  in the project. The lost device about 13 minutes into the first start on these cards is not fixed,
+  and its cause is not known.
+- **New WSL tools archive.** It is built from this version's source, so the fixes to the WSL scripts
+  that 0.5.9 merged now reach the maker: a dead download link is no longer retried without end, and
+  the cloudOS cache name is right.
+
+### What was checked (one machine, i9-14900F, NVIDIA RTX 4080 SUPER, Windows 11, WSL2 kernel 6.18.58.1)
+
+- An iPhone Duo (iPhone19,4, iOS 27.1) was made with this version's WSL scripts, firmware already
+  downloaded. A Windows Update restart stopped the first run while it wrote the cache back; the
+  second run resumed at the step that changes iOS and finished. The times above are added from the
+  two runs: prepare 28 s, patch 2 min 19 s, restore 29 min 1 s, installing apps and cryptexes 22 min
+  (first run), the rest of changing iOS 58 min 50 s (second run). Every cache patch succeeded on the
+  local copy; in the 0.5.8 try they had failed for the missing `.symbols` file. One optional patch,
+  for text recognition, fails as before because the folder it changes does not exist.
+- That phone, copied to Windows and started with this version's installer: its first start took about
+  14 minutes, then the phone unlocked, Settings opened and Maps drew the globe (unfolded layout). The
+  installer was installed silently over 0.5.9. Not tried on it: folding, the camera, other apps.
+- `VPHONE_HOST_MEMORY` on the NVIDIA card, iPhone 16, with this version's emulator: not set
+  (`import`), `fallback` and `copy` each reached the Home Screen, opened Settings and Maps (the globe
+  drew) and shut down cleanly. With `copy`, the log names the copies. On NVIDIA no import is refused,
+  so `fallback` did not have to copy anything there: the path that an AMD card would take after a
+  refusal was not run.
+- The WSL tools archive was built from commit `af7f187` after the phone above was made: the same
+  scripts and vphone-cli, with the graphics library rebuilt at the new metal2vulkan commit. A phone
+  was not made again with the rebuilt tools.
+- Not checked: any AMD card; an iPhone 16 made with this version; the maker window's own path,
+  which downloads the new tools archive (the phone above was made by running the WSL scripts
+  directly); the maker on a PC whose default WSL architecture is 1 (WSL 1 is not available on the
+  test machine); metal2vulkan's own tests.
+
+
 ## 0.5.9 — 2026-12-10
 
 The QEMU and graphics library builds are the same as in 0.5.8, and so is the WSL tools archive: the

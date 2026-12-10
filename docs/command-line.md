@@ -27,6 +27,33 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 
 The installed copy keeps its list of phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` there. `-VM` adds a phone to the list; without `-VM` and `-Gui`, the last one used is started. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
 
+### Graphics memory: `VPHONE_HOST_MEMORY`
+
+Since 0.5.10. iOS asks the graphics card to use parts of the phone's memory directly. Some drivers
+refuse some of these requests. The environment variable `VPHONE_HOST_MEMORY`, set before the phone is
+started, chooses what happens then:
+
+| Value | Meaning |
+|---|---|
+| not set, or `auto` | `fallback` on an AMD card, `import` on every other card |
+| `import` | A refused request stops the emulator, as before 0.5.10 |
+| `fallback` | Memory the driver refuses is copied instead; everything else is used directly |
+| `copy` | Nothing is used directly: the graphics card always works on copies. Slower |
+
+When the setting is not `import`, `qemu.err.log` in the phone folder has a line that begins with
+`metal2vulkan: host memory mode`. For one start from PowerShell:
+
+```powershell
+$env:VPHONE_HOST_MEMORY = 'copy'
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd"
+```
+
+`fallback` and `copy` were run on an NVIDIA card only (see the changelog for 0.5.10). No AMD card was
+available.
+
 ## vphone-make.ps1
 
 From a source checkout:
