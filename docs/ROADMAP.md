@@ -399,6 +399,36 @@ Already done or tried (0.5.6): longer blocks are on (7–9% sooner); the return-
 - [ ] Try large pages for the translated-code buffer.
 - [ ] Write down the result and decide on the larger plans.
 
+### The route to a large gain on x86-64
+
+Looked at again on 2026-12-10. The project stays on x86-64 PCs: an ARM PC with hardware virtualization
+could run the code without translating it, but it is not what users have, and it was not investigated.
+
+On x86-64 a large gain means a new way of running the translated code. From the shares above, the limit is
+about twice the speed: if the translated code (58% of the busy time) ran twice as fast, 29% of the time
+would go; if the processor did address translation and the TLB checks (together about 20%), that would go
+too. This is arithmetic on one profile, not a measurement, and a real result would be lower. Three steps,
+each depending on the one before:
+
+| Step | What | Expected | Effort |
+|---|---|---|---|
+| 1 | Registers stay in x86 registers (the prototype of this version) | 10–30%, a guess | Weeks |
+| 2 | Run the translated code inside a hardware virtual machine, so the processor translates addresses | About 20% of the time, at most | Months: a new execution engine |
+| 3 | Compile iOS's shared cache once on the user's PC with an optimizing compiler | The translated code up to twice as fast, at most | Months; needs step 1 |
+
+- Step 1 is the gate. It aims at the largest single share (register traffic, 23% of the translated code).
+  If the prototype gives under 10%, the picture of where the time goes is wrong, and steps 2 and 3 are
+  not started.
+- Step 2 has a risk of its own: it needs hardware virtualization on the user's PC, next to WSL 2 and
+  Hyper-V, through the interface Windows offers. Whether that interface is fast enough is not measured.
+- Pointer authentication is not headroom: the fork already translates it as no-ops
+  ([experiment log](experiment-log.md)).
+- With all three steps done, opening an app would take about 2 seconds, down from 3.5 to 5.
+
+Two things that do not need a faster translator, both untested: a saved state to start from, which would
+remove the minute of booting but not make apps open sooner; and more memory for the phone, so that apps
+stay in the background and are not started again.
+
 A phone that feels like a real one is not within reach on x86. Even if the prototype works well, opening an
 app (3 to 6 s now) gets shorter, not close to a second.
 
