@@ -1090,7 +1090,21 @@ public struct RECT { public int L, T, R, B; }
                     [void](Invoke-Vphoned 'setup.skip' @{ force = $true } 60000)
                     $a.setup = 0; $a.unlock = 20
                     $a.text = 'First start finished'
-                } else { $a.text = 'First start: iOS is preparing its data (20 minutes or more)' }
+                } else {
+                    $a.text = 'First start: iOS is preparing its data (20 minutes or more)'
+                    # iOS's own log says when a write to the disk waited for seconds. Then the wait is
+                    # the PC's drive (a hard disk, a USB drive), and it is worth saying so.
+                    try {
+                        $in = New-Object IO.FileStream((Join-Path $p.folder 'serial.log'), 'Open', 'Read', 'ReadWrite')
+                        try {
+                            if ($in.Length -gt 262144) { [void]$in.Seek(-262144, 'End') }
+                            $tail = (New-Object IO.StreamReader($in)).ReadToEnd()
+                        } finally { $in.Dispose() }
+                        $worst = 0
+                        foreach ($m in [regex]::Matches($tail, 'tx_flush:\d+: \S+ tx xid \d+ took (\d+) us')) { $us = [long]$m.Groups[1].Value; if ($us -gt $worst) { $worst = $us } }
+                        if ($worst -ge 3000000) { $a.text = ('First start: the drive of this phone folder is slow (a write waited {0:N0} s). This can take hours' -f ($worst / 1000000)) }
+                    } catch {}
+                }
             } catch {}
         }
         if ($a.unlock -gt 0) {

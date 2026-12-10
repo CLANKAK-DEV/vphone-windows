@@ -488,6 +488,10 @@ elseif ($perfMask -and ($threads -lt $Smp + 2 -or $env:VPHONE_CPUS -eq 'tiered')
     $env:VPHONE_CPUS = 'tiered'; $perfMask = [long]0
 }
 
+# VPHONE_DISK_CACHE=unsafe: QEMU does not wait for the PC's drive when iOS asks for its writes to be
+# made durable. For a slow drive (docs/command-line.md); a power cut or a crash of Windows can then
+# damage the phone.
+$diskCache = if ($env:VPHONE_DISK_CACHE -eq 'unsafe') { ',cache=unsafe' } else { '' }
 $machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
            "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
 $a = @(
@@ -495,7 +499,7 @@ $a = @(
     '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
     '-drive', "file=$VM/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
     '-drive', "file=$VM/Disk.img,if=pflash,format=raw,file.locking=off",
-    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off",
+    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off$diskCache",
     '-drive', "file=$VM/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
     '-object', "memory-backend-ram,id=ram0,size=$Mem,share=on",
     '-global', "apple-gfx-mmio.resolution=$res",

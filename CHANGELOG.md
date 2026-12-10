@@ -2,14 +2,51 @@
 
 ## Unreleased
 
+## 0.5.11 — 2026-12-10
+
 ### Added
 
 - **Help > Save logs for a report...** writes one ZIP with the phone folder's `qemu.err.log`,
   `serial.log`, `qemu.out.log`, `restore-info.json` and `gfx-res` (the last 8 MB of each) and an
   `info.txt` with the app version, the status-bar text, Windows, processor, graphics card and driver,
   and memory. Nothing is sent. It works while the phone is running or stuck on its first start.
+- **A slow drive is named on the first start.** When iOS's log shows a write waiting three seconds or
+  more for the PC's drive, the status bar says "First start: the drive of this phone folder is slow (a
+  write waited N s). This can take hours" instead of the usual text. From a user's report: the phone
+  was not stuck, single writes waited up to 17 s.
+- `VPHONE_DISK_CACHE=unsafe` makes the emulator not wait for the PC's drive when iOS asks for durable
+  writes. For a slow drive, with a risk to the phone if Windows crashes; see the Command line page.
 - `REIMS_VGPU_TRACE` is documented on the Command line page: a timeline of the graphics library's
   work for reports about a lost device. The ZIP above includes it when it is set.
+
+### Changed
+
+- **Making a phone is shorter again.** Before the system-cache patches, six trial runs of them still
+  read the cache through the running phone. They now read the same local copy as the patches. In
+  0.5.10 the dyld step took 998 s more than its cache stage (iPhone Duo); now the two are equal
+  (861.6 s, iPhone 16).
+- A new WSL tools archive carries that change.
+
+### What was checked
+
+On the test machine (Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB, Windows 11), 2026-12-10:
+
+- An iPhone 16 (iPhone17,3, iOS 27.0.1) made with this version's scripts, firmware already downloaded:
+  62 min 1 s (restore 18 min 48 s, changing iOS 41 min 54 s). Its first start with the installed
+  0.5.11 reached the Home Screen in 11 min 24 s; Settings opened; shutdown; a second and third start
+  took 85 s and 75 s. No `fatal` line in `qemu.err.log`.
+- `VPHONE_DISK_CACHE=unsafe`: one start of that phone; QEMU's command line had `cache=unsafe`; the
+  phone started, shut down and started again normally. Not tried on a slow drive.
+- Save logs: the menu's code was run on a phone folder, once while the phone was running. The menu
+  item itself was not clicked in the window.
+- The slow-drive status: its text was produced from the reporting user's `serial.log` ("a write
+  waited 17 s"). It was not seen in the window, since no slow drive was available.
+- `REIMS_VGPU_TRACE`: 90 s of an iPhone 16 starting wrote 266 KB.
+
+Not checked: an iPhone Duo with this version (its dyld step should be about 17 minutes shorter than
+in 0.5.10; an estimate); the maker window's own path, which downloads the new archive; any AMD card.
+An AMD user reported on 0.5.10 that the refused import is gone and the device is still lost by a
+driver timeout, in both `fallback` and `copy` modes. This version has no fix for that.
 
 ## 0.5.10 — 2026-12-10
 

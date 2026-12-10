@@ -343,7 +343,7 @@ failed.
 - [x] The GLES viewport failure had the same cause: its patch needs the `.symbols` file too.
 - [x] Make one iPhone Duo with this version's WSL scripts, boot it on Windows, and record each step's time
       (in the changelog). Run by the scripts directly, in two runs, not through the maker window.
-- [ ] About 17 minutes of the cache step are still spent outside the local copy; find where.
+- [x] About 17 minutes of the cache step are still spent outside the local copy; find where. Done in 0.5.11.
 - [ ] Check the maker on a PC whose default WSL architecture is 1: the environment it creates must be
       WSL 2 (the 0.5.9 fix). Not possible on the test machine, where WSL 1 is not available.
 
@@ -367,17 +367,23 @@ AMD card in the project.
 
 ## 0.5.11 — what 0.5.10 left open
 
-Decided on 2026-12-10.
+Released 2026-12-10.
 
-- [ ] Find where about 17 minutes of the cache step go outside the local copy, and remove them.
-      (The item under 0.5.10 above.)
-- [ ] AMD cards: act on the reporters' answers to 0.5.10 in issues 12 and 27, if any have come. Add the
-      log of what ran before a device loss, which 0.5.10 did not do.
-- [ ] **Help > Save logs for a report...**: one ZIP with the phone folder's `qemu.err.log` and `serial.log`,
+- [x] Find where about 17 minutes of the cache step go outside the local copy, and remove them:
+      six trial runs of the patches read the cache through the phone. They now read the local copy;
+      the dyld step equals its cache stage (861.6 s, iPhone 16). Not yet measured on an iPhone Duo.
+- [x] AMD cards: one reporter answered. The refused import is gone; the device is still lost by a
+      driver timeout in both modes, one to two minutes after the start. No fix. The log of what ran
+      before a device loss exists already as `REIMS_VGPU_TRACE`; it is now documented and asked for.
+- [ ] AMD cards: read the reporter's trace when it comes.
+- [x] **Help > Save logs for a report...**: one ZIP with the phone folder's `qemu.err.log` and `serial.log`,
       the version, and the PC's processor, graphics card and memory. Today **Report a problem** only opens
       GitHub, and a user has to be told which files to find. Nothing is sent: the user attaches the ZIP.
 - [ ] Make a phone through the maker window's default path, which downloads the tools archive.
-- [ ] Make an iPhone 16 with the current version and record its times.
+- [x] Make an iPhone 16 with the current version and record its times: 62 min 1 s without downloads,
+      first start 11 min 24 s.
+- [x] From a user's report of a first start that seemed stuck: the drive was slow (writes waited up to
+      17 s). The status bar now says so, and `VPHONE_DISK_CACHE=unsafe` is a switch for such a drive.
 - [x] Export an iPhone Duo and record the ZIP's size and time: 12.8 GB in 415 s on the test machine (2026-12-10; an iPhone 16 the same day, 15.4 GB in 456 s).
 
 ## 0.5.12 — change iOS before it is installed

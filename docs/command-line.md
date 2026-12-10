@@ -56,6 +56,25 @@ available. On 2026-12-10 a user with an AMD Radeon RX 9070 XT (driver 26.11.2) r
 refusal was gone in both modes and that the emulator then stopped with `the Vulkan device was lost`
 one to two minutes after the start, with a driver timeout reported by AMD's software.
 
+### Disk cache: `VPHONE_DISK_CACHE`
+
+Since 0.5.11. When iOS asks for its writes to be made durable, the emulator waits until the PC's drive
+has done so. On a slow drive (a hard disk, a USB drive) each wait can take seconds, and a first start
+has many. With `VPHONE_DISK_CACHE` set to `unsafe` before the phone is started, the emulator does not
+wait (QEMU's `cache=unsafe` for `Disk.img`).
+
+The risk: if Windows crashes or the power fails while the phone runs, the phone's disk can be damaged
+and the phone may have to be made again. A normal shutdown of the phone is safe. Use it only when the
+phone folder cannot be on an SSD.
+
+```powershell
+$env:VPHONE_DISK_CACHE = 'unsafe'
+```
+
+Checked on 2026-12-10 on the test machine's SSD: QEMU's command line had `cache=unsafe`, an iPhone 16
+started, shut down and started again without it. Not tried on a slow drive, so the gain there is not
+measured.
+
 ### Graphics trace: `REIMS_VGPU_TRACE`
 
 For reports about graphics. The environment variable `REIMS_VGPU_TRACE`, set to a file name before the
