@@ -1137,6 +1137,13 @@ public struct RECT { public int L, T, R, B; }
         if ($failed -or -not $a) { return }
         if ($a.first) { $state.Text = 'Ready'; $st.setupTick = 0 }
         $st.first = $a.first; $st.ready = $a.ready; $st.setup = $a.setup; $st.unlock = $a.unlock
+        # Say how long the first start has been going, against the 12 and 14 minutes the whole of it
+        # took on the test machine (2026-12-10, two phones). Short: the bar is as wide as the phone.
+        if ($a.text -and $a.text.StartsWith('First start: iOS is preparing its data')) {
+            $since = $null
+            try { $since = (Get-Process -Id $st.pid -ErrorAction Stop).StartTime } catch {}
+            if ($since) { $a.text = 'First start: iOS is preparing its data ({0} of about 13 min)' -f [int][Math]::Floor(([datetime]::Now - $since).TotalMinutes) }
+        }
         if ($a.text) { $state.Text = $a.text }
         if ($a.recovery -and -not $st.recovery) {
             $st.recovery = $true; $state.Text = 'Stopped in recovery mode: this phone cannot start iOS'

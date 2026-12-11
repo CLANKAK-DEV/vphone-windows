@@ -482,11 +482,18 @@ Decided on 2026-12-10. Two reports that day (a first start that took far too lon
 cores, and a user who could not tell why) were about the first use, and were only understood from
 the logs. These two parts of the guided creation are small and come before the rest of it (0.5.18).
 
-- [ ] Before making a phone, and before a first start, check the PC and say plainly whether it will
-      do: performance cores (and how many CPUs the phone will get), memory, free space on the drive,
-      WSL. Today the maker checks memory and space only, and the launcher says nothing.
-- [ ] While making a phone and during the first start, show which step it is and about how long is
-      left, from the step times that are already recorded, instead of one line of status.
+- [x] Before making a phone, check the PC and say plainly what it has: performance cores (and how
+      many processors the phone gets), memory, graphics card, free space on the drive, WSL. The
+      creation window shows it before Start and the maker writes it to its log (2026-12-10). It
+      informs; the maker's own rules still decide what stops a creation.
+- [x] While making a phone, show which step and part it is and about how long is left. The time
+      is the test machine's (two iPhone 16 creations), not fitted to the PC: in those two, a slow
+      install did not mean a slow setup, so fitting would have been wrong by more than it helped.
+- [x] During the first start, the status says how long it has been, against the test machine's time.
+- [ ] Not done: the check before a first start of a phone that was not made on this PC (moved or
+      imported); the window then says nothing about the PC.
+- [ ] Not checked: the window during a whole creation (the estimate was run over the logs of two
+      real creations, and the window was opened, but Start was not clicked there); any other PC.
 
 ## 0.5.17 — change iOS before it is installed
 

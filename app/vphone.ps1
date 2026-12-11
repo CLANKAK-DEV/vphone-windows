@@ -222,9 +222,9 @@ function Show-MakePhone($Owner) {
     $remove.Text = 'Remove the build environment afterwards (frees about 60 GB)'
     $again = New-Object Windows.Forms.CheckBox; $again.SetBounds(12, 178, 636, 26)
     $again.Text = 'Install iOS again (if a phone made here stops in recovery mode)'
-    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 208, 636, 42)
+    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 208, 636, 62)
     $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
-    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 254, 636, 206)
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 274, 636, 186)
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
     $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 474, 100, 32)
     $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 474, 100, 32)
@@ -233,7 +233,16 @@ function Show-MakePhone($Owner) {
     $browse.Anchor = 'Top, Right'; $tail.Anchor = 'Top, Bottom, Left, Right'
     $start.Anchor = 'Bottom, Right'; $cancel.Anchor = 'Bottom, Right'
     $f.MinimumSize = $f.Size
-    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null }
+    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null; read = [long]0; rest = ''; made = @{} }
+    # Before anything is started, the log's place says what this PC is and whether it will do.
+    $check = {
+        try {
+            $there = @()
+            try { $there = @(& wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() }) } catch {}
+            $need = if ($there -contains 'vphone-make') { 130 } else { 150 }
+            $tail.Text = "This PC:`r`n" + (Format-PcCheck (Get-PcCheck (Get-PcFacts $destination.Text) $need))
+        } catch { }
+    }
     $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
     $start.Add_Click({
         try {
@@ -245,6 +254,7 @@ function Show-MakePhone($Owner) {
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
             foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $false }
+            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $tail.Text = ''
             $progress.Text = 'Checking WSL prerequisites...'
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
     })
@@ -278,7 +288,24 @@ function Show-MakePhone($Owner) {
                 $atEnd = $tail.TextLength -eq 0 -or $bottom -ge $tail.GetLineFromCharIndex($tail.TextLength) - 1
                 if ($text -ne $tail.Text -and $atEnd) { $tail.Text = $text; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
                 $status = @($lines | Where-Object { $_ -match '^(STEP |PROGRESS |DONE |FAILED )' })
-                if ($status.Count -and -not $job.cancel) { $progress.Text = $status[-1] }
+                # Every new line goes through Update-MakeState, so that the part and its start are not
+                # lost when more than the 300 lines above arrive between two looks.
+                $in = New-Object IO.FileStream($job.log, 'Open', 'Read', 'ReadWrite')
+                try {
+                    if ($in.Length -lt $job.read) { $job.read = [long]0; $job.rest = '' }
+                    [void]$in.Seek($job.read, 'Begin')
+                    $bytes = New-Object byte[] ([int][Math]::Min(4194304, $in.Length - $job.read))
+                    $got = $in.Read($bytes, 0, $bytes.Length); $job.read += $got
+                } finally { $in.Dispose() }
+                if ($got -gt 0) {
+                    $new = ($job.rest + [Text.Encoding]::UTF8.GetString($bytes, 0, $got)) -split "`r?`n"
+                    $job.rest = $new[-1]
+                    if ($new.Count -gt 1) { Update-MakeState $job.made @($new[0..($new.Count - 2)]) ([datetime]::Now) }
+                }
+                if ($status.Count -and -not $job.cancel) {
+                    $where = if ($job.made.Count -and $status[-1] -notmatch '^(DONE |FAILED )') { Get-MakeProgress $job.made $PhoneDevices[$device.SelectedIndex].Id ([datetime]::Now) } else { '' }
+                    $progress.Text = if ($where) { $where + "`r`n" + ($status[-1] -replace '^PROGRESS ', '') } else { $status[-1] }
+                }
             }
             if ($job.cancel -and -not $job.process.HasExited -and $job.killer.Elapsed.TotalSeconds -gt 10) {
                 [void](Start-Process taskkill.exe -WindowStyle Hidden -ArgumentList @('/PID', $job.process.Id, '/T', '/F') -PassThru)
@@ -309,6 +336,8 @@ function Show-MakePhone($Owner) {
     })
     $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $again, $progress, $tail, $start, $cancel))
     $timer.Start()
+    $f.Add_Shown({ & $check })
+    $destination.Add_Leave({ if (-not $job.process) { & $check } })
     $f.Show(); $f.Hide()
     try { if ($f.ShowDialog($Owner) -eq 'OK') { return $job.folder } }
     finally { $timer.Stop(); $timer.Dispose(); $f.Dispose() }

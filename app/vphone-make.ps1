@@ -197,6 +197,8 @@ try {
     if ($Destination.IndexOfAny([char[]]'[],') -ge 0) { throw "Choose a folder whose path has no [ ] or comma: the phone could not be started from $Destination." }
     if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
     Write-ProgressLine 'STEP 1/6 Check prerequisites'
+    # What this PC is, in the log and so in every report. It stops nothing: the rules below do.
+    try { foreach ($line in (Get-PcCheck (Get-PcFacts $Destination))) { Write-ProgressLine "PROGRESS PC: $($line.Text)" } } catch {}
     if (-not $WslFolder) { $WslFolder = Join-Path (Split-Path $Destination -Parent) 'vphone-make-wsl' }
     $WslFolder = [IO.Path]::GetFullPath($WslFolder).TrimEnd('\')
     if ($ownDistro -and $WslFolder -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local WSL folder below a drive root.' }

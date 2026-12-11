@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- **A check of the PC before a phone is made.** The creation window says, before Start, what the PC
+  has: performance cores (and how many processors the phone gets), memory, graphics card, free
+  space and WSL, each marked OK, Note or Problem. The maker writes the same lines to its log.
+- **Where a creation is and about how long is left.** The window names the step and the part
+  (nine parts, from the firmware download to the copy), the minutes spent in it and an estimate of
+  the rest from the test machine's times. See "Use the button" on the Make a phone folder page for
+  what the estimate is and is not.
+- The first start's status says how long it has been:
+  "First start: iOS is preparing its data (N of about 13 min)".
+
 ## 0.5.15 — 2026-12-10
 
 A version for reporters with AMD graphics cards. It does not change the picture; it brings the

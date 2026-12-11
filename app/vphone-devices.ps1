@@ -93,3 +93,134 @@ public static class VPhoneCores2 {
 '@ -ErrorAction Stop
     }
 }
+
+# What this PC has, for Get-PcCheck: apart from it, so that the check can be run on made-up PCs.
+# Folder is where the phone will be (its drive's free space is read); empty leaves that out.
+function Get-PcFacts([string]$Folder) {
+    $facts = [pscustomobject]@{ Cores = 0; MemoryGB = 0; Cards = @(); Drive = ''; FreeGB = -1; Wsl = $false }
+    try { Initialize-VPhoneCores; [void][VPhoneCores2]::Performance(); $facts.Cores = [VPhoneCores2]::Cores } catch { }
+    try { $facts.MemoryGB = [int][Math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB) } catch { }
+    try { $facts.Cards = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | ForEach-Object { [string]$_.Name } | Where-Object { $_ }) } catch { }
+    if ($Folder) {
+        try {
+            $root = [IO.Path]::GetPathRoot([IO.Path]::GetFullPath($Folder))
+            $drive = New-Object IO.DriveInfo($root)
+            $facts.Drive = $root; $facts.FreeGB = [int][Math]::Floor($drive.AvailableFreeSpace / 1GB)
+        } catch { }
+    }
+    $facts.Wsl = [bool](Get-Command wsl.exe -ErrorAction SilentlyContinue)
+    $facts
+}
+
+# What to tell the user about this PC before a phone is made or started: lines with a Level
+# ('ok', 'note', 'problem') and a Text. It decides nothing: the maker and the launcher keep their own
+# rules and stop where they must. NeedGB is the free space a creation needs on the drive (0: none
+# is made). Every sentence says only what was run: NVIDIA and eight performance cores are the test
+# machine; six cores and AMD come from reports.
+function Get-PcCheck($Facts, [int]$NeedGB = 0) {
+    $lines = New-Object Collections.Generic.List[object]
+    $say = { param($level, $text) $lines.Add([pscustomobject]@{ Level = $level; Text = $text }) }
+    if ($Facts.Cores -ge 8) { & $say 'ok' "Processor: $($Facts.Cores) performance cores. The phone gets 8 processors." }
+    elseif ($Facts.Cores -ge 4) { & $say 'note' "Processor: $($Facts.Cores) performance cores, so the phone gets $($Facts.Cores) processors, not 8. Making a phone and starting it take longer than the times given; that is expected." }
+    elseif ($Facts.Cores -gt 0) { & $say 'problem' "Processor: $($Facts.Cores) performance cores, so the phone gets $([Math]::Max(2, $Facts.Cores)) processors, not 8. Nothing this small was tried; expect it to be very slow." }
+    else { & $say 'note' 'Processor: the number of performance cores could not be read.' }
+    if ($Facts.MemoryGB -ge 24) { & $say 'ok' "Memory: $($Facts.MemoryGB) GB." }
+    elseif ($Facts.MemoryGB -ge 16) {
+        $more = if ($NeedGB) { ' WSL takes half of it unless told otherwise, and making a phone needs 10 GB there: the maker says how to raise it if it stops for that.' } else { '' }
+        & $say 'note' "Memory: $($Facts.MemoryGB) GB. The phone takes 8 GB of it.$more"
+    }
+    elseif ($Facts.MemoryGB -gt 0) { & $say 'problem' "Memory: $($Facts.MemoryGB) GB. The phone alone takes 8 GB, and this project asks for 16 GB or more." }
+    else { & $say 'note' 'Memory: could not be read.' }
+    $cards = @($Facts.Cards)
+    $named = $cards -join ', '
+    if ($cards -match 'NVIDIA') { & $say 'ok' "Graphics: $named. NVIDIA cards are the tested ones." }
+    elseif ($cards -match 'AMD|Radeon') { & $say 'note' "Graphics: $named. AMD cards start the phone, but the picture has blocks of noise that are not fixed yet." }
+    elseif ($cards -match 'Intel') { & $say 'note' "Graphics: $named. Intel graphics were not tried; a report of what happens is welcome." }
+    elseif ($cards.Count) { & $say 'note' "Graphics: $named. Not tried." }
+    else { & $say 'note' 'Graphics: no card could be read.' }
+    if ($NeedGB) {
+        if ($Facts.FreeGB -lt 0) { & $say 'note' "Free space: could not be read. A creation needs about $NeedGB GiB." }
+        elseif ($Facts.FreeGB -ge $NeedGB) { & $say 'ok' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB." }
+        else { & $say 'problem' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB there (less when the build environment is on another drive). The maker stops at once when there is too little." }
+        if ($Facts.Wsl) { & $say 'ok' 'WSL: found.' }
+        else { & $say 'problem' 'WSL: missing. Run wsl --install --no-distribution in an administrator PowerShell and restart Windows.' }
+    }
+    , $lines.ToArray()
+}
+
+# The check as text, one line each.
+function Format-PcCheck($Check) {
+    $mark = @{ ok = 'OK      '; note = 'Note    '; problem = 'Problem ' }
+    (@($Check) | ForEach-Object { $mark[$_.Level] + $_.Text }) -join "`r`n"
+}
+
+# The parts of making a phone, in order, with how long each took on the test machine (seconds; the
+# mean of two iPhone 16 creations of 2026-12-10 with 0.5.14, one with 8 processors and one with 6,
+# firmware already downloaded: installing took 19 and 37 minutes, setting up 46 and 40). Key is the name
+# create-vm.sh gives its step in the log; 'copy' is the maker's own sixth step. Seconds 0: too short
+# to count, or (the download) not this PC's speed but the connection's.
+$MakeParts = @(
+    [pscustomobject]@{ Key = 'sanity'; Title = 'Check the tools'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'bundle'; Title = 'Lay out the phone folder'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'firmware'; Title = 'Download the firmware (as fast as the connection)'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'gpu-driver'; Title = 'Get the graphics driver'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; Seconds = 19 }
+    [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; Seconds = 52 }
+    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; Seconds = 1685 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up (the longest part; quiet for long stretches)'; Seconds = 2556 }
+    [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; Seconds = 145 }
+)
+
+# Follows a maker's log. State is a hashtable that starts empty; Lines are the log's new lines; Now
+# is when they were read. It keeps the maker's step (Step, StepText), the part being worked on
+# (Part, Since) and how long the finished parts took (Took: seconds by key).
+function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
+    if (-not $State.ContainsKey('Took')) { $State.Took = @{}; $State.Step = 0; $State.StepText = ''; $State.Part = ''; $State.Since = $Now }
+    $start = [string][char]0x25B6; $skipped = [string][char]0x2022
+    foreach ($raw in $Lines) {
+        $line = $raw -replace "$([char]27)\[[0-9;]*m", ''
+        if ($line -match '^STEP (\d+)/6 (.+)$') {
+            $State.Step = [int]$Matches[1]; $State.StepText = $Matches[2]
+            if ($State.Step -eq 6) { $State.Part = 'copy'; $State.Since = $Now } elseif ($State.Step -lt 5) { $State.Part = '' }
+        }
+        elseif ($line -match "^==> $start (\S+)\s*$") { $State.Part = $Matches[1]; $State.Since = $Now }
+        elseif ($line -match '^==>\s+(\S+) took (\d+) min (\d+) s\s*$') { $State.Took[$Matches[1]] = [int]$Matches[2] * 60 + [int]$Matches[3] }
+        elseif ($line -match "^==>\s+$skipped (\S+)\s+\(already done\)") { $State.Took[$Matches[1]] = 0 }
+        elseif ($line -match '^PROGRESS Step 6 finished in (\d+):(\d+):(\d+)') { $State.Took['copy'] = [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [int]$Matches[3] }
+    }
+}
+
+# One line for the window: which part of the creation this is and about how long is left. The time
+# is the test machine's for the parts to come, times 1.35 for an iPhone Duo (its whole creation took
+# that much longer there). It is not fitted to this PC: in the two creations measured, the one whose
+# installing took twice as long was the faster one at setting up, so one part's time says nothing
+# about the next. An estimate: it says "about", names the test PC and rounds to five minutes.
+function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
+    if (-not $State.Step) { return '' }
+    $head = "Step $($State.Step) of 6"
+    $model = if ($DeviceId -eq 'iPhone19,4') { 1.35 } else { 1.0 }
+    $at = -1
+    for ($i = 0; $i -lt $MakeParts.Count; $i++) { if ($MakeParts[$i].Key -eq $State.Part) { $at = $i } }
+    $left = 0.0; $spent = [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds); $over = $false
+    for ($i = 0; $i -lt $MakeParts.Count; $i++) {
+        $part = $MakeParts[$i]
+        if ($State.Took.ContainsKey($part.Key) -and $i -ne $at) { continue }
+        $whole = $part.Seconds * $model
+        if ($i -eq $at) {
+            if ($whole -gt 0 -and $spent -gt $whole * 1.25) { $over = $true }
+            $left += [Math]::Max($whole - $spent, $whole * 0.1)
+        } elseif ($i -gt $at) { $left += $whole }
+    }
+    $time = {
+        param([double]$seconds)
+        $minutes = [int]([Math]::Ceiling($seconds / 300.0) * 5)
+        if ($minutes -lt 60) { "$minutes min" } else { '{0} h {1:00} min' -f [Math]::Floor($minutes / 60), ($minutes % 60) }
+    }
+    $rest = if ($left -lt 150) { 'A few minutes left.' } else { "About $(& $time $left) left on a PC like the test PC." }
+    if ($at -lt 0) { return "${head}: $($State.StepText). The phone itself takes about $(& $time $left) after this on a PC like the test PC, plus the firmware download." }
+    $part = $MakeParts[$at]
+    $text = "$head, part $($at + 1) of $($MakeParts.Count): $($part.Title). $([int][Math]::Floor($spent / 60)) min so far."
+    if ($part.Key -eq 'firmware') { return "$text About $(& $time $left) after the download." }
+    if ($over) { return "$text This part is taking longer than on the test PC. $rest" }
+    "$text $rest"
+}

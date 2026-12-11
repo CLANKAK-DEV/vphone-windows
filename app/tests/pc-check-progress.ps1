@@ -1,0 +1,57 @@
+# Get-PcCheck on made-up PCs, and Update-MakeState / Get-MakeProgress on the lines a maker's log has
+# (the forms are those of a real log of 2026-12-10). No WSL, no phone. Windows PowerShell 5.1.
+$ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path $PSScriptRoot -Parent) 'vphone-devices.ps1')
+function Assert([bool]$Ok, [string]$What) { if (-not $Ok) { throw "FAILED: $What" } }
+function Pc($cores, $memory, $cards, $free, $wsl) { [pscustomobject]@{ Cores = $cores; MemoryGB = $memory; Cards = @($cards); Drive = 'D:\'; FreeGB = $free; Wsl = $wsl } }
+function Levels($check) { (@($check) | ForEach-Object { $_.Level }) -join ' ' }
+
+# The test machine: nothing to say.
+$c = Get-PcCheck (Pc 8 32 'NVIDIA GeForce RTX 4080 SUPER' 300 $true) 150
+Assert ((Levels $c) -eq 'ok ok ok ok ok') "test machine: $(Levels $c)"
+# Six performance cores, 16 GB, AMD only, too little space, no WSL.
+$c = Get-PcCheck (Pc 6 16 @('AMD Radeon RX 9060 XT', 'AMD Radeon(TM) Graphics') 90 $false) 150
+Assert ((Levels $c) -eq 'note note note problem problem') "small PC: $(Levels $c)"
+Assert ($c[0].Text -match 'gets 6 processors') 'six cores named'
+Assert ($c[2].Text -match 'noise') 'AMD noise named'
+Assert ($c[3].Text -match '90 GiB.*150') 'space named'
+# AMD beside NVIDIA counts as NVIDIA; Intel alone is untried; nothing read is a note, never a stop.
+Assert ((Get-PcCheck (Pc 8 32 @('AMD Radeon(TM) Graphics', 'NVIDIA GeForce RTX 4070') 0 $true))[2].Level -eq 'ok') 'AMD + NVIDIA'
+Assert ((Get-PcCheck (Pc 8 32 'Intel(R) Arc(TM) Graphics' 0 $true))[2].Text -match 'not tried') 'Intel'
+$c = Get-PcCheck (Pc 0 0 @() -1 $true)
+Assert ((Levels $c) -eq 'note note note') "nothing read: $(Levels $c)"
+Assert ((Get-PcCheck (Pc 2 8 'NVIDIA' 0 $true))[0].Level -eq 'problem' -and (Get-PcCheck (Pc 2 8 'NVIDIA' 0 $true))[1].Level -eq 'problem') 'two cores, 8 GB'
+# The facts of this PC can be read, and formatted.
+$facts = Get-PcFacts $env:TEMP
+Assert ($facts.MemoryGB -gt 0 -and $facts.FreeGB -ge 0) 'facts of this PC'
+Assert ((Format-PcCheck (Get-PcCheck $facts 150)) -match '(?m)^(OK|Note|Problem) +Processor') 'format'
+
+$e = [char]27; $go = [char]0x25B6; $dot = [char]0x2022
+$t0 = [datetime]'2026-12-10 10:00:00'
+$s = @{}
+Assert ((Get-MakeProgress $s 'iPhone17,3' $t0) -eq '') 'nothing before the first step'
+Update-MakeState $s @('STEP 1/6 Check prerequisites', 'PROGRESS PC: Memory: 32 GB.') $t0
+$text = Get-MakeProgress $s 'iPhone17,3' $t0
+Assert ($text -eq 'Step 1 of 6: Check prerequisites. The phone itself takes about 1 h 15 min after this on a PC like the test PC, plus the firmware download.') "step 1: $text"
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m $go sanity", "$e[1;34m==>$e[0m   sanity took 0 min 0 s", "$e[1;34m==>$e[0m $go firmware") $t0
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(7)
+Assert ($text -eq 'Step 5 of 6, part 3 of 9: Download the firmware (as fast as the connection). 7 min so far. About 1 h 15 min after the download.') "download: $text"
+Update-MakeState $s @("$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m $go restore") $t0.AddMinutes(10)
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(15)
+Assert ($text -eq 'Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 1 h 10 min left on a PC like the test PC.') "restore: $text"
+# A long restore does not stretch what is left.
+Update-MakeState $s @("$e[1;34m==>$e[0m   restore took 37 min 40 s", "$e[1;34m==>$e[0m $go cfw") $t0.AddMinutes(48)
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(58)
+Assert ($text -match 'part 8 of 9: Set iOS up .* 10 min so far\. About 40 min left on a PC like the test PC\.$') "cfw: $text"
+# Far past its time: says so and still gives a time.
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(48 + 200)
+Assert ($text -match 'taking longer than on the test PC\. About 10 min left on a PC like the test PC\.$') "overrun: $text"
+Update-MakeState $s @("$e[1;34m==>$e[0m   cfw took 80 min 0 s", 'PROGRESS Step 5 finished in 2:08:00.', 'STEP 6/6 Copy phone to Windows and verify') $t0.AddMinutes(128)
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(129)
+Assert ($text -eq 'Step 6 of 6, part 9 of 9: Copy the phone to Windows. 1 min so far. A few minutes left.') "copy: $text"
+# A resumed creation: finished parts are skipped, and an iPhone Duo takes 1.35 times as long.
+$s = @{}
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot restore  (already done)", "$e[1;34m==>$e[0m $go cfw") $t0
+$text = Get-MakeProgress $s 'iPhone19,4' $t0
+Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 1 h 05 min left on a PC like the test PC\.$') "resumed Duo: $text"
+'pc-check-progress: passed'

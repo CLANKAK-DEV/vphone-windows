@@ -23,7 +23,9 @@ The archive contains Apple software and personal data; do not share or publish i
 
 A newly made phone has not started in WSL. Its first start happens on Windows.
 The window waits for iOS to prepare its data and shows
-**First start: iOS is preparing its data (20 minutes or more)**. Let it finish.
+**First start: iOS is preparing its data (N of about 13 min)**. Let it finish. N counts from the
+start of the emulator; 13 minutes is what the whole first start took on the test machine (12 and 14
+minutes, two phones, 2026-12-10), and a PC with fewer performance cores takes longer.
 It then skips the setup assistant and unlocks. The status is **First start finished**.
 
 If the status changes to **First start: iOS is running very slowly on this PC (a disk write waited
