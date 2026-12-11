@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The maker checks free space on the Windows system drive, even when the phone is on another drive, and recommends at least 20 GiB for paging and WSL swap (issue 13).
+
 ### Fixed
 
 - Phone folder paths containing commas are escaped in QEMU options instead of being rejected (issue 34).

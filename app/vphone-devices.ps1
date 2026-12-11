@@ -97,7 +97,7 @@ public static class VPhoneCores2 {
 # What this PC has, for Get-PcCheck: apart from it, so that the check can be run on made-up PCs.
 # Folder is where the phone will be (its drive's free space is read); empty leaves that out.
 function Get-PcFacts([string]$Folder) {
-    $facts = [pscustomobject]@{ Cores = 0; MemoryGB = 0; Cards = @(); Drive = ''; FreeGB = -1; Wsl = $false }
+    $facts = [pscustomobject]@{ Cores = 0; MemoryGB = 0; Cards = @(); Drive = ''; FreeGB = -1; SystemDrive = $env:SystemDrive; SystemFreeGB = -1; Wsl = $false }
     try { Initialize-VPhoneCores; [void][VPhoneCores2]::Performance(); $facts.Cores = [VPhoneCores2]::Cores } catch { }
     try { $facts.MemoryGB = [int][Math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB) } catch { }
     try { $facts.Cards = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | ForEach-Object { [string]$_.Name } | Where-Object { $_ }) } catch { }
@@ -108,6 +108,10 @@ function Get-PcFacts([string]$Folder) {
             $facts.Drive = $root; $facts.FreeGB = [int][Math]::Floor($drive.AvailableFreeSpace / 1GB)
         } catch { }
     }
+    try {
+        $system = New-Object IO.DriveInfo($facts.SystemDrive)
+        $facts.SystemFreeGB = [int][Math]::Floor($system.AvailableFreeSpace / 1GB)
+    } catch { }
     $facts.Wsl = [bool](Get-Command wsl.exe -ErrorAction SilentlyContinue)
     $facts
 }
@@ -142,10 +146,22 @@ function Get-PcCheck($Facts, [int]$NeedGB = 0) {
         if ($Facts.FreeGB -lt 0) { & $say 'note' "Free space: could not be read. A creation needs about $NeedGB GiB." }
         elseif ($Facts.FreeGB -ge $NeedGB) { & $say 'ok' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB." }
         else { & $say 'problem' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB there (less when the build environment is on another drive). The maker stops at once when there is too little." }
+        & $say (Get-SystemDriveSpaceLevel $Facts.SystemFreeGB) (Get-SystemDriveSpaceText $Facts.SystemDrive $Facts.SystemFreeGB)
         if ($Facts.Wsl) { & $say 'ok' 'WSL: found.' }
         else { & $say 'problem' 'WSL: missing. Run wsl --install --no-distribution in an administrator PowerShell and restart Windows.' }
     }
     , $lines.ToArray()
+}
+
+# Keep this advisory: swap and paging locations and sizes can be customised.
+function Get-SystemDriveSpaceLevel($FreeGB) {
+    if ($null -eq $FreeGB -or $FreeGB -lt 20) { return 'note' }
+    'ok'
+}
+function Get-SystemDriveSpaceText([string]$Drive, $FreeGB) {
+    if ($null -eq $FreeGB -or $FreeGB -lt 0) { return 'Windows system drive: free space could not be read.' }
+    if ($FreeGB -lt 20) { return "Windows system drive ${Drive}: $FreeGB GiB free. Free at least 20 GiB before making a phone; Windows paging and WSL swap may need space here even when the phone is on another drive." }
+    "Windows system drive ${Drive}: $FreeGB GiB free (20 GiB recommended for Windows paging and WSL swap)."
 }
 
 # The check as text, one line each.
