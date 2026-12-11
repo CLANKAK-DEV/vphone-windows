@@ -43,6 +43,17 @@ Shut down with **Phone > Shut down** before updating. Download the newer setup e
 
 Keep your phone folder separate from the installed emulator. Updating the emulator does not make a new phone. **Help > Check for updates** checks GitHub's public release list; download and run the installer yourself.
 
+What an update does and does not touch:
+
+| Part | On update |
+|---|---|
+| The app (emulator, launcher, menus) | Replaced by the installer. No uninstall first. |
+| Your phone folder | Not touched. iOS, installed apps and data stay; the phone is not made again. Start it as before. |
+| The maker's tools in WSL | Only used when a phone is made. When a release brings new ones, the maker downloads them the next time it runs. |
+| The list of phones the app remembers | Kept. |
+
+There is no automatic update: the app only says that a newer version exists. A phone made with an older version starts with a newer app; on 2026-12-10 an iPhone 16 made with 0.5.11 was started with 0.5.15 on the test machine and reached the Home Screen. Going back to an older app with the same phone folder was not tested.
+
 ## Uninstall
 
 Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered list of phones. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The maker's `vphone-make`

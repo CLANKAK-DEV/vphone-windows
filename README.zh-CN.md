@@ -167,7 +167,7 @@ wsl --install --no-distribution
 | 找不到 usbip，或恢复卡住并提示 "Unable to send data to ASR" | 更新程序和本项目的源码。设置脚本现在会沿 linux-tools 符号链接找到 Ubuntu 的 usbip。制作工具会停止所有运行中的 WSL 发行版内残留的 USB 辅助进程；它们共享网络和内核。见[排错页](docs/guide/troubleshooting.md)（英文）。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
-运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
+运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。升级时先关掉手机,再直接运行新的安装包覆盖旧版本:程序会被替换,手机文件夹不会被改动,也不用重做(见 [Update](docs/guide/install.md#update))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
 
 ### 从源码构建
 

@@ -241,7 +241,9 @@ dialog are still untested by hand.
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
-[What works](#what-works)). The source of the emulator and of the two graphics libraries is
+[What works](#what-works)). To update, shut the phone down and run the newer installer over the old
+one: the app is replaced, the phone folder is not touched and is not made again (see
+[Update](docs/guide/install.md#update)). The source of the emulator and of the two graphics libraries is
 attached to each release as `<component>-<version>-source.tar.gz`.
 
 ### Build from source
