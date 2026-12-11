@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- **For reports about a wrong picture** (AMD cards draw blocks of noise since they start, 0.5.14):
+  `qemu.err.log` lists the Vulkan features and extensions the graphics use on the card (a line
+  beginning `metal2vulkan: device enables:`), and `VPHONE_VK_WITHHOLD` leaves named ones out, to
+  find the one a driver mishandles. See the Command line page. Checked on NVIDIA only.
+
 ## 0.5.14 — 2026-12-10
 
 Fixes from one contributor's review, pull requests 29 to 33.

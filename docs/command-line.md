@@ -115,6 +115,25 @@ NVIDIA test machine only: an iPhone 16 started, and the lock screen, Home Screen
 no `fatal` line. Where several fragments of one draw cover the same pixel, the result can differ from
 a real iPhone's.
 
+### Graphics features: the `device enables` line and `VPHONE_VK_WITHHOLD`
+
+For finding what a graphics driver mishandles on a PC we cannot debug on. `qemu.err.log` has one line
+that begins with `metal2vulkan: device enables:` and lists the Vulkan features and extensions the
+phone's graphics use on this card. `VPHONE_VK_WITHHOLD`, set before the phone is started, names some
+of them as that line prints them, separated by commas; the device is then made without them and
+draws another way where it has one. A second line says which were left out and which names were not
+in the list.
+
+```powershell
+$env:VPHONE_VK_WITHHOLD = 'DynamicRenderingLocalRead,AttachmentFeedbackLoopLayout'
+```
+
+Leaving out a feature that another one needs stops the start with
+`MTLCreateSystemDefaultDevice(): the Vulkan runtime refused it`; take that name out again. Run on
+2026-12-10 on the NVIDIA test machine: the line was written, and with
+`AttachmentFeedbackLoopLayout` left out an iPhone 16 reached the Home Screen. It is a tool for a
+report, not a setting to keep.
+
 ### Graphics trace: `REIMS_VGPU_TRACE`
 
 For reports about graphics. The environment variable `REIMS_VGPU_TRACE`, set to a file name before the

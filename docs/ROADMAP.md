@@ -461,10 +461,15 @@ same settings (no interlock, memory copied) draw a correct Home Screen on the NV
 so it is something the AMD driver does differently. Nothing here can be seen on our machine: each
 step is a switch that is checked on NVIDIA and tried by a reporter.
 
-- [ ] Switches that each replace one suspect step by another way of doing it. The suspects: the
-      decode of ASTC textures, which is a shader on the graphics card; and the reading of pixels
-      already drawn through input attachments, the path used without the interlock.
-- [ ] Each switch draws a correct Home Screen on NVIDIA.
+- [x] What the logs say (2026-12-10). The reporter's log has no ASTC texture in it, so the decode of
+      compressed textures is not the cause. Run on NVIDIA with the reporter's settings (no interlock,
+      memory in `fallback` mode), the log has the same notes as the reporter's (a tile dispatch
+      through scratch images, a render pass split in two, a memoryless texture backed by a scratch
+      image, raster order groups without order) and the Home Screen is right. So the same paths
+      are taken and the AMD driver answers one of them differently.
+- [x] One switch for all of them: the log lists what the device enables, and `VPHONE_VK_WITHHOLD`
+      leaves named features and extensions out, so the library draws the other way where it has
+      one. Run on NVIDIA: the list is written, a feature left out, the Home Screen reached.
 - [ ] Reporters try them and send screenshots. The one that clears the picture becomes the default
       on AMD cards.
 - [ ] If none does: a way to save what a frame is made of, for a reporter to send.
