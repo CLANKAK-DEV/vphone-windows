@@ -472,6 +472,13 @@ step is a switch that is checked on NVIDIA and tried by a reporter.
       one. Run on NVIDIA: the list is written, a feature left out, the Home Screen reached.
 - [x] Released as 0.5.15 on 2026-12-10, so that reporters have it. The fix, when found, is a patch
       release of its own; the versions below keep their numbers.
+- [x] First answers (2026-12-11, all on AMD's driver 26.11.2). Without any variable an RX 9060 XT
+      and an RX 9070 reach the Home Screen and crash soon after. Without `DynamicRenderingLocalRead`
+      the RX 9060 XT stays up and opens apps, and an RX 6700 XT draws black. On NVIDIA, leaving out
+      everything the RX 6700 XT does not have still draws a right Home Screen, so the paths only AMD
+      takes are not the cause.
+- [x] Radeon RX 9000 cards are made without that feature by default (on `main`, not released). Held
+      for two answers: the picture on the RX 9060 XT with it, and the log of a crash.
 - [ ] Reporters try them and send screenshots. The one that clears the picture becomes the default
       on AMD cards.
 - [ ] If none does: a way to save what a frame is made of, for a reporter to send.

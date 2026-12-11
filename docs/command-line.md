@@ -128,6 +128,20 @@ in the list.
 $env:VPHONE_VK_WITHHOLD = 'DynamicRenderingLocalRead,AttachmentFeedbackLoopLayout'
 ```
 
+From the version after 0.5.16, AMD's Radeon RX 9000 cards have a list of their own when the variable
+is not set: they are made without `DynamicRenderingLocalRead`, and the log says so
+(`the default for an AMD Radeon RX 9000 card`). Reports with AMD's driver 26.11.2 (issue 12,
+2026-12-11): an RX 9060 XT and an RX 9070 reached the Home Screen and crashed soon after with that
+feature; the RX 9060 XT stayed up and opened apps without it. An RX 6700 XT drew a black picture
+without it, so older cards keep it. Setting the variable replaces the list; this keeps everything:
+
+```powershell
+$env:VPHONE_VK_WITHHOLD = 'none'
+```
+
+Not checked here: any AMD card. On the NVIDIA test machine the phone starts as before without the
+variable, with a name in it and with `none`.
+
 Leaving out a feature that another one needs stops the start with
 `MTLCreateSystemDefaultDevice(): the Vulkan runtime refused it`; take that name out again. Run on
 2026-12-10 on the NVIDIA test machine: the line was written, and with
