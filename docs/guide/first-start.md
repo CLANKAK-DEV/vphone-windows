@@ -7,7 +7,7 @@ You need the installed emulator and a complete Windows phone folder. If you have
 ## Choose the folder
 
 1. Open **vphone-windows** from the Start menu.
-2. The page titled **vphone-windows: choose your phone folder** explains that the emulator does not include iOS. It offers **Open the step-by-step guide**, a link to the tested Apple firmware, **Make a phone folder...**, **Choose phone folder...**, **Open an exported phone...** and **Close**.
+2. The page titled **vphone-windows: choose your phone folder** explains that the emulator does not include iOS. It offers **Open the step-by-step guide**, a link to the tested Apple firmware, **Make an iPhone 16**, **Make an iPhone Duo**, **Choose phone folder...**, **Open an exported phone...** and **Close**. If a creation was started and did not finish, the page says so and also has **Continue making it**.
 3. Click **Choose phone folder...**. Pick the folder containing `Disk.img` directly, rather than its parent. If the disk is `C:\vphone\ios27\Disk.img`, choose `C:\vphone\ios27`.
 4. The app checks for `Disk.img`, `nvram.bin`, `ecid` and `config.plist`. If anything is absent, it says **That folder is not a phone folder: it has no ...** and lists the missing files. Choose the correct folder or complete the copy.
 

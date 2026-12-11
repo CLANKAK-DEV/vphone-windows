@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.18, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.19, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -162,8 +162,9 @@ PowerShell, run the following, then restart Windows.
 wsl --install --no-distribution
 ```
 
-Open the app and click **Make a phone folder...**. Choose iPhone 16 or
-iPhone Duo and an empty Windows destination, and click **Start**. The maker creates its own Ubuntu 26.04 WSL2
+Open the app and click **Make an iPhone 16** or **Make an iPhone Duo**. The creation starts in the
+default destination unless the check of the PC names a problem; a list shows its parts and about
+how long is left. The maker creates its own Ubuntu 26.04 WSL2
 environment, `vphone-make`; your own Linux distributions need no setup and are
 not removed. The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
 The maker stops this project's leftover USB helpers across running WSL
@@ -409,8 +410,9 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.18, done:** making a phone is about a quarter of an hour shorter (an iPhone 16 in 52 minutes
   on the test machine, without the downloads): the system's shared cache is taken from Apple's image
   on the PC instead of being read back out of the running phone.
-- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.19 makes creating a
-  phone a guided step that needs no log. 0.5.20 is about running speed. iPad mini and more apps follow in a
+- **0.5.19, done:** making a phone starts with one click on the first page, shows a list of steps
+  in place of the log, and is offered again if it did not finish.
+- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.20 is about running speed. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

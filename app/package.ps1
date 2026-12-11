@@ -159,8 +159,8 @@ This is an early version. It works, and it is slow: opening an app for the
 first time takes about 4 to 5 seconds.
 
 1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
-   Click "Make a phone folder..." on first start for unattended setup with a
-   live log and resume support: iPhone 16 or iPhone Duo. Needs WSL2 and 150 GiB
+   Click "Make an iPhone 16" or "Make an iPhone Duo" on first start for
+   unattended setup with a list of steps and resume support. Needs WSL2 and 150 GiB
    free; it sets up its own Ubuntu. Or follow the manual steps below.
    The emulator runs a phone image that you make yourself from firmware Apple
    publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with

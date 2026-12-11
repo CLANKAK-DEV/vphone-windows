@@ -53,7 +53,7 @@ export const messages = {
   "stepsTitle": "Start in five steps",
   "step1": "Install the Windows app from the latest release. It is not code-signed yet; SmartScreen shows a warning.",
   "step2": "Install WSL2 if it is missing: run “wsl --install --no-distribution” in an administrator PowerShell and restart. You do not need to set up Ubuntu.",
-  "step3": "Open the app, click “Make a phone folder...”, and choose iPhone 16 or iPhone Duo and an empty folder. Allow 150 GiB free on one drive.",
+  "step3": "Open the app and click “Make an iPhone 16” or “Make an iPhone Duo”. Allow 150 GiB free on one drive.",
   "step4": "Click Start and let it work. It downloads the firmware from Apple, makes the phone and copies it to Windows. If it is interrupted, start it again with the same folder.",
   "step5": "The app then selects the new phone. Its first start took 12 to 14 minutes on the test machine and can take longer; later starts are much shorter. Use the mouse as a finger and the keyboard to type.",
   "install": "Installation guide",

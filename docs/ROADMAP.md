@@ -89,7 +89,7 @@ speed and games.
 | 0.5.16 | A PC check and step progress | Before a phone is made or first started, the PC is checked and the user told plainly whether it will do; making and the first start show the step and the time left |
 | 0.5.17 | Radeon RX 9000 cards stay up | The setting that kept two reporters' cards from crashing is the default there; the noise in the picture is not fixed. Two fixes from a contributor |
 | 0.5.18 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
-| 0.5.19 | Making a phone without reading a log | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
+| 0.5.19 | Making a phone without reading a log (released) | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
 | 0.5.20 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
@@ -566,16 +566,20 @@ Decided on 2026-12-09. Not started until 0.5.10 is out.
 ## 0.5.19 — making a phone without reading a log
 
 Decided on 2026-12-10. A ready-made phone cannot be given out, so the user's own PC has to make it. The
-aim is that this needs no knowledge and no attention.
+aim is that this needs no knowledge and no attention. Released on 2026-12-11.
 
-- [ ] After the installer, the first window offers "iPhone" and "iPhone Duo" and starts the creation
-      with one click, with the free space, memory and WSL checks done before anything is downloaded.
-- [ ] Progress as steps with a remaining time, from the step times the maker already records, instead
-      of a log. The log stays available behind a button.
-- [ ] A stopped or failed creation resumes from where it was when the window is opened again, and says
-      so. A restart of Windows in the middle is the case to test.
-- [ ] When it is done, the phone starts by itself and the window shows the first start's progress.
-- [ ] Try it on a PC that has never had WSL.
+- [x] After the installer, the first window offers **Make an iPhone 16** and **Make an iPhone Duo** and
+      starts the creation with one click, unless the check of the PC names a problem.
+- [x] Progress as a list of steps with times and a bar, from the step times the maker already
+      records, instead of a log. The log stays available behind **Show log**.
+- [x] A stopped or failed creation is offered again when the app is opened (**Continue making it**),
+      and the window says so. Tested by ending the maker and WSL in the middle of installing iOS, which
+      is what a restart of Windows leaves; Windows itself was not restarted.
+- [x] When it is done, the phone starts by itself and the window shows the first start's progress
+      (this was so already from the first page).
+- [ ] Try it on a PC that has never had WSL. Not done: we have no such PC.
+- [ ] The first page of the installed app on a PC with no phone was not seen; the windows were run
+      from the source tree.
 
 ## 0.5.20 — running speed
 

@@ -16,9 +16,12 @@ Install WSL2 if it is missing. In an administrator PowerShell, run:
 wsl --install --no-distribution
 ```
 
-Restart Windows. Open the app and click **Make a phone folder...** (or, if you already have a phone,
-**Make a phone...** under **Phones** in the Start menu). Choose the [phone](#which-phone) and an
-empty Windows destination and click **Start**. The maker creates its own Ubuntu
+Restart Windows. Open the app and click **Make an iPhone 16** or **Make an iPhone Duo** (see
+[which phone](#which-phone)). The **Make a phone folder** window opens and starts at once in the
+default destination, unless its check of the PC names a problem; then it waits, and you can choose
+another folder and click **Start**. If you already have a phone, use **Make a phone...** under
+**Phones** in the Start menu: there you choose the phone and an empty Windows destination and click
+**Start** yourself. The maker creates its own Ubuntu
 26.04 environment named `vphone-make`; you do not need to set up Ubuntu yourself.
 It does not install packages into or remove your own Linux distributions.
 The default destination is `%LOCALAPPDATA%\vphone-windows\phone`, or `iphone-duo` there for an iPhone Duo.
@@ -37,7 +40,7 @@ environment on another drive; each drive then needs its own allowance.
 Firmware downloads total about 13.5 GB, plus Ubuntu and tools. The disk has a
 64 GB logical size; sparse storage uses space for its written blocks.
 
-Before you click **Start**, the box at the bottom says what this PC is, one line each for the
+Before a creation starts, the box at the bottom says what this PC is, one line each for the
 processor, memory, graphics card, free space, the Windows system drive and WSL, marked **OK**,
 **Note** or **Problem**. The system drive's line asks for 20 GiB free there even when the phone is
 on another drive, because Windows' paging file and WSL's swap file are there by default; 20 is a
@@ -45,7 +48,11 @@ round figure, not a measurement. It is
 information: the maker has its own rules and stops with a reason where it must. The same lines go
 into the maker's log (`PROGRESS PC: ...`), so a report has them.
 
-While it works, the line above the log says where it is and about how long is left, for example
+While it works, the box lists the creation's parts: **Done** with the time each took, **Now** with
+the minutes so far and the test machine's time for that part, and the parts to come with the test
+machine's time. A bar above it shows the share of the estimated time that is behind; it does not
+move during the preparing steps and the download, which have no estimate. **Show log** puts the
+maker's log in the box, and **Show steps** brings the list back. The line above the box says where it is and about how long is left, for example
 **Step 5 of 6, part 7 of 9: Install iOS. 12 min so far. About 50 min left on a PC like the test
 PC.** The nine parts are the ones the log names: checking the tools, laying out the folder, the
 firmware download, the graphics driver, unpacking, changing the boot files, installing iOS, setting
@@ -56,8 +63,12 @@ which was not made again with these tools). It is not fitted to your PC, so on a
 the real time is longer; a part that runs a quarter over says **This part is taking longer than on
 the test PC**. The firmware download is not in the estimate.
 
-The dialog shows a live log. **Cancel** stops the work; start again with the same
-destination to resume completed steps. After copying and checking, the app
+**Cancel** stops the work; start again with the same
+destination to resume completed steps. The app remembers a creation that did not finish (stopped,
+failed, or cut short by a restart of Windows): the next time it opens, the first page says so and
+offers **Continue making it**, and the creation window opens with that phone and folder. What was
+downloaded and the steps that finished are kept. Checked on the test machine by ending the maker
+and WSL in the middle of a creation, not by restarting Windows. After copying and checking, the app
 selects and remembers the phone folder. The first boot happens on Windows.
 
 Select **Remove the build environment afterwards (frees about 60 GB)** to remove
