@@ -2,6 +2,66 @@
 
 ## Unreleased
 
+## 0.5.14 — 2026-12-10
+
+Fixes from one contributor's review, pull requests 29 to 33.
+
+### Fixed
+
+- **AMD graphics cards reach the Home Screen.** A reporter with an RX 9070 XT set
+  `VPHONE_PIXEL_INTERLOCK=0` (0.5.13) and got past the Apple logo for the first time, so the pixel
+  interlock is what hung the driver. The launcher now sets it by itself on a PC whose graphics cards
+  are AMD's and that has no NVIDIA card; `VPHONE_PIXEL_INTERLOCK=1` keeps the interlock. **The
+  picture is not right yet**: the reporter's Home Screen shows blocks of red and cyan noise over
+  the wallpaper and the glass of the icons. That is not fixed in this version.
+- **A phone is made with no more CPUs than the PC has performance cores.** The maker's emulator in
+  WSL always gave the phone eight, as the launcher did before 0.5.12. Issue 28 is a creation that
+  hung with seven of eight guest CPUs busy and no disk activity, on a Core Ultra 7 255H, which has
+  six performance cores: the picture 0.5.12 fixed for a start. The maker now uses the same count
+  as the launcher, and no more than WSL has processors; its log says so when that is fewer than
+  eight. `vphone-make.ps1 -Smp N` sets it by hand; `VPHONE_SMP_CORES=0` turns the rule off.
+  Whether this ends that hang is not known until the reporter tries it.
+- **The launcher checks what it takes from the phone folder.** The `ecid` and `gfx-res` files and the
+  two boot ROM names in `config.plist` went into QEMU's command line as they were, so an imported
+  phone could add QEMU options (a comma) or name a boot ROM outside its folder. They are now checked
+  (hexadecimal ECID, `WIDTHxHEIGHT`, plain file names). A comma in the phone folder's path, which
+  QEMU reads as the start of another option, is refused with a message by the launcher and by the
+  Import and Make dialogs.
+- **A mistyped `-VM` is no longer remembered.** It became the last phone, and the next start without
+  `-VM` then failed.
+- **Help > Check for updates** during the check made at start showed nothing. It now shows that
+  check's answer.
+- **The maker says when a step has gone quiet** (issue 28). After 45 minutes with no new line in the
+  log (a good iPhone 16 creation was quiet for 24 minutes at its longest), the status says so and what to do, and a report is saved while the run is still going; it
+  lists the processes in WSL. The step is not stopped. This does not fix the hang of that issue.
+  The maker's own lines are no longer lost while WSL has the log open.
+- **WSL scripts**: 19 places that hung, left a process or a half-made file behind, or ended with
+  success after a failure. Among them: the USB exporter ends when QEMU does and frees its port;
+  a creation that is resumed keeps the phone's CID; reading a file from the guest takes a third of
+  the memory.
+- Docs: the first app's start time, the iPhone Duo's creation time and the notes on sound said what
+  older versions measured.
+
+### What was checked
+
+On the test machine, 2026-12-10. The 14 test files of `app/tests` pass under Windows PowerShell 5.1
+(one skips: it needs a distro named Ubuntu). The 38 script tests pass in WSL. The site builds.
+Two iPhone 16 were made from nothing through the maker with the new tools archive: with eight CPUs
+(step 5 took 1 h 5 min 46 s; the log's longest quiet time was 24 min) and with `-Smp 6` (step 5 took
+1 h 17 min 56 s, a part of it while another phone was starting on the same PC; the log had the
+line about six processors). Both started for the first time with the
+installed 0.5.14 and reached the Home Screen (847 s and 712 s), with no `fatal` line. With the launcher's rule
+for AMD cards, this NVIDIA PC keeps the interlock (no `pixel interlock off` line); the rule was
+run on the three lists of cards it has to tell apart. With the two settings an AMD card gets
+(no interlock, memory copied) the Home Screen drew correctly here.
+
+Not checked: any AMD card with this version, or the noise in its picture; a PC with fewer than
+eight performance cores, for the maker's CPU rule (only `-Smp 6` by hand); QEMU started with a hostile phone folder (the launcher stops before that); the
+quiet-step note on a step that really hangs; whether a good iPhone Duo creation has a step that is
+quiet for 45 minutes.
+
+The WSL tools archive is new (the scripts changed).
+
 ## 0.5.13 — 2026-12-10
 
 ### Added

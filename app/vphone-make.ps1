@@ -5,7 +5,9 @@ param(
     [string]$Distro = '',
     [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro,
     # A step that writes nothing to the log for this long is reported in the log (see Wait-QuietNotes).
-    [ValidateRange(1, 600)][int]$QuietMinutes = 30,
+    [ValidateRange(1, 600)][int]$QuietMinutes = 45,
+    # CPUs of the phone while it is made. 0: eight, or fewer on a PC with fewer performance cores.
+    [ValidateRange(0, 8)][int]$Smp = 0,
     # Which phone to make: an Id of vphone-devices.ps1.
     [string]$Device = 'iPhone17,3',
     # Install iOS again on a phone that was made but does not start. Needs an empty destination.
@@ -396,8 +398,27 @@ if [ -f .windows-setup-done ] && [ "$(cat .windows-setup-done)" = "$(uname -r)" 
 else ./setup/setup.sh -y && uname -r > .windows-setup-done; fi
 '@)
     try { Stop-UsbHelpers } catch {}
-    $make = "./setup/create-vm.sh --device $($model.Id) --ios $($model.Ios) --scale $($model.Scale) --name $($model.Name) --no-first-boot -y"
-    $again = "reinstall=$(if ($Reinstall) { 1 } else { 0 })`n"
+    # More guest CPUs than performance cores make iOS wait on locks whose holders are not running: a
+    # start took over 15 minutes instead of 73 s (see vphone.ps1), and issue 28 is a creation that
+    # hung on six performance cores with eight guest CPUs busy. So the phone is made with no more
+    # CPUs than the PC has performance cores, nor than WSL has processors. -Smp sets it by hand.
+    $makeSmp = 8
+    if ($Smp -gt 0) { $makeSmp = [Math]::Max(2, $Smp) }
+    elseif ($env:VPHONE_SMP_CORES -ne '0') {
+        try {
+            Initialize-VPhoneCores; [void][VPhoneCores2]::Performance()
+            $cores = [VPhoneCores2]::Cores
+            if ($cores -gt 0 -and $cores -lt 8) { $makeSmp = [Math]::Max(2, $cores) }
+        } catch {}
+    }
+    $make = "SMP=`$make_smp ./setup/create-vm.sh --device $($model.Id) --ios $($model.Ios) --scale $($model.Scale) --name $($model.Name) --no-first-boot -y"
+    $again = "reinstall=$(if ($Reinstall) { 1 } else { 0 })`nmake_smp=$makeSmp`n" + @'
+n=$(nproc 2>/dev/null || echo 8)
+if [ "$make_smp" -gt "$n" ]; then make_smp=$n; fi
+if [ "$make_smp" -lt 2 ]; then make_smp=2; fi
+if [ "$make_smp" -lt 8 ]; then echo "PROGRESS The phone is made with $make_smp processors, not eight: no more than the performance cores of this PC, the processors of WSL, or -Smp."; fi
+export SMP=$make_smp
+'@ + "`n"
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + "`n" + $again + @'
 cd "$VPL"
 vm="$VSETUP_DEVICES/$VMNAME"

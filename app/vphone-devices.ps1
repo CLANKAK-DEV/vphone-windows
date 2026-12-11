@@ -45,3 +45,51 @@ function Test-PhoneFolder([string]$Folder) {
     }
     return $true
 }
+
+# The C# class VPhoneCores2: Performance() gives the affinity mask of the performance-core threads of
+# a hybrid CPU (0 where that does not apply), and Cores the physical cores guest CPUs run on. Used by
+# the launcher and by the maker, which both give a phone no more CPUs than that.
+function Initialize-VPhoneCores {
+    if (-not ('VPhoneCores2' -as [type])) {
+            Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class VPhoneCores2 {
+    [DllImport("kernel32.dll", SetLastError=true)]
+    static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref int len);
+    [DllImport("kernel32.dll")]
+    static extern ushort GetActiveProcessorGroupCount();
+    // Physical cores that guest CPUs run on: the performance cores of a hybrid CPU, else all. 0 if unknown.
+    public static int Cores;
+    public static long Performance() {
+        Cores = 0;
+        if (IntPtr.Size != 8 || GetActiveProcessorGroupCount() != 1) return 0;
+        int len = 0;
+        GetLogicalProcessorInformationEx(0, IntPtr.Zero, ref len);
+        if (len <= 0) return 0;
+        IntPtr buf = Marshal.AllocHGlobal(len);
+        try {
+            if (!GetLogicalProcessorInformationEx(0, buf, ref len)) return 0;
+            long best = 0; int top = -1, off = 0, cores = 0; bool mixed = false;
+            while (off < len) {
+                if (len - off < 48) return 0;
+                int size = Marshal.ReadInt32(buf, off + 4);
+                if (size < 48 || size > len - off || Marshal.ReadInt32(buf, off) != 0) return 0;
+                byte cls = Marshal.ReadByte(buf, off + 9);
+                short groups = Marshal.ReadInt16(buf, off + 30);
+                long mask = Marshal.ReadInt64(buf, off + 32);
+                short group = Marshal.ReadInt16(buf, off + 40);
+                if (groups != 1 || group != 0) return 0;
+                if (top >= 0 && cls != top) mixed = true;
+                if (cls > top) { top = cls; best = mask; cores = 1; }
+                else if (cls == top) { best |= mask; cores++; }
+                off += size;
+            }
+            Cores = cores;
+            return mixed ? best : 0;
+        } finally { Marshal.FreeHGlobal(buf); }
+    }
+}
+'@ -ErrorAction Stop
+    }
+}

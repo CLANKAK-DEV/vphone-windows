@@ -452,54 +452,24 @@ $dropFile = Join-Path $env:TEMP ("vphone-drop-{0}.txt" -f [guid]::NewGuid())
 $env:VPHONE_DROP_FILE = $dropFile
 $env:Path = "$Dlls;$env:Path"
 
+# AMD graphics: with the pixel interlock the driver hangs on the first passes that use it and the
+# device is lost (issue 12; an RX 9070 XT reached the Home Screen for the first time with it off,
+# 2026-12-10). So it is off on a PC whose graphics cards are AMD's, unless VPHONE_PIXEL_INTERLOCK is
+# set. A PC that also has an NVIDIA card draws with that one and keeps the interlock.
+if (-not $env:VPHONE_PIXEL_INTERLOCK) {
+    try {
+        $cards = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | ForEach-Object { [string]$_.Name })
+        if (($cards -match 'AMD|Radeon') -and -not ($cards -match 'NVIDIA')) { $env:VPHONE_PIXEL_INTERLOCK = '0' }
+    } catch { }
+}
+
 # The performance-core threads of a hybrid CPU as an affinity mask, 0 where pinning does not
 # apply: -AllCores, a non-hybrid CPU, several processor groups, or any detection failure.
 $perfMask = [long]0; $physical = 0
 if (-not $AllCores) {
     # Optional optimization: unsupported topology or any failure leaves affinity alone.
     try {
-        if (-not ('VPhoneCores2' -as [type])) {
-            Add-Type @'
-using System;
-using System.Runtime.InteropServices;
-public static class VPhoneCores2 {
-    [DllImport("kernel32.dll", SetLastError=true)]
-    static extern bool GetLogicalProcessorInformationEx(int rel, IntPtr buf, ref int len);
-    [DllImport("kernel32.dll")]
-    static extern ushort GetActiveProcessorGroupCount();
-    // Physical cores that guest CPUs run on: the performance cores of a hybrid CPU, else all. 0 if unknown.
-    public static int Cores;
-    public static long Performance() {
-        Cores = 0;
-        if (IntPtr.Size != 8 || GetActiveProcessorGroupCount() != 1) return 0;
-        int len = 0;
-        GetLogicalProcessorInformationEx(0, IntPtr.Zero, ref len);
-        if (len <= 0) return 0;
-        IntPtr buf = Marshal.AllocHGlobal(len);
-        try {
-            if (!GetLogicalProcessorInformationEx(0, buf, ref len)) return 0;
-            long best = 0; int top = -1, off = 0, cores = 0; bool mixed = false;
-            while (off < len) {
-                if (len - off < 48) return 0;
-                int size = Marshal.ReadInt32(buf, off + 4);
-                if (size < 48 || size > len - off || Marshal.ReadInt32(buf, off) != 0) return 0;
-                byte cls = Marshal.ReadByte(buf, off + 9);
-                short groups = Marshal.ReadInt16(buf, off + 30);
-                long mask = Marshal.ReadInt64(buf, off + 32);
-                short group = Marshal.ReadInt16(buf, off + 40);
-                if (groups != 1 || group != 0) return 0;
-                if (top >= 0 && cls != top) mixed = true;
-                if (cls > top) { top = cls; best = mask; cores = 1; }
-                else if (cls == top) { best |= mask; cores++; }
-                off += size;
-            }
-            Cores = cores;
-            return mixed ? best : 0;
-        } finally { Marshal.FreeHGlobal(buf); }
-    }
-}
-'@ -ErrorAction Stop
-        }
+        Initialize-VPhoneCores
         $perfMask = [VPhoneCores2]::Performance(); $physical = [VPhoneCores2]::Cores
     } catch { }
 }

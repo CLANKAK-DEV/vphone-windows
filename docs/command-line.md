@@ -107,7 +107,9 @@ does on a card without it. `qemu.err.log` then has a line that begins with
 $env:VPHONE_PIXEL_INTERLOCK = '0'
 ```
 
-It is a test, not a fix: a reporter's trace showed the driver hanging right after the first passes
+From 0.5.14 the launcher sets it to `0` by itself when the PC's graphics cards are AMD's and none is NVIDIA's: a reporter with an RX 9070 XT reached the Home Screen for the first time with it (2026-12-10), with a picture that still has blocks of noise. Set it to `1` to keep the interlock.
+
+When it was added it was a test: a reporter's trace showed the driver hanging right after the first passes
 that use the interlock, which is a reason to try without it and no proof. Run on 2026-12-10 on the
 NVIDIA test machine only: an iPhone 16 started, and the lock screen, Home Screen and Maps drew, with
 no `fatal` line. Where several fragments of one draw cover the same pixel, the result can differ from
@@ -147,6 +149,8 @@ From a source checkout:
 | `-Destination FOLDER` | Empty Windows phone folder; default `%LOCALAPPDATA%\vphone-windows\phone` |
 | `-Device MODEL` | `iPhone17,3` (iPhone 16, the default) or `iPhone19,4` (iPhone Duo) |
 | `-Reinstall` | Install iOS again on a blank disk from firmware that is already prepared; needs an empty destination |
+| `-Smp N` | CPUs of the phone while it is made, 2 to 8. Without it: eight, or fewer when the PC has fewer performance cores or WSL fewer processors (from 0.5.14) |
+| `-QuietMinutes N` | Minutes without a new log line after which the status says the step is quiet; default 45 |
 | `-Log FILE` | Progress log; default `%LOCALAPPDATA%\vphone-windows\make.log` |
 | `-WslFolder FOLDER` | Location of the new `vphone-make` environment; default `vphone-make-wsl` beside the destination |
 | `-Tools FILE` | Local prebuilt tools archive; logs its SHA256 without enforcing published metadata |
