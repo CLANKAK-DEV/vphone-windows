@@ -345,6 +345,12 @@ export -f sudo
         $getTools = 'url=' + (Quote-Bash $metadata.url) + "`nexpected=" + (Quote-Bash $metadata.sha256) + "`ncommit=" + (Quote-Bash $metadata.commit) + "`nlocal_tools=" + (Quote-Bash $localTools)
         Invoke-MakeStep 3 'Get the tools' ($prefix + "`n" + $getTools + @'
 
+# A local archive (-Tools) that is already the installed one is not unpacked again: that would
+# throw away what the tools folder has fetched and staged since (issue 39).
+if [ -n "$local_tools" ] && [ -f "$VPL/PREBUILT" ] && [ -f "$VPL/.local-tools-sha256" ] &&
+   [ "$(cat "$VPL/.local-tools-sha256")" = "$(sha256sum "$local_tools" | cut -d ' ' -f1)" ]; then
+    echo 'PROGRESS Reusing the tools of the local archive.'; exit 0
+fi
 if [ -z "$local_tools" ] && [ -f "$VPL/PREBUILT" ] && grep -qFx -- "commit=$commit" "$VPL/PREBUILT"; then
     echo 'PROGRESS Reusing prebuilt tools.'; exit 0
 fi
@@ -369,7 +375,8 @@ new="$stage"
 if [ ! -f "$new/setup/setup.sh" ] && [ -f "$stage/vphone-wsl-tools/setup/setup.sh" ]; then new="$stage/vphone-wsl-tools"; fi
 [ -f "$new/PREBUILT" ] && [ -f "$new/setup/setup.sh" ] && [ -f "$new/setup/create-vm.sh" ] || { echo 'Invalid tools archive.'; exit 1; }
 if [ -z "$local_tools" ]; then grep -qFx -- "commit=$commit" "$new/PREBUILT" || { echo 'Tools commit mismatch.'; exit 1; }; fi
-rm -f "$new/.windows-setup-done"
+rm -f "$new/.windows-setup-done" "$new/.local-tools-sha256"
+if [ -n "$local_tools" ]; then sha256sum "$local_tools" | cut -d ' ' -f1 > "$new/.local-tools-sha256"; fi
 old="$VPL.old-$$"
 if [ -e "$VPL" ]; then mv "$VPL" "$old"; fi
 if mv "$new" "$VPL"; then rm -rf -- "$old"; else [ ! -e "$old" ] || mv "$old" "$VPL"; exit 1; fi

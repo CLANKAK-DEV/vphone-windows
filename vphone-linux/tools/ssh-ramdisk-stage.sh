@@ -52,12 +52,32 @@ if [ "$BOOTSTRAP_ONLY" = 1 ]; then
   exit 0
 fi
 mkdir -p "$(dirname "$CACHE")"
-if [ ! -f "$CACHE" ]; then
+# Where the file comes from, in this order: SSH_TAR (a file you name), the copy kept beside the
+# firmware downloads (it survives a new tools folder, which runs/ does not), then the download,
+# which is kept there too. A PC that cannot reach GitHub gets the file another way and puts it at
+# $KEEP; the message below says so.
+KEEP=${VSETUP_CACHE:-$HOME/.cache/vphone}/ssh.tar.gz
+good() { [ -f "$1" ] && sha256sum "$1" | grep -q "^$SHA256"; }
+if [ -n "${SSH_TAR:-}" ]; then
+  good "$SSH_TAR" || { echo "SSH_TAR=$SSH_TAR: not a file with SHA-256 $SHA256" >&2; exit 1; }
+  cp -- "$SSH_TAR" "$CACHE"
+elif good "$CACHE"; then
+  :
+elif good "$KEEP"; then
+  echo "=== ssh.tar.gz: using the kept copy $KEEP"
+  cp -- "$KEEP" "$CACHE"
+else
   echo "=== downloading ssh.tar.gz (SSHRD_Script's sshtars)"
-  curl -sSfL --connect-timeout 20 --retry 8 --retry-all-errors -o "$CACHE.part" "$URL"
+  rm -f "$CACHE"
+  curl -sSfL --connect-timeout 20 --retry 8 --retry-all-errors -o "$CACHE.part" "$URL" || {
+    echo "Could not download $URL" >&2
+    echo "If this PC cannot reach GitHub: get that file another way (SHA-256 $SHA256)," >&2
+    echo "put it at $KEEP and run this again." >&2
+    exit 1; }
   mv "$CACHE.part" "$CACHE"
+  good "$CACHE" || { echo "$CACHE: unexpected SHA-256" >&2; exit 1; }
+  mkdir -p "$(dirname "$KEEP")" && cp -- "$CACHE" "$KEEP.part" && mv "$KEEP.part" "$KEEP"
 fi
-sha256sum "$CACHE" | grep -q "^$SHA256" || { echo "$CACHE: unexpected SHA-256" >&2; exit 1; }
 
 echo "=== unpacking into $OUT"
 mkdir "$WORK/tree"

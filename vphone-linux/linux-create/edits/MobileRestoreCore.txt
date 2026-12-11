@@ -8,6 +8,13 @@ Recovery/recovery.c	24a #include "vphone_linux_timeout.h"
 Recovery/recovery.c	s/cond_wait_timeout\((\&client->device_event_cond, \&client->device_event_mutex), ([0-9]+)\)/cond_wait_timeout(\1, vphone_linux_timeout(\2))/g
 Recovery/dfu.c	24a #include "vphone_linux_timeout.h"
 Recovery/dfu.c	s/cond_wait_timeout\((\&client->device_event_cond, \&client->device_event_mutex), ([0-9]+)\)/cond_wait_timeout(\1, vphone_linux_timeout(\2))/g
+# After iBSS is sent the device leaves and comes back in recovery mode. Each event sets
+# client->mode under the mutex and signals; over USB/IP both can be handled before the waiting
+# thread runs again, which then saw "recovery", not "gone", and gave up with "Device did not
+# disconnect" although the switch had worked (issue 38). In dfu_enter_recovery, recovery mode
+# after the first wait now counts as gone and back, and the second wait is skipped.
+Recovery/dfu.c	/^int dfu_enter_recovery/,/get nonce/s/if \(client->mode != MODE_UNKNOWN \|\| \(client->flags & FLAG_QUIT\)\) \{/if ((client->mode != MODE_UNKNOWN \&\& client->mode != MODE_RECOVERY) || (client->flags \& FLAG_QUIT)) {/
+Recovery/dfu.c	/^int dfu_enter_recovery/,/get nonce/{/Waiting for device to reconnect\.\.\./{n;s/cond_wait_timeout\(/if (client->mode == MODE_UNKNOWN) cond_wait_timeout(/}}
 Core/idevicerestore.c	25a #include "vphone_linux_timeout.h"
 Core/idevicerestore.c	s/cond_wait_timeout\((\&client->device_event_cond, \&client->device_event_mutex), ([0-9]+)\)/cond_wait_timeout(\1, vphone_linux_timeout(\2))/g
 Recovery/normal.c	24a #include "vphone_linux_timeout.h"
