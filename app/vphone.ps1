@@ -61,8 +61,8 @@ function Import-Phone($Owner) {
     try {
         if ($zip.ShowDialog($Owner) -ne 'OK' -or $target.ShowDialog($Owner) -ne 'OK') { return }
         # The phone could not be started from such a folder (see the check before the emulator starts); refuse before the copy.
-        if ($target.SelectedPath.IndexOfAny([char[]]'[],') -ge 0) {
-            [void][Windows.Forms.MessageBox]::Show($Owner, "Choose a folder whose path has no [ ] or comma: the phone could not be started from $($target.SelectedPath).", 'vphone-windows', 'OK', 'Warning')
+        if ($target.SelectedPath.IndexOfAny([char[]]'[]') -ge 0) {
+            [void][Windows.Forms.MessageBox]::Show($Owner, "Choose a folder whose path has no [ ]: the phone could not be started from $($target.SelectedPath).", 'vphone-windows', 'OK', 'Warning')
             return
         }
         if (Show-PhoneTransfer $Owner 'Import' $target.SelectedPath $zip.FileName) { return $target.SelectedPath }
@@ -457,10 +457,6 @@ $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
 if ($VM.IndexOfAny([char[]]'[]') -ge 0) {
     throw "The path of the phone folder has [ or ] in it: $VM. Windows PowerShell cannot write the emulator's log files to such a folder. Move the folder, or rename it so that its path has no [ or ], and start again."
 }
-# A comma in the path would split QEMU's -M and -drive options in two.
-if ($VM.Contains(',')) {
-    throw "The path of the phone folder has a comma in it: $VM. QEMU would read it as the start of another option. Move the folder, or rename it so that its path has no comma, and start again."
-}
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
 foreach ($f in $PhoneFiles) {
     if (-not (Test-Path "$VM/$f")) { throw "VM folder $VM has no $f" }
@@ -540,22 +536,24 @@ elseif ($perfMask -and ($threads -lt $Smp + 2 -or $env:VPHONE_CPUS -eq 'tiered')
 # made durable. For a slow drive (docs/command-line.md); a power cut or a crash of Windows can then
 # damage the phone.
 $diskCache = if ($env:VPHONE_DISK_CACHE -eq 'unsafe') { ',cache=unsafe' } else { '' }
-$machine = "vresearch101,ecid=$ecid,sep-rom=$VM/$seprom," +
+# QEMU key/value options escape literal commas by doubling them.
+$vmQemu = $VM.Replace(',', ',,')
+$machine = "vresearch101,ecid=$ecid,sep-rom=$vmQemu/$seprom," +
            "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
 $a = @(
     '-M', $machine, '-accel', 'tcg,tb-size=2048',
     '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
-    '-drive', "file=$VM/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
-    '-drive', "file=$VM/Disk.img,if=pflash,format=raw,file.locking=off",
-    '-drive', "file=$VM/Disk.img,if=none,id=root-pci,format=raw,file.locking=off$diskCache",
-    '-drive', "file=$VM/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
+    '-drive', "file=$vmQemu/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
+    '-drive', "file=$vmQemu/Disk.img,if=pflash,format=raw,file.locking=off",
+    '-drive', "file=$vmQemu/Disk.img,if=none,id=root-pci,format=raw,file.locking=off$diskCache",
+    '-drive', "file=$vmQemu/nvram.bin,if=none,id=aux-pci,format=raw,offset=16384,file.locking=off",
     '-object', "memory-backend-ram,id=ram0,size=$Mem,share=on",
     '-global', "apple-gfx-mmio.resolution=$res",
     '-serial', "file:$VM/serial.log", '-monitor', 'none', '-display', 'none',
     '-qmp', "tcp:127.0.0.1:$Qmp,server=on,wait=off"
 )
 if (Test-Path "$VM/SEPStorage") {
-    $a += @('-drive', "file=$VM/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
+    $a += @('-drive', "file=$vmQemu/SEPStorage,if=none,id=sep-storage,format=raw,file.locking=off")
 }
 if (Test-Path -LiteralPath $BiosDir) { $a += @('-L', (Resolve-Path -LiteralPath $BiosDir).Path.Replace([char]92, [char]47)) }
 if ($Vsock -gt 0) { $a += @("-device", "virtio-vsock-user-pci,guest-cid=3,host-port=$Vsock") }

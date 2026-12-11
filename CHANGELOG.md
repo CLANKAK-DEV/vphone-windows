@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- Phone folder paths containing commas are escaped in QEMU options instead of being rejected (issue 34).
+
 ## 0.5.16 — 2026-12-10
 
 ### Added
