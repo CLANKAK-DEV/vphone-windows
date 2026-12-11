@@ -2,6 +2,40 @@
 
 ## Unreleased
 
+## 0.5.19 — 2026-12-11
+
+### Changed
+
+- **Making a phone starts with one click.** The first page has **Make an iPhone 16** and **Make an
+  iPhone Duo** in place of **Make a phone folder...**. The creation window opens and starts at once
+  in the default folder, unless its check of the PC names a problem; then it waits and says so.
+  The phones list keeps **Make a phone...**, where the phone and folder are chosen first.
+- **A list of steps in place of the log.** The creation window lists the creation's parts with
+  what each took, how long the current one has run and the test machine's time for those to come,
+  under a bar for the whole. **Show log** shows the maker's log as before; a creation that stops
+  shows it by itself.
+- **A creation that did not finish is offered again.** The app remembers the phone and folder of a
+  creation that stopped, failed or was cut off (by a restart of Windows, for example). The first
+  page then says so and has **Continue making it**, and the creation window opens with that phone
+  and folder. The maker already kept what was downloaded and the steps that were finished.
+
+### What was checked
+
+On the test machine, 2026-12-11, with the windows run from the source tree by a script that presses
+the buttons:
+
+- **Make an iPhone 16** started a real creation at once. The maker and WSL were ended two minutes
+  into installing iOS; the first page then offered **Continue making it**, which went on to a
+  finished phone (the creation of 0.5.18's entry). The list and the bar followed it throughout.
+- With the phone already made, **Make an iPhone 16** downloaded the tools archive of 0.5.18 from
+  its release, copied the phone to a new folder and returned it.
+- Against a stand-in maker: a failure in the middle shows the log and keeps the creation for
+  **Continue making it**; **Show log** and back.
+
+Not checked: the first page of the installed app on a PC with no phone (the test machine has
+phones); a real restart of Windows in the middle; a PC that has never had WSL; the wait when the
+check names a problem.
+
 ## 0.5.18 — 2026-12-11
 
 ### Changed

@@ -65,4 +65,22 @@ $s = @{}
 Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot restore  (already done)", "$e[1;34m==>$e[0m $go cfw") $t0
 $text = Get-MakeProgress $s 'iPhone19,4' $t0
 Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 45 min left on a PC like the test PC\.$') "resumed Duo: $text"
+# The same creation as a list of steps.
+$s = @{}
+$list = Get-MakeSteps $s 'iPhone17,3' $t0
+Assert ($list.Lines[0] -eq "Now`tPrepare WSL and the tools" -and $list.Lines.Count -eq 10 -and $list.Fraction -eq 0) "steps before the log: $($list.Lines[0])"
+Update-MakeState $s @('STEP 3/6 Get the tools') $t0
+Assert ((Get-MakeSteps $s 'iPhone17,3' $t0).Lines[0] -eq "Now`tPrepare WSL and the tools (step 3 of 6: Get the tools)") 'steps in step 3'
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot sanity  (already done)", "$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m   restore took 19 min 14 s", "$e[1;34m==>$e[0m $go cfw") $t0
+$list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(12)
+Assert ($list.Lines[0] -eq "Done`tPrepare WSL and the tools") "steps: $($list.Lines[0])"
+Assert ($list.Lines[1] -eq "Done`tCheck the tools: already done") "steps: $($list.Lines[1])"
+Assert ($list.Lines[3] -eq "Done`tDownload the firmware: 9 min") "steps: $($list.Lines[3])"
+Assert ($list.Lines[7] -eq "Done`tInstall iOS: 19 min") "steps: $($list.Lines[7])"
+Assert ($list.Lines[8] -match "^Now`tSet iOS up: 12 min so far; about \d+ min on the test PC$") "steps: $($list.Lines[8])"
+Assert ($list.Lines[9] -match "^`tCopy the phone to Windows: about 2 min on the test PC$") "steps: $($list.Lines[9])"
+Assert ($list.Fraction -gt 0.4 -and $list.Fraction -lt 0.7) "steps fraction: $($list.Fraction)"
+Update-MakeState $s @("$e[1;34m==>$e[0m   cfw took 30 min 0 s", 'STEP 6/6 Copy phone to Windows and verify') $t0.AddMinutes(40)
+$list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(41)
+Assert ($list.Lines[9] -match "^Now`tCopy the phone to Windows: 1 min so far" -and $list.Fraction -gt 0.95) "steps at the copy: $($list.Lines[9]) $($list.Fraction)"
 'pc-check-progress: passed'

@@ -65,7 +65,7 @@ An empty disk gives exactly this message, so the likely reason is that installin
 WSL did not finish. One user [reported](https://github.com/atomsprout/vphone-windows/issues/5) it after
 a build that stopped part way and was resumed. The cause on that PC is not confirmed.
 
-If the phone was made with **Make a phone folder...** and its build environment is still there, iOS can
+If the phone was made by the app (the **Make a phone folder** window) and its build environment is still there, iOS can
 be installed again without downloading or preparing the firmware again:
 
 1. Start **Phones** from the Start menu and choose **Make a phone...**.
@@ -134,7 +134,7 @@ sudo apt-get install linux-tools-generic
 Leftover usbip-autoattach.sh or usbmuxd-32k helpers in another running WSL distribution
 can take the phone's USB device. All WSL2 distributions share one network and kernel.
 The 0.3.3 maker stops these helpers in every running distribution before creation and
-before copying. Update the app and resume with **Make a phone folder...**. For a manual
+before copying. Update the app and resume in the **Make a phone folder** window. For a manual
 run, stop this project's helpers in every running distribution before retrying.
 
 The setup tries restore up to three times. If the device reports failure, it stops that

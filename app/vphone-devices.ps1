@@ -241,3 +241,38 @@ function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) 
     if ($over) { return "$text This part is taking longer than on the test PC. $rest" }
     "$text $rest"
 }
+
+# The creation as a list for the window: every part with what it took, how long it has run, or
+# about how long it takes on the test PC (the times of Get-MakeProgress, with the same limits).
+# Fraction is the share of the estimated time that is behind; it stays 0 through the preparing
+# steps and the download, which have no estimate.
+function Get-MakeSteps([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
+    $model = if ($DeviceId -eq 'iPhone19,4') { 1.35 } else { 1.0 }
+    $about = { param([double]$s) if ($s -lt 90) { 'about a minute on the test PC' } else { "about $([int][Math]::Round($s / 60)) min on the test PC" } }
+    $took = { param([double]$s) if ($s -le 0) { 'already done' } elseif ($s -lt 60) { "$([int]$s) s" } else { "$([int][Math]::Floor($s / 60)) min" } }
+    $lines = New-Object Collections.Generic.List[string]
+    $step = [int]$State.Step
+    if ($step -lt 5) {
+        $lines.Add("Now`tPrepare WSL and the tools" + $(if ($step) { " (step $step of 6: $($State.StepText))" } else { '' }))
+    } else { $lines.Add("Done`tPrepare WSL and the tools") }
+    $at = -1
+    for ($i = 0; $i -lt $MakeParts.Count; $i++) { if ($State.Part -and $MakeParts[$i].Key -eq $State.Part) { $at = $i } }
+    $spent = if ($State.ContainsKey('Since')) { [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds) } else { 0.0 }
+    $total = 0.0; $behind = 0.0
+    for ($i = 0; $i -lt $MakeParts.Count; $i++) {
+        $part = $MakeParts[$i]; $whole = $part.Seconds * $model; $total += $whole
+        $title = $part.Title -replace ' \(.*\)$', ''
+        if ($i -eq $at) {
+            $behind += [Math]::Min($spent, $whole)
+            $lines.Add("Now`t${title}: $([int][Math]::Floor($spent / 60)) min so far" + $(if ($whole -gt 0) { '; ' + (& $about $whole) } else { '' }))
+        } elseif ($State.ContainsKey('Took') -and $State.Took.ContainsKey($part.Key)) {
+            $behind += $whole
+            $lines.Add("Done`t${title}: $(& $took $State.Took[$part.Key])")
+        } elseif ($i -lt $at -or $step -gt 5) {
+            $behind += $whole; $lines.Add("Done`t$title")
+        } else {
+            $lines.Add("`t$title" + $(if ($whole -gt 0) { ': ' + (& $about $whole) } else { '' }))
+        }
+    }
+    [pscustomobject]@{ Lines = $lines.ToArray(); Fraction = $(if ($total -gt 0) { [Math]::Min(1.0, $behind / $total) } else { 0.0 }) }
+}

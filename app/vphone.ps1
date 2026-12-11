@@ -125,6 +125,23 @@ function Add-Phone([string]$Folder) {
     if ($all -notcontains $Folder) { Save-Phones ($all + $Folder) }
     elseif (-not (Test-Path -LiteralPath $phonesFile)) { Save-Phones $all }
 }
+# A creation that was started and has not finished: its folder and model, kept so that the next
+# window can go on with it. Nothing when there is none, or when its folder became a phone.
+$makingFile = Join-Path $env:APPDATA 'vphone-windows\making.txt'
+function Get-Making {
+    if (-not (Test-Path -LiteralPath $makingFile)) { return }
+    $lines = @(Get-Content -LiteralPath $makingFile -Encoding UTF8)
+    if ($lines.Count -lt 3 -or -not $lines[0] -or $lines[0].IndexOfAny([IO.Path]::GetInvalidPathChars()) -ge 0) { return }
+    if (Test-PhoneFolder $lines[0]) { Clear-Making; return }
+    [pscustomobject]@{ Folder = $lines[0]; Device = $lines[1]; Started = $lines[2] }
+}
+function Save-Making([string]$Folder, [string]$Device) {
+    $old = Get-Making
+    $started = if ($old -and $old.Folder -eq $Folder) { $old.Started } else { (Get-Date).ToString('yyyy-MM-dd HH:mm') }
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path $makingFile -Parent))
+    Set-Content -LiteralPath $makingFile -Value @($Folder, $Device, $started) -Encoding UTF8
+}
+function Clear-Making { if (Test-Path -LiteralPath $makingFile) { Remove-Item -LiteralPath $makingFile -Force -Confirm:$false } }
 # The list of phones. Returns the folder of the one to start, or nothing.
 function Show-Phones {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -192,10 +209,12 @@ function Show-Phones {
     [void]$f.ShowDialog()
     $state.folder
 }
-function Show-MakePhone($Owner) {
+# Preset (optional): Device, a model's Id to select; Start, to begin at once when the check of the
+# PC names no problem.
+function Show-MakePhone($Owner, $Preset = $null) {
     $f = New-Object Windows.Forms.Form
     $f.Text = 'Make a phone folder'; $f.StartPosition = 'CenterParent'
-    $f.ClientSize = New-Object Drawing.Size(660, 520); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(660, 570); $f.AutoScaleMode = 'Dpi'
     $f.Font = New-Object Drawing.Font('Segoe UI', 10)
     $deviceLabel = New-Object Windows.Forms.Label; $deviceLabel.Text = 'Phone:'; $deviceLabel.SetBounds(12, 15, 60, 24)
     $device = New-Object Windows.Forms.ComboBox; $device.DropDownStyle = 'DropDownList'; $device.SetBounds(76, 12, 250, 28)
@@ -218,33 +237,48 @@ function Show-MakePhone($Owner) {
         if (-not $picked.path) { $destination.Text = Get-NewPhoneFolder $d }
     })
     $device.SelectedIndex = 0
+    $left = Get-Making
+    $wanted = if ($Preset -and $Preset.Device) { $Preset.Device } elseif ($left) { $left.Device } else { '' }
+    for ($i = 0; $i -lt $PhoneDevices.Count; $i++) { if ($PhoneDevices[$i].Id -eq $wanted) { $device.SelectedIndex = $i } }
+    if ($left -and $left.Device -eq $PhoneDevices[$device.SelectedIndex].Id) { $destination.Text = $left.Folder; $picked.path = $true } else { $left = $null }
     $remove = New-Object Windows.Forms.CheckBox; $remove.SetBounds(12, 150, 636, 26)
     $remove.Text = 'Remove the build environment afterwards (frees about 60 GB)'
     $again = New-Object Windows.Forms.CheckBox; $again.SetBounds(12, 178, 636, 26)
     $again.Text = 'Install iOS again (if a phone made here stops in recovery mode)'
     $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 208, 636, 62)
     $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
-    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 274, 636, 186)
+    if ($left) { $progress.Text = "A creation in this folder was started on $($left.Started) and did not finish. Start goes on from where it stopped: what was downloaded and the steps that finished are kept." }
+    $bar = New-Object Windows.Forms.ProgressBar; $bar.SetBounds(12, 272, 636, 10); $bar.Maximum = 1000; $bar.Visible = $false
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 288, 636, 222)
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
-    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 474, 100, 32)
-    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 474, 100, 32)
+    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 524, 100, 32)
+    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 524, 100, 32)
+    $showLog = New-Object Windows.Forms.Button; $showLog.Text = 'Show log'; $showLog.SetBounds(12, 524, 110, 32)
+    $showLog.Anchor = 'Bottom, Left'; $showLog.Visible = $false
     # The log grows with the window; the rest keeps its place.
-    foreach ($c in $intro, $destination, $progress, $remove, $again) { $c.Anchor = 'Top, Left, Right' }
+    foreach ($c in $intro, $destination, $progress, $remove, $again, $bar) { $c.Anchor = 'Top, Left, Right' }
     $browse.Anchor = 'Top, Right'; $tail.Anchor = 'Top, Bottom, Left, Right'
     $start.Anchor = 'Bottom, Right'; $cancel.Anchor = 'Bottom, Right'
     $f.MinimumSize = $f.Size
-    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null; read = [long]0; rest = ''; made = @{}; status = '' }
+    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null; read = [long]0; rest = ''; made = @{}; status = ''; view = 'steps'; problem = $false; shown = ''; auto = $false }
     # Before anything is started, the log's place says what this PC is and whether it will do.
     $check = {
         try {
             $there = @()
             try { $there = @(& wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() }) } catch {}
             $need = if ($there -contains 'vphone-make') { 130 } else { 150 }
-            $tail.Text = "This PC:`r`n" + (Format-PcCheck (Get-PcCheck (Get-PcFacts $destination.Text) $need))
+            $result = @(Get-PcCheck (Get-PcFacts $destination.Text) $need)
+            $job.problem = [bool]@($result | Where-Object { $_.Level -eq 'problem' }).Count
+            $tail.Text = "This PC:`r`n" + (Format-PcCheck $result)
         } catch { }
     }
     $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
-    $start.Add_Click({
+    $showLog.Add_Click({
+        $job.view = if ($job.view -eq 'log') { 'steps' } else { 'log' }
+        $showLog.Text = if ($job.view -eq 'log') { 'Show steps' } else { 'Show log' }
+        $job.shown = ''; $tail.Text = ''
+    })
+    $begin = {
         try {
             $job.folder = [IO.Path]::GetFullPath($destination.Text)
             $job.log = Join-Path $env:TEMP ('vphone-make-' + [guid]::NewGuid().ToString('N') + '.log')
@@ -254,10 +288,13 @@ function Show-MakePhone($Owner) {
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
             foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $false }
-            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $job.status = ''; $tail.Text = ''
+            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $job.status = ''; $tail.Text = ''; $job.shown = ''
+            $bar.Value = 0; $bar.Visible = $true; $showLog.Visible = $true
+            Save-Making $job.folder $PhoneDevices[$device.SelectedIndex].Id
             $progress.Text = 'Checking WSL prerequisites...'
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
-    })
+    }
+    $start.Add_Click($begin)
     $stop = {
         if ($job.process -and -not $job.process.HasExited) {
             if (-not $job.cancel) {
@@ -286,7 +323,7 @@ function Show-MakePhone($Owner) {
                 # that place until they scroll back down.
                 $bottom = $tail.GetLineFromCharIndex($tail.GetCharIndexFromPosition((New-Object Drawing.Point(1, ($tail.ClientSize.Height - 1)))))
                 $atEnd = $tail.TextLength -eq 0 -or $bottom -ge $tail.GetLineFromCharIndex($tail.TextLength) - 1
-                if ($text -ne $tail.Text -and $atEnd) { $tail.Text = $text; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
+                if ($job.view -eq 'log' -and $text -ne $tail.Text -and $atEnd) { $tail.Text = $text; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
                 # Every new line is read here, not only the 300 above: the maker's own lines (a step
                 # can write thousands of others after its STEP line) and, through Update-MakeState, the
                 # part and its start. -cmatch: iOS's restore writes "Done sending filesystem", which is
@@ -308,6 +345,12 @@ function Show-MakePhone($Owner) {
                         if ($own.Count) { $job.status = $own[-1] }
                     }
                 }
+                $steps = Get-MakeSteps $job.made $PhoneDevices[$device.SelectedIndex].Id ([datetime]::Now)
+                $bar.Value = [int](1000 * $steps.Fraction)
+                if ($job.view -ne 'log') {
+                    $list = $steps.Lines -join "`r`n"
+                    if ($list -ne $job.shown) { $job.shown = $list; $tail.Text = $list }
+                }
                 $status = @($job.status | Where-Object { $_ })
                 if ($status.Count -and -not $job.cancel) {
                     $where = if ($job.made.Count -and $status[-1] -cnotmatch '^(DONE |FAILED )') { Get-MakeProgress $job.made $PhoneDevices[$device.SelectedIndex].Id ([datetime]::Now) } else { '' }
@@ -324,6 +367,7 @@ function Show-MakePhone($Owner) {
             $job.process.Dispose(); $job.process = $null
             if ($success) { $success = Test-PhoneFolder $job.folder }
             if ($success) {
+                Clear-Making
                 # The build environment already had this model finished, and only copied it.
                 $reused = @($lines | Where-Object { $_ -cmatch '^PROGRESS REUSED (.+)$' })
                 if ($reused.Count) {
@@ -332,6 +376,8 @@ function Show-MakePhone($Owner) {
                 $f.DialogResult = 'OK'; $f.Close(); return
             }
             $progress.Text = "Stopped. See the log below and $($job.log). Start again to resume."
+            $bar.Visible = $false
+            if ($job.view -ne 'log') { $job.view = 'log'; $showLog.Text = 'Show steps'; $tail.Text = ($lines -join "`r`n"); $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
             $report = [IO.Path]::ChangeExtension($job.log, '.report.txt')
             if (Test-Path -LiteralPath $report) {
                 $progress.Text = "Stopped. Start again to resume. To report it, attach $report to a new issue at github.com/atomsprout/vphone-windows/issues."
@@ -342,9 +388,17 @@ function Show-MakePhone($Owner) {
             $again.Checked = $false
         } catch { $progress.Text = $_.Exception.Message }
     })
-    $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $again, $progress, $tail, $start, $cancel))
+    $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $again, $progress, $bar, $tail, $showLog, $start, $cancel))
     $timer.Start()
-    $f.Add_Shown({ & $check })
+    $f.Add_Shown({
+        & $check
+        # Shown comes twice here (the form is shown once before ShowDialog): start once.
+        if ($Preset -and $Preset.Start -and -not $job.auto -and -not $job.process) {
+            $job.auto = $true
+            if ($job.problem) { $progress.Text = 'Not started: the check below names a problem on this PC. Change what it names (another folder, for free space), or click Start to try anyway.' }
+            else { & $begin }
+        }
+    })
     $destination.Add_Leave({ if (-not $job.process) { & $check } })
     $f.Show(); $f.Hide()
     try { if ($f.ShowDialog($Owner) -eq 'OK') { return $job.folder } }
@@ -361,7 +415,7 @@ function Show-FirstStart {
     $f.Text = 'vphone-windows: choose your phone folder'; $f.StartPosition = 'CenterScreen'
     $f.FormBorderStyle = 'FixedDialog'; $f.MaximizeBox = $false; $f.MinimizeBox = $false
     $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
-    $f.ClientSize = New-Object Drawing.Size(560, 460); $f.Padding = New-Object Windows.Forms.Padding(18)
+    $f.ClientSize = New-Object Drawing.Size(600, 540); $f.Padding = New-Object Windows.Forms.Padding(18)
     $ico = Join-Path $PSScriptRoot 'vphone.ico'
     if (Test-Path -LiteralPath $ico) { $f.Icon = New-Object Drawing.Icon($ico) }
     $p = New-Object Windows.Forms.FlowLayoutPanel
@@ -378,7 +432,9 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, use Make a phone folder below (iPhone 16 or iPhone Duo; WSL2, a few hours, about 14 GB of firmware). The guide also has manual steps.'
+    & $add 'If you do not have one yet, click Make an iPhone 16 or Make an iPhone Duo below. It needs WSL2, 150 GiB free and a few hours, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
+    $unfinished = Get-Making
+    if ($unfinished) { & $add "A phone was being made in $($unfinished.Folder) (started $($unfinished.Started)) and did not finish. Continue making it goes on from where it stopped." }
     & $add 'Open the step-by-step guide' $false $guide
     & $add "Apple's firmware file this project is tested with (iPhone17,3, iOS 27.0.1, about 12 GB)" $false $ipsw
     $bar = New-Object Windows.Forms.FlowLayoutPanel
@@ -389,14 +445,25 @@ function Show-FirstStart {
     $close.Add_Click({ $f.Close() })
     $pick = New-Object Windows.Forms.Button; $pick.Text = 'Choose phone folder...'; $pick.AutoSize = $true
     $pick.Add_Click({ $folder = Select-PhoneFolder $f; if ($folder) { $state.folder = $folder; $f.Close() } })
-    $make = New-Object Windows.Forms.Button; $make.Text = 'Make a phone folder...'; $make.AutoSize = $true
-    $make.Add_Click({
-        $folder = Show-MakePhone $f
-        if ($folder) { $state.folder = $folder; $f.Close() }
+    $makers = @(foreach ($d in $PhoneDevices) {
+        $b = New-Object Windows.Forms.Button; $b.Text = "Make an $($d.Title)"; $b.AutoSize = $true; $b.Tag = $d.Id
+        $b.Add_Click({
+            $folder = Show-MakePhone $f @{ Device = $this.Tag; Start = $true }
+            if ($folder) { $state.folder = $folder; $f.Close() }
+        })
+        $b
     })
+    if ($unfinished) {
+        $b = New-Object Windows.Forms.Button; $b.Text = 'Continue making it'; $b.AutoSize = $true; $b.Tag = $unfinished.Device
+        $b.Add_Click({
+            $folder = Show-MakePhone $f @{ Device = $this.Tag; Start = $true }
+            if ($folder) { $state.folder = $folder; $f.Close() }
+        })
+        $makers = @($b) + $makers
+    }
     $open = New-Object Windows.Forms.Button; $open.Text = 'Open an exported phone...'; $open.AutoSize = $true
     $open.Add_Click({ $folder = Import-Phone $f; if ($folder) { $state.folder = $folder; $f.Close() } })
-    $bar.Controls.AddRange(@($close, $make, $pick, $open))
+    $bar.Controls.AddRange(@($close) + $makers + @($pick, $open))
     $f.Controls.Add($p); $f.Controls.Add($bar); $f.AcceptButton = $pick
     # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
     $f.Show(); $f.Hide()
