@@ -198,6 +198,33 @@ Update WSL with `wsl --update`; it must support `--name`. If WSL is missing, run
 You do not need to configure your own Ubuntu distribution. Allow 150 GiB free
 on one drive for the default environment and phone destination.
 
+## The maker stops with "Device did not disconnect. Possibly invalid iBSS"
+
+Before 0.5.21 this could happen on some PCs every time, in the part that gets the graphics driver
+or at the start of a restore, although the phone had switched to recovery mode: the restore code
+misread the order of two USB events. Update the app to 0.5.21 or later and continue the creation.
+If it still stops there, report it at [github.com/atomsprout/vphone-windows/issues](https://github.com/atomsprout/vphone-windows/issues) with the file the creation window names.
+
+## The maker cannot download ssh.tar.gz
+
+The setting-up part needs one file from GitHub, 11.7 MB:
+
+```text
+https://github.com/verygenericname/sshtars/raw/9f9551a14a268148d920370635e9c1bce33bf49c/ssh.tar.gz
+```
+
+Its SHA-256 is `ddfa230acd2789c7e61ddb0d2ec3df9a6c741f2ddcab58fc1a826d278be1d74d`. If WSL cannot
+reach GitHub on your network, get the file on the Windows side, check the SHA-256, and copy it into
+the build environment, beside the firmware downloads. With the app's own environment that is:
+
+```text
+\\wsl.localhost\vphone-make\home\vphone\.cache\vphone\ssh.tar.gz
+```
+
+Then continue the creation. From 0.5.21 the maker looks there first, keeps its own download there,
+and a new tools archive does not remove it. Before 0.5.21 the file had to be at
+`~/vphone-wsl-tools/runs/sshramdisk/ssh.tar.gz` and was lost when the tools were unpacked again.
+
 ## Tools archive or APFS module errors
 
 The downloaded archive is checked against `app/wsl-tools.txt` for SHA256 and

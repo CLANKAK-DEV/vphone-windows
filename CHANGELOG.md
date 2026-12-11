@@ -2,6 +2,51 @@
 
 ## Unreleased
 
+## 0.5.21 — 2026-12-11
+
+### Fixed
+
+- **A creation that stopped with "Device did not disconnect. Possibly invalid iBSS."** A reporter's
+  PC stopped there three times in a row, in the part that gets the graphics driver, although the
+  phone had switched to recovery mode (issue 38; their reading of the source was checked here and
+  is right). The restore code waits for the phone's USB device to go away and then to come back.
+  Over the USB link that WSL uses, both can be handled before the waiting code runs again; it then
+  saw the phone in recovery mode, took that for "never went away" and gave up. Seeing recovery
+  mode at that point now counts as gone and back. The error could not be produced on the test
+  machine, so whether the reporter's PC now gets through is for them to say.
+- **The SSH tools file no longer has to come from GitHub every time** (issue 39). The setting-up
+  part needs `ssh.tar.gz` (11.7 MB) from GitHub. It was kept in the tools folder, which a new
+  tools archive replaces, so it was fetched again after each update, and a PC that cannot reach
+  GitHub from WSL had no place to put a copy that lasted. It is now kept beside the firmware
+  downloads (`~/.cache/vphone/ssh.tar.gz` in the build environment), a copy put there by hand is
+  used, and a failed download names the address, the SHA-256 and that place.
+  [Troubleshooting](docs/guide/troubleshooting.md#the-maker-cannot-download-sshtargz) has the steps.
+- **`-Tools` with the archive that is already installed** no longer unpacks it again, which threw
+  away what the tools folder had fetched and prepared.
+
+### Changed
+
+- The WSL tools archive is new, with the two fixes above. The maker fetches it by itself.
+
+### Checked
+
+On the test machine (i9-14900F, RTX 4080 SUPER, Windows 11, WSL kernel 6.18), 2026-12-11:
+
+- The tools were rebuilt with the change and the start of a restore was run three times on a
+  scratch device: iBSS sent, the nonce read (the step after the changed wait), iBEC sent, the
+  restore system's files being sent when each run was ended. All three passed.
+- The script that gets `ssh.tar.gz`, alone: it downloads and keeps the file; with GitHub made
+  unreachable and a new tools folder it uses the kept copy; with nothing kept it stops with the
+  address, the SHA-256 and the place; `SSH_TAR` with the right file works and with a wrong file
+  is refused.
+- The maker run twice with the same local archive: the first run unpacked it, the second said
+  "Reusing the tools of the local archive" and went on (both copied an iPad made before).
+- The installed 0.5.21 started an iPhone 16 that existed.
+
+Not checked: a whole creation with the new archive. The test PC's drive with the build
+environment had 42 GiB free and the maker asks for 60, so it refused; the parts above were run in
+its place. The reporter's PC, where the stop happened, has not tried it.
+
 ## 0.5.20 — 2026-12-11
 
 ### Added
