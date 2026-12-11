@@ -2,12 +2,28 @@
 
 ## Unreleased
 
+## 0.5.15 — 2026-12-10
+
+A version for reporters with AMD graphics cards. It does not change the picture; it brings the
+tool to find what does.
+
 ### Added
 
 - **For reports about a wrong picture** (AMD cards draw blocks of noise since they start, 0.5.14):
   `qemu.err.log` lists the Vulkan features and extensions the graphics use on the card (a line
   beginning `metal2vulkan: device enables:`), and `VPHONE_VK_WITHHOLD` leaves named ones out, to
-  find the one a driver mishandles. See the Command line page. Checked on NVIDIA only.
+  find the one a driver mishandles. See the Command line page.
+
+### What was checked
+
+On the test machine (NVIDIA RTX 4080 SUPER), 2026-12-10: the line is written; with
+`AttachmentFeedbackLoopLayout` left out, and the two settings an AMD card gets, an iPhone 16 reached
+the Home Screen in 87 s; without the variable, in 75 s, with no `fatal` line. With an AMD card's
+settings the log here has the same notes as an AMD reporter's and the Home Screen is right, so the
+noise is the AMD driver's answer to one of those paths. Not checked: any AMD card.
+
+The WSL tools archive is the one of 0.5.14; its copy of the graphics library is one commit older,
+and is not used when a phone is made.
 
 ## 0.5.14 — 2026-12-10
 

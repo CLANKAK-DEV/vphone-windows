@@ -470,6 +470,8 @@ step is a switch that is checked on NVIDIA and tried by a reporter.
 - [x] One switch for all of them: the log lists what the device enables, and `VPHONE_VK_WITHHOLD`
       leaves named features and extensions out, so the library draws the other way where it has
       one. Run on NVIDIA: the list is written, a feature left out, the Home Screen reached.
+- [x] Released as 0.5.15 on 2026-12-10, so that reporters have it. The fix, when found, is a patch
+      release of its own; the versions below keep their numbers.
 - [ ] Reporters try them and send screenshots. The one that clears the picture becomes the default
       on AMD cards.
 - [ ] If none does: a way to save what a frame is made of, for a reporter to send.
