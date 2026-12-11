@@ -3388,6 +3388,10 @@ struct VPhoneCustomFirmwareInstaller {
     ) throws {
         let os = "System/Cryptexes/OS"
         let app = "System/Cryptexes/App"
+        #if os(Linux)
+        // A seed is good for the run that copied the image in, and no other.
+        VPhoneLinuxCacheStage.dropSeed(work.directory)
+        #endif
         func populated(_ path: String) throws -> Bool {
             if (try? system.directory(path).entries().isEmpty) == false {
                 return true
@@ -3491,6 +3495,11 @@ struct VPhoneCustomFirmwareInstaller {
                 // mounted nosuid, and the copy never follows a link.
                 try system.removeItem(destination)
                 try system.copyTree(from: source, to: destination, clearSetID: false)
+                #if os(Linux)
+                if mount == "mnt-os" {
+                    VPhoneLinuxCacheStage.keepSeed(from: source, work: work.directory)
+                }
+                #endif
             }
             try detachImage(at: appMount, attachment: appAttachment ?? "")
             appAttachment = nil

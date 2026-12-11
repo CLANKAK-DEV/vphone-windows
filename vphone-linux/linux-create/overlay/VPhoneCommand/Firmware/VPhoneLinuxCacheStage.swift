@@ -11,6 +11,49 @@ import VPhoneCoreKit
 enum VPhoneLinuxCacheStage {
     static let recoveryMarker = "KEEP-CACHE-RECOVERY"
     private static let blockSize = 1 << 20
+    /// A copy of the cache's files as the OS cryptex image has them, kept in
+    /// the work folder by the run that copied that image into the guest.
+    static let seedLeaf = "dyld-seed"
+    static let seedRelative = "System/Library/Caches/com.apple.dyld"
+
+    /// Called while the OS cryptex image is mounted, after its tree went into
+    /// the guest. Reading the cache here is local; reading it back from the
+    /// guest is the slowest transfer of the whole installation.
+    static func keepSeed(from image: VPhoneConfinedDirectory, work: VPhoneConfinedDirectory) {
+        dropSeed(work)
+        do {
+            let source = try image.directory(seedRelative)
+            let seed = try work.directory(seedLeaf, create: true, mode: 0o700)
+            var bytes: Int64 = 0
+            for name in try source.entries() where try source.isRegularFile(name) {
+                try source.copyFile(from: name, to: name, in: seed)
+                bytes += Int64(try seed.openRegularFile(name).size)
+            }
+            print("  [*] Kept the image's dyld cache on the PC: \(bytes) bytes")
+        } catch {
+            dropSeed(work)
+            print("  [·] The image's dyld cache was not kept; it will be read from the guest: \(error)")
+        }
+    }
+
+    static func dropSeed(_ work: VPhoneConfinedDirectory) {
+        _ = try? work.removeItem(seedLeaf)
+    }
+
+    /// The seed's file stands for the guest's only if the size and the first
+    /// block agree. The guest's file was written from the same image by this run.
+    private static func seeded(
+        _ name: String, like metadata: stat, guest: VPhoneConfinedDirectory, seed: VPhoneConfinedDirectory
+    ) -> Bool {
+        guard let local = try? seed.status(name), local.st_size == metadata.st_size,
+              local.st_mode & S_IFMT == S_IFREG else { return false }
+        let count = Int(min(Int64(blockSize), Int64(metadata.st_size)))
+        guard count > 0 else { return true }
+        guard let a = try? handle(guest, name), let b = try? handle(seed, name) else { return false }
+        defer { try? a.close(); try? b.close() }
+        guard let x = try? read(a, count), let y = try? read(b, count) else { return false }
+        return x == y
+    }
 
     struct RollbackFailure: Error, CustomStringConvertible {
         let description: String
@@ -44,8 +87,15 @@ enum VPhoneLinuxCacheStage {
         let names: [String]
         let logs = [DyldSharedCacheUndoLog.wordsPath(forLog: undoLeaf), undoLeaf]
         var bytes: Int64 = 0
+        var taken = 0
+        defer { dropSeed(work) }
         do {
             cache = try source()
+            // An undo log in the guest means its cache was patched before: not the image's.
+            var seed: VPhoneConfinedDirectory?
+            if try logs.allSatisfy({ try cache.status($0) == nil }) {
+                seed = try? work.directory(seedLeaf)
+            }
             root = try work.directory(folder, create: true, mode: 0o700)
             original = try root.directory("original", create: true, mode: 0o700)
             patched = try root.directory("patched", create: true, mode: 0o700)
@@ -54,7 +104,13 @@ enum VPhoneLinuxCacheStage {
             for name in names + logs {
                 guard let metadata = try cache.status(name) else { continue }
                 // Copies are bounded streams; no multi-GB Data buffer or remote mmap.
-                try cache.copyFile(from: name, to: name, in: original)
+                if let seed, !logs.contains(name),
+                   seeded(name, like: metadata, guest: cache, seed: seed),
+                   (try? seed.rename(name, to: name, in: original)) != nil {
+                    taken += 1
+                } else {
+                    try cache.copyFile(from: name, to: name, in: original)
+                }
                 try original.copyFile(from: name, to: name, in: patched)
                 guard try original.openRegularFile(name).size == metadata.st_size,
                       try patched.openRegularFile(name).size == metadata.st_size else {
@@ -67,7 +123,12 @@ enum VPhoneLinuxCacheStage {
             // It is only read, so one local copy is enough and it is not written back.
             let symbols = chunks.localSymbolsURL.lastPathComponent
             if let metadata = try cache.status(symbols) {
-                try cache.copyFile(from: symbols, to: symbols, in: patched)
+                if let seed, seeded(symbols, like: metadata, guest: cache, seed: seed),
+                   (try? seed.rename(symbols, to: symbols, in: patched)) != nil {
+                    taken += 1
+                } else {
+                    try cache.copyFile(from: symbols, to: symbols, in: patched)
+                }
                 guard try patched.openRegularFile(symbols).size == metadata.st_size else {
                     throw ValidationError("Short copy while staging cache: \(symbols)")
                 }
@@ -78,7 +139,7 @@ enum VPhoneLinuxCacheStage {
             print("  [!] Cache staging unavailable; using mounted cache: \(error)")
             return false
         }
-        print("  [*] Local cache: \(names.count) chunks, \(bytes) bytes; two local copies")
+        print("  [*] Local cache: \(names.count) chunks, \(bytes) bytes; two local copies; \(taken) files taken from the image on the PC, not read from the guest")
         timer.next("cache local patch")
         try operation(patchedURL.path, patched)
 
