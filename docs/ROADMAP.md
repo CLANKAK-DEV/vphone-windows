@@ -508,7 +508,32 @@ the logs. These two parts of the guided creation are small and come before the r
 
 Decided on 2026-12-09. Not started until 0.5.10 is out.
 
-- [ ] First measure or estimate what it saves beyond 0.5.10. If that is only a few minutes, stop here.
+- [x] First measure or estimate what it saves beyond 0.5.10. If that is only a few minutes, stop here.
+      Done on 2026-12-11 from the logs of three iPhone 16 creations on the test machine (0.5.14 and
+      0.5.16; 8, 6 and 8 processors). Of the 72 minutes of the last one, setting iOS up took 49:
+
+      | Part of setting up | Time | What it is |
+      |---|---|---|
+      | Copying the system's files in | 26 min (20 and 25 in the other two) | About 11 GB from Apple's two images on the PC into the running phone, at about 7 MB a second |
+      | Reading the dyld shared cache back | 16 min (13 and 15) | 6 GB out of the running phone, at about 6 MB a second, to patch it on the PC |
+      | Everything else | 7 min | Building and starting the small system, patching (under a minute), shutting down |
+
+      Both long parts are the same bytes moving through the running phone, whose link to the PC
+      carries 6 to 7 MB a second. So there are two savings, of different certainty:
+
+      1. The cache that is read back is the one that was copied in minutes before, from an image
+         that is still on the PC. Taking it from there saves the 16 minutes (13 to 16 measured),
+         about a fifth of a creation, with nothing new to find out.
+      2. Not copying through the running phone at all would save most of the 26. Tried on
+         2026-12-11: the Linux APFS driver that the tools already carry reads the installed system
+         volume straight from `Disk.img` (the cache at 1.6 GB a second), and refuses to write to
+         it ("writes to sealed volumes are not yet supported"). The Preboot volume, where iOS
+         itself keeps these files and to which the system volume has links, is not sealed; whether
+         the driver writes it safely and iOS starts from files put there was not tried.
+- [ ] Take the cache from the image on the PC instead of reading it back (saving 1). Needs a new
+      tools archive and a whole creation to check.
+- [ ] Try saving 2 on a copy of a disk: write the files to the Preboot volume from Linux, keep the
+      system volume's links, start the phone. If the driver or iOS refuses, write down why and stop.
 - [ ] Find where the system volume and the dyld shared cache come from in the firmware, and whether
       they can be changed there, before restore, with the seal and signatures still accepted. If they
       cannot, write down why and stop here.
