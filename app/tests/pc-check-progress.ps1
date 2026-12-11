@@ -43,17 +43,17 @@ $s = @{}
 Assert ((Get-MakeProgress $s 'iPhone17,3' $t0) -eq '') 'nothing before the first step'
 Update-MakeState $s @('STEP 1/6 Check prerequisites', 'PROGRESS PC: Memory: 32 GB.') $t0
 $text = Get-MakeProgress $s 'iPhone17,3' $t0
-Assert ($text -eq 'Step 1 of 6: Check prerequisites. The phone itself takes about 1 h 15 min after this on a PC like the test PC, plus the firmware download.') "step 1: $text"
+Assert ($text -eq 'Step 1 of 6: Check prerequisites. The phone itself takes about 1 h 05 min after this on a PC like the test PC, plus the firmware download.') "step 1: $text"
 Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m $go sanity", "$e[1;34m==>$e[0m   sanity took 0 min 0 s", "$e[1;34m==>$e[0m $go firmware") $t0
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(7)
-Assert ($text -eq 'Step 5 of 6, part 3 of 9: Download the firmware (as fast as the connection). 7 min so far. About 1 h 15 min after the download.') "download: $text"
+Assert ($text -eq 'Step 5 of 6, part 3 of 9: Download the firmware (as fast as the connection). 7 min so far. About 1 h 05 min after the download.') "download: $text"
 Update-MakeState $s @("$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m $go restore") $t0.AddMinutes(10)
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(15)
-Assert ($text -eq 'Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 1 h 10 min left on a PC like the test PC.') "restore: $text"
+Assert ($text -eq 'Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 1 h 00 min left on a PC like the test PC.') "restore: $text"
 # A long restore does not stretch what is left.
 Update-MakeState $s @("$e[1;34m==>$e[0m   restore took 37 min 40 s", "$e[1;34m==>$e[0m $go cfw") $t0.AddMinutes(48)
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(58)
-Assert ($text -match 'part 8 of 9: Set iOS up .* 10 min so far\. About 40 min left on a PC like the test PC\.$') "cfw: $text"
+Assert ($text -match 'part 8 of 9: Set iOS up .* 10 min so far\. About 25 min left on a PC like the test PC\.$') "cfw: $text"
 # Far past its time: says so and still gives a time.
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(48 + 200)
 Assert ($text -match 'taking longer than on the test PC\. About 10 min left on a PC like the test PC\.$') "overrun: $text"
@@ -64,5 +64,5 @@ Assert ($text -eq 'Step 6 of 6, part 9 of 9: Copy the phone to Windows. 1 min so
 $s = @{}
 Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot restore  (already done)", "$e[1;34m==>$e[0m $go cfw") $t0
 $text = Get-MakeProgress $s 'iPhone19,4' $t0
-Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 1 h 05 min left on a PC like the test PC\.$') "resumed Duo: $text"
+Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 45 min left on a PC like the test PC\.$') "resumed Duo: $text"
 'pc-check-progress: passed'

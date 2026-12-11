@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+## 0.5.18 — 2026-12-11
+
+### Changed
+
+- **Making a phone is about a quarter of an hour shorter.** While iOS is set up, the system's
+  shared cache (6 GB) was read back out of the running phone to be patched on the PC, at about
+  6 MB a second: 13 to 16 minutes in three creations. The same files are in Apple's image on the
+  PC, from which they had just been copied in, so they are now taken from there: 15 seconds. The
+  phone's copy is still the one that is patched; each file is used only if the phone's has the
+  same size and first megabyte, and the phone's cache was not patched before. On the test
+  machine (iPhone 16, firmware already downloaded, 2026-12-11): setting iOS up took 30 minutes
+  (46 with the same 8 processors on 2026-12-10, 49 in the creation of 0.5.16), and the whole
+  creation 52 minutes, including an installation that was interrupted on purpose after two
+  minutes and done again. An iPhone Duo was not made with it. This needs the new tools archive,
+  which the maker downloads by itself; phones that exist are not changed.
+- The creation window's estimate uses the new time for setting iOS up (30 minutes on the test
+  machine, 43 before).
+
 ## 0.5.17 — 2026-12-11
 
 ### Changed

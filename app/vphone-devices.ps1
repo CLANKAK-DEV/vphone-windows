@@ -170,9 +170,10 @@ function Format-PcCheck($Check) {
     (@($Check) | ForEach-Object { $mark[$_.Level] + $_.Text }) -join "`r`n"
 }
 
-# The parts of making a phone, in order, with how long each took on the test machine (seconds; the
-# mean of two iPhone 16 creations of 2026-12-10 with 0.5.14, one with 8 processors and one with 6,
-# firmware already downloaded: installing took 19 and 37 minutes, setting up 46 and 40). Key is the name
+# The parts of making a phone, in order, with how long each took on the test machine (seconds,
+# iPhone 16, firmware already downloaded. Installing: the mean of two creations of 2026-12-10, one
+# with 8 processors and one with 6, 19 and 37 minutes. Setting up: one creation of 2026-12-11 with
+# the tools of 0.5.18, 8 processors, 30 minutes; it was 46 and 40 before). Key is the name
 # create-vm.sh gives its step in the log; 'copy' is the maker's own sixth step. Seconds 0: too short
 # to count, or (the download) not this PC's speed but the connection's.
 $MakeParts = @(
@@ -183,7 +184,7 @@ $MakeParts = @(
     [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; Seconds = 19 }
     [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; Seconds = 52 }
     [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; Seconds = 1685 }
-    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up (the longest part; quiet for long stretches)'; Seconds = 2556 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up (the longest part; quiet for long stretches)'; Seconds = 1777 }
     [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; Seconds = 145 }
 )
 

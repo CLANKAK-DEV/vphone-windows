@@ -46,12 +46,13 @@ information: the maker has its own rules and stops with a reason where it must. 
 into the maker's log (`PROGRESS PC: ...`), so a report has them.
 
 While it works, the line above the log says where it is and about how long is left, for example
-**Step 5 of 6, part 7 of 9: Install iOS. 12 min so far. About 1 h 05 min left on a PC like the test
+**Step 5 of 6, part 7 of 9: Install iOS. 12 min so far. About 50 min left on a PC like the test
 PC.** The nine parts are the ones the log names: checking the tools, laying out the folder, the
 firmware download, the graphics driver, unpacking, changing the boot files, installing iOS, setting
 iOS up, and the copy to Windows. The time left is the test machine's time for the parts to come
-(the mean of two iPhone 16 creations on 2026-12-10, where installing took 19 and 37 minutes and
-setting up 46 and 40; times 1.35 for an iPhone Duo). It is not fitted to your PC, so on a slower PC
+(iPhone 16: installing is the mean of two creations on 2026-12-10, 19 and 37 minutes; setting up
+is one creation on 2026-12-11 with the tools of 0.5.18, 30 minutes; times 1.35 for an iPhone Duo,
+which was not made again with these tools). It is not fitted to your PC, so on a slower PC
 the real time is longer; a part that runs a quarter over says **This part is taking longer than on
 the test PC**. The firmware download is not in the estimate.
 

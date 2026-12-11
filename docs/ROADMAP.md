@@ -543,10 +543,20 @@ Decided on 2026-12-09. Not started until 0.5.10 is out.
          it ("writes to sealed volumes are not yet supported"). The Preboot volume, where iOS
          itself keeps these files and to which the system volume has links, is not sealed; whether
          the driver writes it safely and iOS starts from files put there was not tried.
-- [ ] Take the cache from the image on the PC instead of reading it back (saving 1). Needs a new
-      tools archive and a whole creation to check.
-- [ ] Try saving 2 on a copy of a disk: write the files to the Preboot volume from Linux, keep the
-      system volume's links, start the phone. If the driver or iOS refuses, write down why and stop.
+- [x] Take the cache from the image on the PC instead of reading it back (saving 1). Released as
+      0.5.18 on 2026-12-11. In an iPhone 16 creation on the test machine the cache step took 33
+      seconds (15 of them for what was 13 to 16 minutes), setting iOS up 30 minutes, the whole
+      creation 52.
+- [x] What limits the copy into the running phone (saving 2), measured during that creation. The
+      link is SSH through the phone's emulated USB. Cipher and MAC make no difference (2.4 to 2.8
+      MB a second for one more stream beside the copy with each of seven pairs the phone's SSH
+      server offers), and no processor is full. Streams at once carry more, but less each: 2.7,
+      4.2, 5.5 and 7.8 MB a second in all for 1, 2, 4 and 8 beside the copy. So the limit is the
+      emulated USB link, not the encryption, and copying in parallel would gain little.
+- [ ] Saving 2 needs a way around that link: the files written to the disk image from Linux
+      (the Preboot volume, see above), or the image given to the small system as a second disk and
+      copied inside the phone. Neither was tried. Each needs changes to how the cache is found
+      afterwards and several creations to check, so it is not part of 0.5.18.
 - [ ] Find where the system volume and the dyld shared cache come from in the firmware, and whether
       they can be changed there, before restore, with the seal and signatures still accepted. If they
       cannot, write down why and stop here.

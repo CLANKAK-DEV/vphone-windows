@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.17, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.18, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -406,9 +406,11 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.17, done:** AMD Radeon RX 9000 cards are set up so that the phone stays up (two reporters'
   cards crashed soon after the Home Screen). The noise in the picture on AMD cards is not fixed.
   A comma in the phone folder's path works.
-- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.18 is meant to change iOS on the PC before it is installed, instead of
-  through the running phone. 0.5.19 makes creating a phone a guided step that needs no log. 0.5.20 is
-  about running speed. None has started. iPad mini and more apps follow in a
+- **0.5.18, done:** making a phone is about a quarter of an hour shorter (an iPhone 16 in 52 minutes
+  on the test machine, without the downloads): the system's shared cache is taken from Apple's image
+  on the PC instead of being read back out of the running phone.
+- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.19 makes creating a
+  phone a guided step that needs no log. 0.5.20 is about running speed. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
