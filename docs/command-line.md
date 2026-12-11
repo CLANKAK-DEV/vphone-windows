@@ -128,11 +128,12 @@ in the list.
 $env:VPHONE_VK_WITHHOLD = 'DynamicRenderingLocalRead,AttachmentFeedbackLoopLayout'
 ```
 
-From the version after 0.5.16, AMD's Radeon RX 9000 cards have a list of their own when the variable
+From 0.5.17, AMD's Radeon RX 9000 cards have a list of their own when the variable
 is not set: they are made without `DynamicRenderingLocalRead`, and the log says so
 (`the default for an AMD Radeon RX 9000 card`). Reports with AMD's driver 26.11.2 (issue 12,
 2026-12-11): an RX 9060 XT and an RX 9070 reached the Home Screen and crashed soon after with that
-feature; the RX 9060 XT stayed up and opened apps without it. An RX 6700 XT drew a black picture
+feature; both stayed up and opened apps without it (the RX 9070 still stopped on some starts). The
+noise in the picture is the same with and without it. An RX 6700 XT drew a black picture
 without it, so older cards keep it. Setting the variable replaces the list; this keeps everything:
 
 ```powershell

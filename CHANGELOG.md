@@ -2,13 +2,18 @@
 
 ## Unreleased
 
+## 0.5.17 — 2026-12-11
+
 ### Changed
 
 - **AMD Radeon RX 9000 cards** are made without the Vulkan feature `DynamicRenderingLocalRead`, with
   no variable to set. Two reporters' cards (RX 9060 XT, RX 9070; AMD's driver 26.11.2) crashed
   soon after the Home Screen; the RX 9060 XT stayed up and opened apps with
-  `VPHONE_VK_WITHHOLD=DynamicRenderingLocalRead`, which this makes the default there. Whether the
-  picture is right with it is not known yet, and the RX 9070 has not tried it. Other AMD cards are
+  `VPHONE_VK_WITHHOLD=DynamicRenderingLocalRead`, which this makes the default there. The RX 9070's
+  owner then tried it too: it stayed up and apps opened, though it still stopped on some starts
+  and Messages closed when opened. The picture still has blocks of noise on that card; this
+  change is about the crash only. The rule itself was run on the NVIDIA test machine alone,
+  where it does not apply. Other AMD cards are
   not changed: an RX 6700 XT drew a black picture that way. `VPHONE_VK_WITHHOLD=none` turns it off.
 
 ### Added

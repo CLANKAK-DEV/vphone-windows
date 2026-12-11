@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.16, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.17, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -403,8 +403,11 @@ The plan, with what is realistic and the open tasks for each version, is in
   picture is not fixed yet.
 - **0.5.16, done:** the creation window says what the PC has before a phone is made, and while it
   is made names the step and part with an estimate of the time left.
-- **Next:** the fix for the picture on AMD cards, when reporters' tries show the cause. 0.5.17 is meant to change iOS on the PC before it is installed, instead of
-  through the running phone. 0.5.18 makes creating a phone a guided step that needs no log. 0.5.19 is
+- **0.5.17, done:** AMD Radeon RX 9000 cards are set up so that the phone stays up (two reporters'
+  cards crashed soon after the Home Screen). The noise in the picture on AMD cards is not fixed.
+  A comma in the phone folder's path works.
+- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.18 is meant to change iOS on the PC before it is installed, instead of
+  through the running phone. 0.5.19 makes creating a phone a guided step that needs no log. 0.5.20 is
   about running speed. None has started. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
