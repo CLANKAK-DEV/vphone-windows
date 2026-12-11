@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.19, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.20, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -42,7 +42,8 @@ goal is the same.
 
 Tested on one machine: Windows 11, Intel hybrid CPU (16 P-threads used), 32 GB RAM, RTX 4080 SUPER,
 iOS 27.0.1 (iPhone17,3 image, 2x display scale). Since 0.5.3 an iPhone Duo (iOS 27.1) also starts,
-takes touches and folds; the speed figures below are not from it, and it is slower.
+takes touches and folds; the speed figures below are not from it, and it is slower. Since 0.5.20 an
+iPad mini (iPadOS 27.0.1) can be made too; it was made and started once.
 
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
@@ -412,6 +413,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   on the PC instead of being read back out of the running phone.
 - **0.5.19, done:** making a phone starts with one click on the first page, shows a list of steps
   in place of the log, and is offered again if it did not finish.
+- **0.5.20, done:** an iPad mini with iPadOS 27.0.1 can be made in **Make a phone...**. Made once
+  on the test machine: Home Screen in the iPad's layout, Settings, one app. Not used by hand yet.
 - **Next:** the noise on AMD cards, when reporters' tries show the cause. The running-speed step
   that was planned (registers kept in x86 registers) was measured before it was built and would give
   at most 4% to 6%, so it was not built; see the roadmap. iPad mini and more apps follow in a

@@ -102,7 +102,7 @@ double-click one to start it. **Phones** in the Start menu always shows the list
 | Button | What it does |
 |---|---|
 | Start | Start the selected phone |
-| Make a phone... | [Make](phone-folder.md) an iPhone 16 or an iPhone Duo |
+| Make a phone... | [Make](phone-folder.md) an iPhone 16, an iPhone Duo or an iPad mini |
 | Add a phone folder... | Add a phone folder that is already on this PC |
 | Open an exported phone... | Unpack a phone from [another PC](move-to-another-pc.md) and add it |
 | Remove from list | Forget the phone; its files stay where they are |

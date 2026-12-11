@@ -2,6 +2,45 @@
 
 ## Unreleased
 
+## 0.5.20 — 2026-12-11
+
+### Added
+
+- **An iPad mini can be made.** **Make a phone...** lists a third model, **iPad mini, iPadOS
+  27.0.1** (Apple's iPad16,1, the iPad mini with A17 Pro). It is made like the phones, from an
+  11.8 GB firmware file that the maker downloads from Apple, into a folder named `ipad-mini`. Its
+  picture is 1488 x 2266, twice as many pixels as the iPhone 16's. It is not on the first page:
+  the two buttons there stay the iPhone 16 and the iPhone Duo.
+- `tools/register-traffic.py` (source tree): which of the phone's registers the translated code
+  reads and writes in memory.
+
+### Changed
+
+- The WSL tools archive is new: it knows the iPad mini's screen and firmware. The maker fetches it
+  by itself.
+
+### Checked
+
+On the test machine (i9-14900F, RTX 4080 SUPER, Windows 11), 2026-12-11:
+
+- One iPad mini was made in WSL2 with the maker's script. Without the download: installing 18 min,
+  setting up 29 min. The first try stopped making progress while waiting for the helper system's
+  USB device; the step was started again and went through.
+- Its first start with the installed 0.5.19 emulator: the lock screen about five minutes after the
+  start, then the Home Screen in the iPad's layout with widgets. Settings opens in two columns and
+  says iPad mini (A17 Pro), iPadOS 27.0.1. A tap sent through the control channel landed on the
+  right row. osu! 2026.1204.0 installed in 39 s, started and drew its setup screen. No `fatal`
+  line in the log. A second start showed the lock screen after 79 s.
+- The creation window from the source tree, with the new tools archive and the iPad mini chosen:
+  it waited because the check named too little free space (the first time this wait was seen),
+  **Start** went on, the new tools were installed, the iPad made before was copied to the folder
+  (said so in a message) and the window returned the folder after 10 minutes. The list showed
+  every part as done.
+
+Not checked: the iPad in the window by hand (mouse, keyboard, the Rotate items, landscape apps);
+frame rates and app start times; an AMD or Intel graphics card; another PC; a second creation from
+nothing. Running speed was looked at and nothing was built; see the roadmap.
+
 ## 0.5.19 — 2026-12-11
 
 ### Changed

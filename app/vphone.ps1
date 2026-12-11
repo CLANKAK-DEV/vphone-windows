@@ -219,7 +219,7 @@ function Show-MakePhone($Owner, $Preset = $null) {
     $deviceLabel = New-Object Windows.Forms.Label; $deviceLabel.Text = 'Phone:'; $deviceLabel.SetBounds(12, 15, 60, 24)
     $device = New-Object Windows.Forms.ComboBox; $device.DropDownStyle = 'DropDownList'; $device.SetBounds(76, 12, 250, 28)
     $device.AccessibleName = 'Phone'
-    foreach ($d in $PhoneDevices) { [void]$device.Items.Add("$($d.Title), iOS $($d.Ios)") }
+    foreach ($d in $PhoneDevices) { [void]$device.Items.Add("$($d.Title), $(Get-PhoneSystem $d)") }
     $intro = New-Object Windows.Forms.Label
     $intro.SetBounds(12, 46, 636, 64)
     $destination = New-Object Windows.Forms.TextBox
@@ -445,7 +445,7 @@ function Show-FirstStart {
     $close.Add_Click({ $f.Close() })
     $pick = New-Object Windows.Forms.Button; $pick.Text = 'Choose phone folder...'; $pick.AutoSize = $true
     $pick.Add_Click({ $folder = Select-PhoneFolder $f; if ($folder) { $state.folder = $folder; $f.Close() } })
-    $makers = @(foreach ($d in $PhoneDevices) {
+    $makers = @(foreach ($d in @($PhoneDevices | Where-Object { -not $_.PSObject.Properties['FirstPage'] -or $_.FirstPage })) {
         $b = New-Object Windows.Forms.Button; $b.Text = "Make an $($d.Title)"; $b.AutoSize = $true; $b.Tag = $d.Id
         $b.Add_Click({
             $folder = Show-MakePhone $f @{ Device = $this.Tag; Start = $true }

@@ -181,7 +181,7 @@ From a source checkout:
 | Option | Purpose |
 |---|---|
 | `-Destination FOLDER` | Empty Windows phone folder; default `%LOCALAPPDATA%\vphone-windows\phone` |
-| `-Device MODEL` | `iPhone17,3` (iPhone 16, the default) or `iPhone19,4` (iPhone Duo) |
+| `-Device MODEL` | `iPhone17,3` (iPhone 16, the default), `iPhone19,4` (iPhone Duo) or `iPad16,1` (iPad mini) |
 | `-Reinstall` | Install iOS again on a blank disk from firmware that is already prepared; needs an empty destination |
 | `-Smp N` | CPUs of the phone while it is made, 2 to 8. Without it: eight, or fewer when the PC has fewer performance cores or WSL fewer processors (from 0.5.14) |
 | `-QuietMinutes N` | Minutes without a new log line after which the status says the step is quiet; default 45 |

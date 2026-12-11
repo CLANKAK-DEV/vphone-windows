@@ -18,6 +18,7 @@ Instead, your own machine downloads the firmware directly from Apple's servers. 
 |---|---|---|
 | iPhone17,3 iOS 27.0.1 (24A446) restore firmware | 12.3 GB | The iPhone system firmware |
 | or iPhone19,4 iOS 27.1 (24A94425), for an iPhone Duo | 12.7 GB | The same, for that phone |
+| or iPad16,1 iPadOS 27.0.1 (24A446), for an iPad mini | 11.8 GB | The same, for the iPad |
 | cloudOS 26.4 firmware | 1.2 GB | Source of the graphics driver |
 
 The [phone-folder guide](phone-folder.md) gives the Apple download links and commands. The script downloads the files itself, restores and patches a disk image, and leaves its first boot to Windows. You then use the resulting folder on Windows.

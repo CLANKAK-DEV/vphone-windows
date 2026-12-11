@@ -190,7 +190,7 @@ try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $Log -Parent))
     Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($Log, '.report.txt')) -Force -ErrorAction SilentlyContinue
-    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with iOS $($model.Ios) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
+    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
     # The launcher cannot start a phone from such a folder (Start-Process reads [ and ] in the path of a log file as a wildcard); better to hear it now than after hours.

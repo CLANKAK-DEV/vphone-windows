@@ -10,7 +10,7 @@ title: Requirements
 | CPU | x86-64. Testing used an Intel Core i9-14900F hybrid CPU, with QEMU pinned to its 16 performance-core threads. CPUs without efficiency cores remain untested. From 0.5.12 the phone gets no more CPUs than the PC has performance cores (or cores, without efficiency cores): with six, the phone has six. Before that, a PC with fewer than eight such cores started very slowly; see [Troubleshooting](troubleshooting.md). |
 | RAM | 16 GB or more. The test machine has 32 GB; the launcher defaults to 8 GB of guest RAM. |
 | GPU | Vulkan support with `VK_EXT_external_memory_host`. Only NVIDIA has been tested, on an RTX 4080 SUPER. AMD: from 0.5.14 a reporter's RX 9070 XT reaches the Home Screen, with a picture that has blocks of noise; not usable yet. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390; we have not tested Intel. AMD GPUs are not known to work: on Radeon RX 9070 and 9070 XT the emulator started and then stopped ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)); 0.5.10 changes how it handles the request that driver refused, untested on an AMD card. Also, one user [reported](https://github.com/atomsprout/vphone-windows/issues/6) that the emulator does not start on a Radeon 780M. |
-| Phone | Most testing used iPhone17,3 (iPhone 16), iOS 27.0.1, at 2x display scale. iPhone19,4 (iPhone Duo), iOS 27.1, at 3x was tested for 0.5.3: first start, touch, folding and restart. Other combinations are not established here. |
+| Phone | Most testing used iPhone17,3 (iPhone 16), iOS 27.0.1, at 2x display scale. iPhone19,4 (iPhone Duo), iOS 27.1, at 3x was tested for 0.5.3: first start, touch, folding and restart. iPad16,1 (iPad mini), iPadOS 27.0.1, at 2x was made and started once for 0.5.20. Other combinations are not established here. |
 
 `VK_EXT_external_memory_host` lets the graphics stack import host memory into Vulkan. The user guides do not establish a standalone extension-check procedure. Try starting the phone; if the window stays black for more than a few minutes, follow [Troubleshooting](troubleshooting.md) and inspect the logs.
 
@@ -24,7 +24,7 @@ These are project requirements and one-machine results, not evidence that every 
 | Existing distribution selected with `-Distro` | At least 100 GiB free in its Linux filesystem, plus 70 GiB at the Windows destination |
 | Copy it to Windows | At least 70 GiB free at the Windows destination |
 | Phone storage | `Disk.img` can be up to 64 GB; keep the rest of the phone folder with it |
-| Firmware downloads | About 13.5 GB: 12.3 GB iPhone firmware (12.7 GB for an iPhone Duo) and 1.2 GB cloudOS, plus tools and sources |
+| Firmware downloads | About 13.5 GB: 12.3 GB iPhone firmware (12.7 GB for an iPhone Duo, 11.8 GB for an iPad mini) and 1.2 GB cloudOS, plus tools and sources |
 | Earlier tools-only source setup (2026-12-06, Ubuntu 26.04, kernel 6.18.58.1) | Grew to 21 GB, including 9 GB of kernel source; this is not the prebuilt flow |
 | Optional Windows source build | About 7 GB for sources plus build, excluding tools, packaging output and the phone image |
 

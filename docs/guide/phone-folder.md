@@ -111,18 +111,24 @@ are left alone by the default path; these shared USB helpers are the exception.
 
 ## Which phone
 
-| | iPhone 16 | iPhone Duo |
-|---|---|---|
-| Apple's model | iPhone17,3 | iPhone19,4 |
-| iOS | 27.0.1 (24A446) | 27.1 (24A94425) |
-| Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) |
-| Firmware from Apple | 12.3 GB | 12.7 GB |
-| State | What this project is tested with | New in 0.5.3: start, touch and folding tested |
-| Time to make it (test machine) | 62 min without downloads (0.5.11); about 2 h 10 min with downloads (0.4.0) | 1 h 28 min without downloads (0.5.11, through the maker); about 1 h 53 min, added from two runs (0.5.10; 2 h 32 min in 0.5.8, 3 h 58 min in 0.5.3) |
-| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start |
+| | iPhone 16 | iPhone Duo | iPad mini |
+|---|---|---|---|
+| Apple's model | iPhone17,3 | iPhone19,4 | iPad16,1 (A17 Pro) |
+| iOS | 27.0.1 (24A446) | 27.1 (24A94425) | iPadOS 27.0.1 (24A446) |
+| Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) | 1488 x 2266 (2x) |
+| Firmware from Apple | 12.3 GB | 12.7 GB | 11.8 GB |
+| State | What this project is tested with | New in 0.5.3: start, touch and folding tested | New in 0.5.20: made once; Home Screen, Settings, one app |
+| Time to make it (test machine) | 62 min without downloads (0.5.11); about 2 h 10 min with downloads (0.4.0) | 1 h 28 min without downloads (0.5.11, through the maker); about 1 h 53 min, added from two runs (0.5.10; 2 h 32 min in 0.5.8, 3 h 58 min in 0.5.3) | |
+| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start | Not measured |
 
-Both run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
-phone cannot be turned into the other one later, but you can make both. The second one reuses the
+The iPad mini's row for the time to make it is empty on purpose: one creation on 2026-12-11 took
+18 minutes to install and 29 minutes to set up, without the downloads, and its first try stopped
+making progress in the setting-up part and was started again. It is in **Make a phone...** only,
+not on the first page. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
+not checked.
+
+All three run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
+phone cannot be turned into another one later, but you can make all of them. Each further one reuses the
 build environment, the tools and the cloudOS download, and needs 60 GiB more in the environment and
 70 GiB at its destination while it is made. The iPhone Duo stays at 3x: at 2x its Home Screen
 mishandles touch.

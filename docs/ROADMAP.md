@@ -91,7 +91,8 @@ speed and games.
 | 0.5.18 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | 0.5.19 | Making a phone without reading a log (released) | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
 | Not released | Running speed: registers stay in x86 registers | Measured on 2026-12-11 before building: at most 4% to 6% of the time of opening an app, under the 10% gate. Not built |
-| Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
+| 0.5.20 | iPad mini (released) | An iPad mini with iPadOS 27.0.1 is made by the maker and reaches its Home Screen on Windows |
+| Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
@@ -110,7 +111,8 @@ On 2026-12-10, after 0.5.10, the order was looked at again. 0.5.10 measured abou
 iPhone Duo, and making the phone is the first thing a new user meets. The project cannot hand out a
 ready-made phone ([why](guide/why-no-phone-image.md)), so the way to "install and use" is a creation
 that is short and needs no attention. So: 0.5.11 finishes what 0.5.10 left open, 0.5.18 changes iOS
-before it is installed, 0.5.19 makes creation a guided step, and running speed moves to 0.5.20. An AMD
+before it is installed, 0.5.19 makes creation a guided step, and running speed moves to 0.5.20 (on 2026-12-11 it was measured and not built, and 0.5.20
+became the iPad mini). An AMD
 fix has no version of its own: it goes into the next version after reporters answer.
 
 On 2026-12-10, after 0.5.11, a small 0.5.12 was put first for what 0.5.11 left open, and the versions
@@ -581,7 +583,7 @@ aim is that this needs no knowledge and no attention. Released on 2026-12-11.
 - [x] The installed app's first page, with an empty list of phones: one click made (copied) the
       phone into the default folder and the app started it.
 
-## 0.5.20 — running speed (measured, not built)
+## Running speed (planned as 0.5.20; measured, not built)
 
 Decided on 2026-12-09, after 0.5.18. The prototype is time-boxed, and a change is released only if a
 clear gain is measured; otherwise only the result is written down. Only the speed of the running phone counts here, not the time to
@@ -665,9 +667,15 @@ stay in the background and are not started again.
 A phone that feels like a real one is not within reach on x86. Even if the prototype works well, opening an
 app (3 to 6 s now) gets shorter, not close to a second.
 
-## Later 0.5.x — iPad and more apps
+## 0.5.20 — iPad mini (released 2026-12-11), and later more apps
 
-- [ ] iPad mini: its screen size in the maker, then a first run. Nobody has reported it on Linux or Windows.
+- [x] iPad mini: its screen size (1488 x 2266 at 2x) and the address of its firmware in the maker,
+      then a first run. One was made on 2026-12-11 and reached its Home Screen in the iPad's layout;
+      Settings and osu! open. It is the third model in **Make a phone...**.
+- [ ] iPad mini by hand in the window: mouse, the Rotate items, apps in landscape, frame rates.
+- [ ] The first try of that creation stopped making progress while waiting for the helper system's
+      USB device (the device never appeared; QEMU used two cores). Started again, it went through.
+      Seen once; if it comes back, the maker should start that step again by itself.
 - [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
 
 ## After that
