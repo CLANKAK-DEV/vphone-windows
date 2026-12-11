@@ -31,10 +31,12 @@ the buttons:
   its release, copied the phone to a new folder and returned it.
 - Against a stand-in maker: a failure in the middle shows the log and keeps the creation for
   **Continue making it**; **Show log** and back.
+- The installed 0.5.19, started with an empty list of phones: the first page showed the two
+  buttons; one click on **Make an iPhone 16** copied the phone made before into the default
+  folder, said so in a message, and after **OK** the app started that phone by itself.
 
-Not checked: the first page of the installed app on a PC with no phone (the test machine has
-phones); a real restart of Windows in the middle; a PC that has never had WSL; the wait when the
-check names a problem.
+Not checked: a real restart of Windows in the middle; a PC that has never had WSL; the wait when
+the check names a problem; an iPhone Duo.
 
 ## 0.5.18 — 2026-12-11
 

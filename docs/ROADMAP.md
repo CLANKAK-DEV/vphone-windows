@@ -578,8 +578,8 @@ aim is that this needs no knowledge and no attention. Released on 2026-12-11.
 - [x] When it is done, the phone starts by itself and the window shows the first start's progress
       (this was so already from the first page).
 - [ ] Try it on a PC that has never had WSL. Not done: we have no such PC.
-- [ ] The first page of the installed app on a PC with no phone was not seen; the windows were run
-      from the source tree.
+- [x] The installed app's first page, with an empty list of phones: one click made (copied) the
+      phone into the default folder and the app started it.
 
 ## 0.5.20 — running speed
 
