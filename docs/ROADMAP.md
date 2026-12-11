@@ -673,6 +673,8 @@ app (3 to 6 s now) gets shorter, not close to a second.
       then a first run. One was made on 2026-12-11 and reached its Home Screen in the iPad's layout;
       Settings and osu! open. It is the third model in **Make a phone...**.
 - [ ] iPad mini by hand in the window: mouse, the Rotate items, apps in landscape, frame rates.
+- [x] The ten apps of the compatibility page were tried on the iPad mini (2026-12-11): the same
+      result as on the iPhone 16 for each. See [compatibility](compatibility.md#on-the-ipad-mini).
 - [ ] The first try of that creation stopped making progress while waiting for the helper system's
       USB device (the device never appeared; QEMU used two cores). Started again, it went through.
       Seen once; if it comes back, the maker should start that step again by itself.

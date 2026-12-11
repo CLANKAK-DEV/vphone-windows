@@ -34,6 +34,27 @@ first.
 | osu! | Installs (269 MB) in about 19 seconds. On its first start the picture stayed black for about two minutes, until it was ended. Started again, it drew its first-run screen: sideways when folded, as on the iPhone 16, and upright across the whole window when unfolded. |
 | iSH | Installs and opens. Unfolded, it is shown in a phone-shaped area in the middle. After 20 seconds its terminal was still empty; it was not watched for longer. |
 
+## On the iPad mini
+
+2026-12-11, installed version 0.5.20, iPadOS 27.0.1 at 2x (1488 x 2266), same PC, the day the first
+iPad mini was made. Each app of the table above was installed and started by `tools/try-app.py` and
+watched for 50 seconds through three pictures; nothing was touched and no game was played.
+
+| App | Installs | Starts | What the picture shows after 50 seconds |
+|---|---|---|---|
+| osu! | yes, 18 s | yes | Black. In an earlier try the same day on another copy of the iPad it drew its first-run screen, upright across the whole screen, some time after the first minute |
+| RetroArch | yes, 59 s | yes | Its main menu, in the upper half of the screen |
+| Dolphin | yes, 19 s | yes | Its first-run question about analytics, in the iPad's layout |
+| Mini vMac | yes | yes | Asks for a Mac ROM file, as expected |
+| iSH | yes | yes | Its screen and bar; whether the shell answers was not looked at |
+| iDOS | yes | yes | Its keyboard and frame; the DOS screen stays empty, as on the iPhone |
+| DevilutionX | yes | yes | Black, as on the iPhone |
+| VCMI | yes | yes | Black, as on the iPhone |
+| PPSSPP | yes | no | Back at the Home Screen: it ended, as on the iPhone |
+| Delta | yes | no | Ended after 5 seconds, as on the iPhone |
+
+So the iPad mini gives the same result as the iPhone 16 for each app, as far as 50 seconds show.
+
 ## What stops them
 
 1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: two crash where they
