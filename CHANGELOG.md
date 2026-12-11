@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Measured
+
+- The iPad mini beside the iPhone 16, one run each on the test machine with 0.5.21: scrolling
+  Settings 28.5 frames a second against 57.6, apps one to three seconds later to appear. Why was
+  not looked into. [Benchmarks](docs/benchmarks.md#the-ipad-mini-beside-the-iphone-16).
+
 ## 0.5.21 — 2026-12-11
 
 ### Fixed

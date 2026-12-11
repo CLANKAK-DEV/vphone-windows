@@ -212,6 +212,30 @@ approximate. What the numbers mean for keeping registers in x86 registers is in 
 python tools/register-traffic.py --seconds 90 --hz 1500 --launch com.apple.mobilecal,com.apple.mobilenotes,com.apple.Preferences
 ```
 
+## The iPad mini beside the iPhone 16
+
+One run each on 2026-12-11 with the installed 0.5.21 on the test machine (i9-14900F, RTX 4080
+SUPER, Windows 11), `tools/bench.py --settle 60 --runs 2` with three apps, started 60 s after the
+Home Screen appeared. The iPad was on its third start since it was made, the iPhone 16 an older
+phone. The iPad draws 1488 x 2266 pixels, about twice as many as an iPhone 16 made at scale 2.
+
+| | iPad mini | iPhone 16 |
+|---|---|---|
+| Scrolling Settings, frames/s (mean of 2 runs) | 28.5 | 57.6 |
+| Scrolling, lowest second (mean of 2 runs) | 22.5 | 29.5 |
+| Host cores used while scrolling | 5.05 | 7.62 |
+| Settings, first start: appeared, s | 11.16 | 11.54 |
+| Notes, first start: appeared, s | 8.79 | 5.19 |
+| Calendar, first start: appeared, s | 8.28 | 5.34 |
+| Settings / Notes / Calendar again: appeared, s | 7.83 / 6.35 / 5.51 | 6.36 / 5.07 / 4.98 |
+
+So the iPad scrolled at about half the iPhone's rate and opened apps one to three seconds later.
+The run does not say why: the iPad's rate sat near 30 in both runs, which may be a limit iOS sets
+for this model and not the PC's; that was not looked into. Neither phone was idle: 60 s after the
+Home Screen QEMU still used about 7 host cores on both (on the iPad `spotlightknowledged` and
+`assetsd` were the busy ones), so the "idle" figure of this run is left out. One run each; no
+repeat on another day or another graphics card.
+
 ## Longer translated blocks
 
 2026-12-08, i9-14900F, RTX 4080 SUPER, the emulator after 0.5.5, iOS 27.0.1 on the iPhone 16 and the iPhone Duo's
