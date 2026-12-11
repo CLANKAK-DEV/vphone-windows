@@ -444,10 +444,8 @@ Released 2026-12-10. The versions after it moved up by one again.
       phone eight CPUs, which is what 0.5.12 fixed for a start on Windows. The maker now limits the
       CPUs the same way, says when a step has gone quiet, and saves a report.
 - [ ] Hear from the reporter whether the creation gets through.
-- [ ] Apple Watch (issue 11): a first try in WSL stopped where the notes said, at a kernel that has
-      to be linked with Apple's `kmutil` on a Mac. Two ways are open: link it on a Mac, or try
-      watchOS on the iPhone's kernel, which needs no link and lacks five watch kexts. After this
-      release.
+- [ ] Apple Watch (issue 11): tried once, then set aside on 2026-12-10 to stay with the iPhone on
+      Windows. What was found and what is left is under "Apple Watch, set aside" below.
 
 ## 0.5.15 — change iOS before it is installed
 
@@ -559,7 +557,48 @@ app (3 to 6 s now) gets shorter, not close to a second.
 
 ## After that
 
-- [ ] Apple TV HD, as an experiment. An Apple Watch needs a Mac to make its kernel, so it waits.
+- [ ] Apple TV HD, as an experiment.
+
+### Apple Watch, set aside
+
+Set aside on 2026-12-10: the iPhone on Windows comes first. Asked for in issue 11. Nothing in the
+repository was changed for it; this is what the try found, so that it need not be found again.
+
+What is known:
+
+- No watch chip has to be emulated. Upstream (vphone-cli 2.17.1) restores Watch7,18 with watchOS
+  26.4 on the same research board, with the board's kernel rebuilt with the watch's kexts, and
+  records it starting and pairing with a virtual iPhone, on a Mac. Our list
+  (`vphone-linux/setup/data/compatibility.json`) has the pairing, marked as tested on macOS only.
+- The kernel is the blocker without a Mac. The mix is linked by Apple's `kmutil` (macOS 26.4 or
+  later for this one); the tools have no linker of their own. The result is Apple software, so it
+  cannot be linked once and handed out: each user would need a Mac.
+- The watch's kernel has five kexts the iPhone's mix has not (Bluetooth, IO80211Family, corecapture,
+  AppleIDV, OpticalMultisensor); everything else in it is in the iPhone's.
+- The `watchos` preset is upstream's `minimal` for a watch: it changes the system before it is
+  installed, with macOS tools (hdiutil, aea, codesign). Our Linux path changes the system after
+  installation and has none of the watch's changes.
+
+What the first try in WSL showed (2026-12-10):
+
+- `create-vm.sh --device Watch7,18 --ios 26.4` stopped in `fw prepare` with "File not found: the
+  kernelcache recipes": the Linux build does not carry `kernelcache_recipes`, and behind that is the
+  `kmutil` link.
+- It had downloaded the iPhone's restore, not the watch's: `setup/lib/get-firmware.py` resolves
+  every device from the iPhone's list. `IPSW_URL=` with the watch's address gets round it; the
+  address is in vphone-cli's `VPhoneFirmwareCatalog.swift`.
+- A second try with `--cloudos 26.4-23E5207q` (the cloudOS our iPhones use, which has a ready
+  iPhone kernel, so no mix) was started and stopped before it got anywhere.
+
+If it is taken up again:
+
+- [ ] Way A, to learn whether watchOS runs under QEMU's TCG at all: link the kernel on a Mac over
+      ssh (`VPHONE_KMUTIL_SSH`), restore, start. Works only for someone with a Mac.
+- [ ] Way B, the only one that would serve users: watchOS on the iPhone's ready kernel, without the
+      five kexts. Not tried; it may not start, or start without Bluetooth and pairing.
+- [ ] Either way: the watch's changes to the system without macOS tools (the same question as
+      "change iOS before it is installed"), the first start, a 416x496 window, and, for pairing, an
+      iPhone and a watch running together.
 - [ ] OpenGL ES: investigate whether it can work on the paravirtual GPU, or document it as a hard
       limit. Three of the ten tested apps fail because of it, and two more probably do. Injecting
       ANGLE's Metal backend or building it into apps is not possible for third-party binaries.
