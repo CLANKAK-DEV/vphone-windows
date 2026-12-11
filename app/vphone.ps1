@@ -233,7 +233,7 @@ function Show-MakePhone($Owner) {
     $browse.Anchor = 'Top, Right'; $tail.Anchor = 'Top, Bottom, Left, Right'
     $start.Anchor = 'Bottom, Right'; $cancel.Anchor = 'Bottom, Right'
     $f.MinimumSize = $f.Size
-    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null; read = [long]0; rest = ''; made = @{} }
+    $job = @{ process = $null; folder = $null; log = $null; cancel = $false; killer = $null; read = [long]0; rest = ''; made = @{}; status = '' }
     # Before anything is started, the log's place says what this PC is and whether it will do.
     $check = {
         try {
@@ -254,7 +254,7 @@ function Show-MakePhone($Owner) {
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
             foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $false }
-            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $tail.Text = ''
+            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $job.status = ''; $tail.Text = ''
             $progress.Text = 'Checking WSL prerequisites...'
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
     })
@@ -287,9 +287,10 @@ function Show-MakePhone($Owner) {
                 $bottom = $tail.GetLineFromCharIndex($tail.GetCharIndexFromPosition((New-Object Drawing.Point(1, ($tail.ClientSize.Height - 1)))))
                 $atEnd = $tail.TextLength -eq 0 -or $bottom -ge $tail.GetLineFromCharIndex($tail.TextLength) - 1
                 if ($text -ne $tail.Text -and $atEnd) { $tail.Text = $text; $tail.SelectionStart = $tail.TextLength; $tail.ScrollToCaret() }
-                $status = @($lines | Where-Object { $_ -match '^(STEP |PROGRESS |DONE |FAILED )' })
-                # Every new line goes through Update-MakeState, so that the part and its start are not
-                # lost when more than the 300 lines above arrive between two looks.
+                # Every new line is read here, not only the 300 above: the maker's own lines (a step
+                # can write thousands of others after its STEP line) and, through Update-MakeState, the
+                # part and its start. -cmatch: iOS's restore writes "Done sending filesystem", which is
+                # not the maker's DONE.
                 $in = New-Object IO.FileStream($job.log, 'Open', 'Read', 'ReadWrite')
                 try {
                     if ($in.Length -lt $job.read) { $job.read = [long]0; $job.rest = '' }
@@ -298,13 +299,20 @@ function Show-MakePhone($Owner) {
                     $got = $in.Read($bytes, 0, $bytes.Length); $job.read += $got
                 } finally { $in.Dispose() }
                 if ($got -gt 0) {
-                    $new = ($job.rest + [Text.Encoding]::UTF8.GetString($bytes, 0, $got)) -split "`r?`n"
+                    $new = @(($job.rest + [Text.Encoding]::UTF8.GetString($bytes, 0, $got)) -split "`r?`n")
                     $job.rest = $new[-1]
-                    if ($new.Count -gt 1) { Update-MakeState $job.made @($new[0..($new.Count - 2)]) ([datetime]::Now) }
+                    if ($new.Count -gt 1) {
+                        $whole = @($new[0..($new.Count - 2)])
+                        Update-MakeState $job.made $whole ([datetime]::Now)
+                        $own = @($whole | Where-Object { $_ -cmatch '^(STEP |PROGRESS |DONE |FAILED )' })
+                        if ($own.Count) { $job.status = $own[-1] }
+                    }
                 }
+                $status = @($job.status | Where-Object { $_ })
                 if ($status.Count -and -not $job.cancel) {
-                    $where = if ($job.made.Count -and $status[-1] -notmatch '^(DONE |FAILED )') { Get-MakeProgress $job.made $PhoneDevices[$device.SelectedIndex].Id ([datetime]::Now) } else { '' }
-                    $progress.Text = if ($where) { $where + "`r`n" + ($status[-1] -replace '^PROGRESS ', '') } else { $status[-1] }
+                    $where = if ($job.made.Count -and $status[-1] -cnotmatch '^(DONE |FAILED )') { Get-MakeProgress $job.made $PhoneDevices[$device.SelectedIndex].Id ([datetime]::Now) } else { '' }
+                    # The maker's own last line goes below, unless it only names the step again.
+                    $progress.Text = if (-not $where) { $status[-1] } elseif ($status[-1] -cmatch '^STEP ') { $where } else { $where + "`r`n" + ($status[-1] -replace '^PROGRESS ', '') }
                 }
             }
             if ($job.cancel -and -not $job.process.HasExited -and $job.killer.Elapsed.TotalSeconds -gt 10) {
@@ -317,7 +325,7 @@ function Show-MakePhone($Owner) {
             if ($success) { $success = Test-PhoneFolder $job.folder }
             if ($success) {
                 # The build environment already had this model finished, and only copied it.
-                $reused = @($lines | Where-Object { $_ -match '^PROGRESS REUSED (.+)$' })
+                $reused = @($lines | Where-Object { $_ -cmatch '^PROGRESS REUSED (.+)$' })
                 if ($reused.Count) {
                     [void][Windows.Forms.MessageBox]::Show($f, ($reused[-1] -replace '^PROGRESS REUSED ', '') + "`n`nNothing new was downloaded or installed. To make a new phone instead, choose a new empty folder, tick ""Install iOS again"" and click Start.", 'vphone-windows', 'OK', 'Information')
                 }

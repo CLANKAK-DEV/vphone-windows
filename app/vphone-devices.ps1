@@ -179,14 +179,14 @@ function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
     $start = [string][char]0x25B6; $skipped = [string][char]0x2022
     foreach ($raw in $Lines) {
         $line = $raw -replace "$([char]27)\[[0-9;]*m", ''
-        if ($line -match '^STEP (\d+)/6 (.+)$') {
+        if ($line -cmatch '^STEP (\d+)/6 (.+)$') {
             $State.Step = [int]$Matches[1]; $State.StepText = $Matches[2]
             if ($State.Step -eq 6) { $State.Part = 'copy'; $State.Since = $Now } elseif ($State.Step -lt 5) { $State.Part = '' }
         }
         elseif ($line -match "^==> $start (\S+)\s*$") { $State.Part = $Matches[1]; $State.Since = $Now }
         elseif ($line -match '^==>\s+(\S+) took (\d+) min (\d+) s\s*$') { $State.Took[$Matches[1]] = [int]$Matches[2] * 60 + [int]$Matches[3] }
         elseif ($line -match "^==>\s+$skipped (\S+)\s+\(already done\)") { $State.Took[$Matches[1]] = 0 }
-        elseif ($line -match '^PROGRESS Step 6 finished in (\d+):(\d+):(\d+)') { $State.Took['copy'] = [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [int]$Matches[3] }
+        elseif ($line -cmatch '^PROGRESS Step 6 finished in (\d+):(\d+):(\d+)') { $State.Took['copy'] = [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [int]$Matches[3] }
     }
 }
 
