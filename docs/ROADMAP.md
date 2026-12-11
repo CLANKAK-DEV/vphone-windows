@@ -90,7 +90,7 @@ speed and games.
 | 0.5.17 | Radeon RX 9000 cards stay up | The setting that kept two reporters' cards from crashing is the default there; the noise in the picture is not fixed. Two fixes from a contributor |
 | 0.5.18 | Change iOS before it is installed | The system cache and the other changes are made on the PC before restore, not through the running phone |
 | 0.5.19 | Making a phone without reading a log (released) | After the installer, a new user is led through making an iPhone or an iPhone Duo and ends at the Home Screen without opening a log or a terminal |
-| 0.5.20 | Running speed: registers stay in x86 registers | A prototype is measured on opening apps; its result decides whether the larger engine plans are worth it |
+| Not released | Running speed: registers stay in x86 registers | Measured on 2026-12-11 before building: at most 4% to 6% of the time of opening an app, under the 10% gate. Not built |
 | Later 0.5.x | iPad and more apps | An iPad mini reaches its home screen on Windows; a larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -581,7 +581,7 @@ aim is that this needs no knowledge and no attention. Released on 2026-12-11.
 - [x] The installed app's first page, with an empty list of phones: one click made (copied) the
       phone into the default folder and the app started it.
 
-## 0.5.20 — running speed
+## 0.5.20 — running speed (measured, not built)
 
 Decided on 2026-12-09, after 0.5.18. The prototype is time-boxed, and a change is released only if a
 clear gain is measured; otherwise only the result is written down. Only the speed of the running phone counts here, not the time to
@@ -597,8 +597,8 @@ gains are smaller.
 
 | Idea | Removes | At most | Effort | Plan |
 |---|---|---|---|---|
-| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | The largest; 10–30% was a guess, not measured | Large, step by step | 0.5.20: prototype and measure |
-| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | 0.5.20: try once, no long A/B run |
+| Registers stay in x86 registers across memory accesses and blocks | Most of the register traffic and some checks between blocks | Measured on 2026-12-11: at most 4–6% for four to eight registers (10–30% was a guess) | Large, step by step | Not built |
+| Large pages for the translated-code buffer | Address lookups for code | Unknown | Small; Windows needs a special right | Not tried: ordinary accounts do not have the right |
 | The processor's own page tables, inside a virtual machine | TLB checks and page walks | About a quarter | Very large: a new execution engine | Only if the prototype shows a clear gain |
 | A compiler such as LLVM for often-used code, or iOS's shared cache compiled once on the user's PC | Better integer code, less register traffic | Unknown | Very large; needs the first row | Only if the prototype shows a clear gain |
 | One TLB check for neighbouring memory accesses | Part of the TLB checks | About 3% | Medium | Not planned |
@@ -609,10 +609,26 @@ gains are smaller.
 Already done or tried (0.5.6): longer blocks are on (7–9% sooner); the return-address prefetch is off
 (about 2%); dropping unread condition flags and dropping only the oldest translations showed no clear gain.
 
-- [ ] Prototype: keep guest registers in x86 registers across memory accesses within a block, and measure
-      opening apps on the iPhone 16 and iPhone Duo in one start with a switch.
-- [ ] Try large pages for the translated-code buffer.
-- [ ] Write down the result and decide on the larger plans.
+- [x] Before building the prototype, what it could remove at most was measured (2026-12-11,
+      [benchmarks](benchmarks.md#which-of-the-phones-registers-the-translated-code-moves-through-memory)).
+      All reads and writes of the 31 general registers in memory are 15% of the translated code; the
+      four most used are 7.5%, the eight most used 10%. An x86-64 processor has 16 registers, of which
+      the translator needs most for its own work, so four to eight is what could be kept. With
+      translated code at 58% of the busy time, that is at most 4% to 6% of the time of opening an app,
+      before what it costs (fewer registers for the translator, and writing them back around every
+      call into the emulator's own code). Within a block the translator already keeps registers in
+      x86 registers; the writes are those a block's end and a possible fault need. The four most
+      written, x8, x9, x16 and x17, are scratch registers whose values are often not read again, but
+      a block cannot know that about the next one.
+- [x] So the prototype was not built: its limit is under the 10% that was set as the gate, and the
+      guess of 10–30% was wrong. Nothing is released as 0.5.20 for speed.
+- [x] Large pages for the translated-code buffer were not tried: Windows gives them only to an account
+      with the "Lock pages in memory" right, which the test account and ordinary accounts do not have.
+      A user would have to change a security policy and sign in again, which the app will not ask for.
+- [x] Decision on the larger plans: by the rule above, steps 2 and 3 below are not started. What is
+      left in the translated code is spread over the TLB checks (about 14% reads and 4% compares,
+      with the interrupt check), register writes (13%), and the work itself; none of it has a cheap
+      remedy. Speed gains are expected from upstream's translator changes, merged as they come.
 
 ### The route to a large gain on x86-64
 
@@ -631,6 +647,8 @@ each depending on the one before:
 | 2 | Run the translated code inside a hardware virtual machine, so the processor translates addresses | About 20% of the time, at most | Months: a new execution engine |
 | 3 | Compile iOS's shared cache once on the user's PC with an optimizing compiler | The translated code up to twice as fast, at most | Months; needs step 1 |
 
+- Step 1 was measured on 2026-12-11 and does not pass the gate (at most 4–6%; see above), so
+  this route is not taken. What follows is kept as it was reasoned then.
 - Step 1 is the gate. It aims at the largest single share (register traffic, 23% of the translated code).
   If the prototype gives under 10%, the picture of where the time goes is wrong, and steps 2 and 3 are
   not started.

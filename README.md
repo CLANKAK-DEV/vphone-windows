@@ -412,7 +412,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   on the PC instead of being read back out of the running phone.
 - **0.5.19, done:** making a phone starts with one click on the first page, shows a list of steps
   in place of the log, and is offered again if it did not finish.
-- **Next:** the noise on AMD cards, when reporters' tries show the cause. 0.5.20 is about running speed. iPad mini and more apps follow in a
+- **Next:** the noise on AMD cards, when reporters' tries show the cause. The running-speed step
+  that was planned (registers kept in x86 registers) was measured before it was built and would give
+  at most 4% to 6%, so it was not built; see the roadmap. iPad mini and more apps follow in a
   later 0.5.x version, then Apple TV and OpenGL ES.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

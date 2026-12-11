@@ -176,6 +176,42 @@ asleep (55% of the samples) are left out; the rest is 100%.
 More than half is the translated code itself, which work on QEMU's C code, PGO included, cannot
 make faster.
 
+## Which of the phone's registers the translated code moves through memory
+
+Test machine (i9-14900F, NVIDIA RTX 4080 SUPER), 2026-12-11, release 0.5.19 (the emulator of
+0.5.17), an iPhone 16 with iOS 27.0.1 a few minutes after its first start. Calendar, Notes and
+Settings were ended and opened in turn while `tools/register-traffic.py` sampled the eight CPU
+threads at 1,500 samples a second in all. It reads the x86 instruction at each sample that lies in
+translated code and sorts moves between a register and the phone's CPU state in memory by the
+field they touch. Two runs, of 90 and 120 seconds, with 26,416 and 23,434 samples in translated
+code; shares of those samples:
+
+| What the instruction does | Run 1 | Run 2 |
+|---|---|---|
+| Writes one of the 31 general registers to memory | 13.5% | 13.4% |
+| Writes a condition flag | 2.1% | 1.9% |
+| Writes the program counter | 0.6% | 0.5% |
+| Reads a general register from memory | 2.0% | 1.9% |
+| Reads the program counter | 3.0% | 3.0% |
+| Reads the fields before the CPU state (the software TLB's mask and table, the interrupt check) | 14.4% | 13.7% |
+| Compares with those fields in memory (the interrupt check) | 3.8% | 3.8% |
+
+All reads and writes of general registers together, by how many registers are counted, most used
+first (x8, x9, x16, x0, x17, x11, x10, x14 in run 1):
+
+| Registers | 1 | 2 | 4 | 6 | 8 | 12 | 16 | all 31 |
+|---|---|---|---|---|---|---|---|---|
+| Share of translated code, run 1 | 3.5% | 5.3% | 7.6% | 9.2% | 10.4% | 12.0% | 13.2% | 15.5% |
+| Run 2 | 3.4% | 5.2% | 7.4% | 9.1% | 10.3% | 11.9% | 13.2% | 15.3% |
+
+A sample can land a little after the instruction that cost the time, so the shares are
+approximate. What the numbers mean for keeping registers in x86 registers is in the
+[roadmap](ROADMAP.md).
+
+```powershell
+python tools/register-traffic.py --seconds 90 --hz 1500 --launch com.apple.mobilecal,com.apple.mobilenotes,com.apple.Preferences
+```
+
 ## Longer translated blocks
 
 2026-12-08, i9-14900F, RTX 4080 SUPER, the emulator after 0.5.5, iOS 27.0.1 on the iPhone 16 and the iPhone Duo's
