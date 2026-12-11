@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.16 — 2026-12-10
+
 ### Added
 
 - **A check of the PC before a phone is made.** The creation window says, before Start, what the PC
@@ -13,6 +15,35 @@
   what the estimate is and is not.
 - The first start's status says how long it has been:
   "First start: iOS is preparing its data (N of about 13 min)".
+
+### Fixed
+
+- The line above the log in the creation window showed lines of iOS's restore ("Done sending ...")
+  as if they were the maker's, and stopped changing once a step had written more than 300 lines.
+
+### What was checked
+
+On the test machine (NVIDIA RTX 4080 SUPER, 8 performance cores, 32 GB), 2026-12-10:
+
+- The creation window opened: its five lines about the PC were right.
+- An iPhone 16 was made from nothing through the window (Start pressed by a script), firmware already
+  downloaded: 1 h 12 min, with another phone running beside it for part of that. Installing took
+  19 min, setting up 49. That run had the two faults under "Fixed", which it found; the window with
+  the fixes was then run against a stand-in maker that replays a real creation's log, and named each
+  part in turn. A whole creation with the fixed window was not run.
+- The maker's log has the PC's lines. The estimate was run over the logs of two real creations.
+- Two phones that had never been started were started. The first reached the Home Screen in 12 min,
+  its status counting the minutes and ending with "First start finished". The second, the phone made
+  through the window, was started with the installed 0.5.16: the Home Screen in 735 s,
+  no `fatal` line, and the status "First start: iOS is preparing its data (3 of about 13 min)" seen
+  whole in the bar.
+- The app's 15 test files pass (one skips: it wants a WSL distribution named Ubuntu).
+
+Not checked: any other PC. The lines for few cores, little memory, AMD and Intel graphics, little
+space and no WSL were run on made-up PCs only. The estimate is the test machine's time and is not
+fitted to the PC.
+
+The emulator and the WSL tools archive are those of 0.5.15 and 0.5.14; only the app's scripts changed.
 
 ## 0.5.15 — 2026-12-10
 

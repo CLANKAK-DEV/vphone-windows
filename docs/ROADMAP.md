@@ -492,8 +492,10 @@ the logs. These two parts of the guided creation are small and come before the r
 - [x] During the first start, the status says how long it has been, against the test machine's time.
 - [ ] Not done: the check before a first start of a phone that was not made on this PC (moved or
       imported); the window then says nothing about the PC.
-- [ ] Not checked: the window during a whole creation (the estimate was run over the logs of two
-      real creations, and the window was opened, but Start was not clicked there); any other PC.
+- [x] An iPhone 16 made from nothing through the window (1 h 12 min). It found two faults in the
+      progress line, fixed before release; see the changelog for what was and was not run after.
+- [x] Released as 0.5.16 on 2026-12-10.
+- [ ] Not checked: any other PC.
 
 ## 0.5.17 — change iOS before it is installed
 
