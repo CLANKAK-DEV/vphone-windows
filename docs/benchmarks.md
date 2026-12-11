@@ -234,7 +234,7 @@ phones are given a 60 Hz picture. While scrolling, the iPad's log has 29 to 30 f
 second with the longest gap 35 to 44 ms, and the graphics card busy 2 to 3 ms a frame: a steady
 every-second-refresh, which is what a frame that takes a little longer than one refresh to
 prepare gives. The card is not the limit; the work per frame on the emulated processors is the
-likely one, with 2.5 times the pixels. An iPad made at scale 1 (744 x 1133) was not tried. Neither phone was idle: 60 s after the
+likely one, with 2.5 times the pixels. A smaller picture is not a way out: the maker's notes say iOS 27 does not draw below scale 2 (seen on the iPhone Duo; not tried on the iPad). Neither phone was idle: 60 s after the
 Home Screen QEMU still used about 7 host cores on both (on the iPad `spotlightknowledged` and
 `assetsd` were the busy ones), so the "idle" figure of this run is left out. One run each; no
 repeat on another day or another graphics card.

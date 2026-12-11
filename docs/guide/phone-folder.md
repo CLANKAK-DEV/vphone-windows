@@ -16,7 +16,7 @@ Install WSL2 if it is missing. In an administrator PowerShell, run:
 wsl --install --no-distribution
 ```
 
-Restart Windows. Open the app and click **Make an iPhone 16** or **Make an iPhone Duo** (see
+Restart Windows. Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini** (see
 [which phone](#which-phone)). The **Make a phone folder** window opens and starts at once in the
 default destination, unless its check of the PC names a problem; then it waits, and you can choose
 another folder and click **Start**. If you already have a phone, use **Make a phone...** under
@@ -123,8 +123,7 @@ are left alone by the default path; these shared USB helpers are the exception.
 
 The iPad mini's row for the time to make it is empty on purpose: one creation on 2026-12-11 took
 18 minutes to install and 29 minutes to set up, without the downloads, and its first try stopped
-making progress in the setting-up part and was started again. It is in **Make a phone...** only,
-not on the first page. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
+making progress in the setting-up part and was started again. From 0.5.22 it has a button on the first page like the other two. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
 not checked.
 
 All three run on the same virtual hardware; the choice decides which iOS is installed and the screen. A

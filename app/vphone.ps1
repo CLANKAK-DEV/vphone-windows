@@ -432,7 +432,7 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, click Make an iPhone 16 or Make an iPhone Duo below. It needs WSL2, 150 GiB free and a few hours, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
+    & $add 'If you do not have one yet, click one of the Make buttons below. It needs WSL2, 150 GiB free and a few hours, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
     $unfinished = Get-Making
     if ($unfinished) { & $add "A phone was being made in $($unfinished.Folder) (started $($unfinished.Started)) and did not finish. Continue making it goes on from where it stopped." }
     & $add 'Open the step-by-step guide' $false $guide

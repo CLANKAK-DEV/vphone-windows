@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Changed
+
+- The first page has **Make an iPad mini** beside the buttons for the iPhone 16 and the iPhone Duo.
+  Before, the iPad was in the model list of **Make a phone folder** only.
+
 ### Measured
 
 - The iPad mini beside the iPhone 16, one run each on the test machine with 0.5.21: scrolling

@@ -7,7 +7,7 @@ $PhoneDevices = @(
         Note = 'The phone this project is tested with.' }
     [pscustomobject]@{ Id = 'iPhone19,4'; Title = 'iPhone Duo'; Ios = '27.1'; Scale = 3; Name = 'iphone-duo'; Download = '14'; Foldable = $true
         Note = 'Folds. Draws almost twice as many pixels, so it needs more of the graphics card.' }
-    [pscustomobject]@{ Id = 'iPad16,1'; Title = 'iPad mini'; System = 'iPadOS'; Ios = '27.0.1'; Scale = 2; Name = 'ipad-mini'; Download = '13'; Foldable = $false; FirstPage = $false
+    [pscustomobject]@{ Id = 'iPad16,1'; Title = 'iPad mini'; System = 'iPadOS'; Ios = '27.0.1'; Scale = 2; Name = 'ipad-mini'; Download = '13'; Foldable = $false
         Note = 'New: made and started once on the test PC. Draws 1488 x 2266 pixels, 2.5 times as many as the iPhone 16, and scrolled at 30 frames a second on the test PC where the iPhone 16 reached 60.' }
 )
 $PhoneFiles = 'Disk.img', 'nvram.bin', 'ecid', 'config.plist'

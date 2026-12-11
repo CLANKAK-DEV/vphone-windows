@@ -163,7 +163,7 @@ PowerShell, run the following, then restart Windows.
 wsl --install --no-distribution
 ```
 
-Open the app and click **Make an iPhone 16** or **Make an iPhone Duo**. The creation starts in the
+Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini**. The creation starts in the
 default destination unless the check of the PC names a problem; a list shows its parts and about
 how long is left. The maker creates its own Ubuntu 26.04 WSL2
 environment, `vphone-make`; your own Linux distributions need no setup and are

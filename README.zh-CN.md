@@ -116,7 +116,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 wsl --install --no-distribution
 ```
 
-打开程序，点击 **Make an iPhone 16** 或 **Make an iPhone Duo**。只要电脑检查没有报告问题，制作就在默认目录里开始；窗口里的列表显示各个部分和大约还要多久。
+打开程序，点击 **Make an iPhone 16**、**Make an iPhone Duo** 或 **Make an iPad mini**。只要电脑检查没有报告问题，制作就在默认目录里开始；窗口里的列表显示各个部分和大约还要多久。
 制作工具创建独立的 Ubuntu 26.04 WSL2 环境 `vphone-make`；你自己的 Linux 发行版无需设置，
 也不会被移除。默认目标目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
 由于所有 WSL 发行版共享内核和网络，制作工具会停止各运行中发行版内本项目残留的 USB 辅助进程。

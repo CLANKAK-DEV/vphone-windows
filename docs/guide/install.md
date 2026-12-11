@@ -24,7 +24,7 @@ The Start menu has a **vphone-windows** folder:
 
 ## First start
 
-Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make an iPhone 16**, **Make an iPhone Duo**, **Choose phone folder...** and
+Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make an iPhone 16**, **Make an iPhone Duo**, **Make an iPad mini**, **Choose phone folder...** and
 **Open an exported phone...**. The maker creates its own `vphone-make` Ubuntu
 environment and uses prebuilt tools; your own distributions need no setup.
 See [Move to another PC](move-to-another-pc.md) for moving your own phone.
