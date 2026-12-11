@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- The maker checks free space on the Windows system drive, even when the phone is on another drive, and recommends at least 20 GiB for paging and WSL swap (issue 13).
+
 ## 0.5.16 — 2026-12-10
 
 ### Added

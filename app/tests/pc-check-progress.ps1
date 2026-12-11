@@ -3,15 +3,15 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path (Split-Path $PSScriptRoot -Parent) 'vphone-devices.ps1')
 function Assert([bool]$Ok, [string]$What) { if (-not $Ok) { throw "FAILED: $What" } }
-function Pc($cores, $memory, $cards, $free, $wsl) { [pscustomobject]@{ Cores = $cores; MemoryGB = $memory; Cards = @($cards); Drive = 'D:\'; FreeGB = $free; Wsl = $wsl } }
+function Pc($cores, $memory, $cards, $free, $wsl) { [pscustomobject]@{ Cores = $cores; MemoryGB = $memory; Cards = @($cards); Drive = 'D:\'; FreeGB = $free; SystemDrive = 'C:'; SystemFreeGB = 30; Wsl = $wsl } }
 function Levels($check) { (@($check) | ForEach-Object { $_.Level }) -join ' ' }
 
 # The test machine: nothing to say.
 $c = Get-PcCheck (Pc 8 32 'NVIDIA GeForce RTX 4080 SUPER' 300 $true) 150
-Assert ((Levels $c) -eq 'ok ok ok ok ok') "test machine: $(Levels $c)"
+Assert ((Levels $c) -eq 'ok ok ok ok ok ok') "test machine: $(Levels $c)"
 # Six performance cores, 16 GB, AMD only, too little space, no WSL.
 $c = Get-PcCheck (Pc 6 16 @('AMD Radeon RX 9060 XT', 'AMD Radeon(TM) Graphics') 90 $false) 150
-Assert ((Levels $c) -eq 'note note note problem problem') "small PC: $(Levels $c)"
+Assert ((Levels $c) -eq 'note note note problem ok problem') "small PC: $(Levels $c)"
 Assert ($c[0].Text -match 'gets 6 processors') 'six cores named'
 Assert ($c[2].Text -match 'noise') 'AMD noise named'
 Assert ($c[3].Text -match '90 GiB.*150') 'space named'
@@ -21,6 +21,17 @@ Assert ((Get-PcCheck (Pc 8 32 'Intel(R) Arc(TM) Graphics' 0 $true))[2].Text -mat
 $c = Get-PcCheck (Pc 0 0 @() -1 $true)
 Assert ((Levels $c) -eq 'note note note') "nothing read: $(Levels $c)"
 Assert ((Get-PcCheck (Pc 2 8 'NVIDIA' 0 $true))[0].Level -eq 'problem' -and (Get-PcCheck (Pc 2 8 'NVIDIA' 0 $true))[1].Level -eq 'problem') 'two cores, 8 GB'
+# System drive is independent of the destination and advisory at the 20 GiB boundary.
+foreach ($free in 0, 19, 20, 21, -1) {
+    $pc = Pc 8 32 'NVIDIA' 300 $true
+    $pc.SystemFreeGB = $free
+    $c = Get-PcCheck $pc 150
+    $expected = if ($free -ge 20) { 'ok' } else { 'note' }
+    Assert ($c[4].Level -eq $expected) "system drive level at $free"
+    if ($free -ge 0) { Assert ($c[4].Text -match 'C:.*20 GiB') "system drive guidance at $free" }
+    else { Assert ($c[4].Text -match 'could not be read') 'unknown system drive space' }
+    Assert ($c[3].Level -eq 'ok') 'destination space independent'
+}
 # The facts of this PC can be read, and formatted.
 $facts = Get-PcFacts $env:TEMP
 Assert ($facts.MemoryGB -gt 0 -and $facts.FreeGB -ge 0) 'facts of this PC'

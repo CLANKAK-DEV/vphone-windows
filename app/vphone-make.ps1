@@ -199,6 +199,9 @@ try {
     Write-ProgressLine 'STEP 1/6 Check prerequisites'
     # What this PC is, in the log and so in every report. It stops nothing: the rules below do.
     try { foreach ($line in (Get-PcCheck (Get-PcFacts $Destination))) { Write-ProgressLine "PROGRESS PC: $($line.Text)" } } catch {}
+    # Check the Windows drive even when the phone and WSL environment are elsewhere.
+    $systemFacts = Get-PcFacts $null
+    Write-ProgressLine "PROGRESS PC: $(Get-SystemDriveSpaceText $systemFacts.SystemDrive $systemFacts.SystemFreeGB)"
     if (-not $WslFolder) { $WslFolder = Join-Path (Split-Path $Destination -Parent) 'vphone-make-wsl' }
     $WslFolder = [IO.Path]::GetFullPath($WslFolder).TrimEnd('\')
     if ($ownDistro -and $WslFolder -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local WSL folder below a drive root.' }
