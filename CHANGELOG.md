@@ -36,6 +36,9 @@ On the test machine (i9-14900F, RTX 4080 SUPER, Windows 11), 2026-12-11:
   **Start** went on, the new tools were installed, the iPad made before was copied to the folder
   (said so in a message) and the window returned the folder after 10 minutes. The list showed
   every part as done.
+- That copy's first start with the installed 0.5.20: the Home Screen 13 minutes after the start
+  (iPadOS moves its data first; the picture is the Apple logo until then), no `fatal` line. An
+  iPhone 16 that existed was started with the installed 0.5.20 as well.
 
 Not checked: the iPad in the window by hand (mouse, keyboard, the Rotate items, landscape apps);
 frame rates and app start times; an AMD or Intel graphics card; another PC; a second creation from
