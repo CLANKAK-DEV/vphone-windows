@@ -40,7 +40,9 @@
     },
     {
       "id": "iPad16,1",
-      "name": "iPad mini (A17 Pro)"
+      "name": "iPad mini (A17 Pro)",
+      "screen": [1488, 2266, 326, 2.0],
+      "note": "The panel is 744x1133 points at 2x. Created once in WSL2 with setup/create-vm.sh (2026-12-11, iPadOS 27.0.1) and run on Windows: the Home Screen in the iPad layout, Settings, touch, one Metal app."
     },
     {
       "id": "Watch7,18",

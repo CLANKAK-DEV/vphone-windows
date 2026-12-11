@@ -69,6 +69,7 @@ Tested guest pairings on Linux:
 | iPhone17,3 (iPhone 16 Pro) | 26.6.2 (23G90) | 26.4 (23E5207q) | end-to-end: the home screen, created with no Mac |
 | iPhone17,3 (iPhone 16 Pro) | 27.0.1 (24A446) | 26.4 (23E5207q) | end-to-end with `setup/create-vm.sh`: the home screen at 2x, Auto-Lock Never |
 | iPhone19,4 (iPhone Duo) | 27.1 (24A94425) | 26.4 (23E5207q) | the home screen: display, wallpaper, touch (keep it at 3x); needs this repo's QEMU (native X1 and CSSC) |
+| iPad16,1 (iPad mini, A17 Pro) | 27.0.1 (24A446) | 26.4 (23E5207q) | created once in WSL2 with `setup/create-vm.sh --device iPad16,1 --ios 27.0.1 --scale 2` (2026-12-11) and run on Windows: the home screen in the iPad layout (1488x2266), Settings, touch. Not run on a Linux host |
 
 **Works**
 

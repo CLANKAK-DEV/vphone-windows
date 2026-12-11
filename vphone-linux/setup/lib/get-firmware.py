@@ -26,6 +26,13 @@ KNOWN_IOS = {
                "iPhone19,4_27.1_24A94425_Restore.ipsw",
         "size": 12724731538,
     },
+    # The catalog has an iOS 27.0.1 of its own (the iPhone17,3's), so a known restore wins over it.
+    ("iPad16,1", "27.0.1"): {
+        "name": "iPadOS 27.0.1",
+        "url": "https://updates.cdn-apple.com/2026FallFCS/46399de6-53d0-47ec-baea-c203630bcee9/"
+               "iPad16,1,iPad16,2_27.0.1_24A446_Restore.ipsw",
+        "size": 11759417454,
+    },
 }
 
 
@@ -63,11 +70,13 @@ def main() -> int:
 
     # A restore the catalog does not list: its known URL, and the cloudOS of the catalog's newest
     # pairing of the same iOS major (the one whose cloudOS build the label names, if any).
-    if not ios and (device, ver) in KNOWN_IOS:
+    # A known restore also replaces a catalog entry of the same version, which is another device's;
+    # that entry's cloudOS is kept.
+    if (device, ver) in KNOWN_IOS:
         ios = KNOWN_IOS[(device, ver)]
         major = ver.split(".")[0]
         label_build = cloudos_label.rsplit("-", 1)[-1]
-        for it in pairings:
+        for it in ([] if cloud else pairings):
             name = (it.get("ios") or {}).get("name", "")
             if not re.match(rf"^iOS {major}(\.|$| )", name):
                 continue
