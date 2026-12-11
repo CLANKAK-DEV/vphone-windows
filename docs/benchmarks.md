@@ -217,7 +217,7 @@ python tools/register-traffic.py --seconds 90 --hz 1500 --launch com.apple.mobil
 One run each on 2026-12-11 with the installed 0.5.21 on the test machine (i9-14900F, RTX 4080
 SUPER, Windows 11), `tools/bench.py --settle 60 --runs 2` with three apps, started 60 s after the
 Home Screen appeared. The iPad was on its third start since it was made, the iPhone 16 an older
-phone. The iPad draws 1488 x 2266 pixels, about twice as many as an iPhone 16 made at scale 2.
+phone. The iPad draws 1488 x 2266 pixels, 2.5 times as many as an iPhone 16 made at scale 2 (786 x 1704).
 
 | | iPad mini | iPhone 16 |
 |---|---|---|
@@ -229,9 +229,12 @@ phone. The iPad draws 1488 x 2266 pixels, about twice as many as an iPhone 16 ma
 | Calendar, first start: appeared, s | 8.28 | 5.34 |
 | Settings / Notes / Calendar again: appeared, s | 7.83 / 6.35 / 5.51 | 6.36 / 5.07 / 4.98 |
 
-So the iPad scrolled at about half the iPhone's rate and opened apps one to three seconds later.
-The run does not say why: the iPad's rate sat near 30 in both runs, which may be a limit iOS sets
-for this model and not the PC's; that was not looked into. Neither phone was idle: 60 s after the
+So the iPad scrolled at half the iPhone's rate and opened apps up to three seconds later. Both
+phones are given a 60 Hz picture. While scrolling, the iPad's log has 29 to 30 frames in every
+second with the longest gap 35 to 44 ms, and the graphics card busy 2 to 3 ms a frame: a steady
+every-second-refresh, which is what a frame that takes a little longer than one refresh to
+prepare gives. The card is not the limit; the work per frame on the emulated processors is the
+likely one, with 2.5 times the pixels. An iPad made at scale 1 (744 x 1133) was not tried. Neither phone was idle: 60 s after the
 Home Screen QEMU still used about 7 host cores on both (on the iPad `spotlightknowledged` and
 `assetsd` were the busy ones), so the "idle" figure of this run is left out. One run each; no
 repeat on another day or another graphics card.

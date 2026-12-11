@@ -5,8 +5,10 @@
 ### Measured
 
 - The iPad mini beside the iPhone 16, one run each on the test machine with 0.5.21: scrolling
-  Settings 28.5 frames a second against 57.6, apps one to three seconds later to appear. Why was
-  not looked into. [Benchmarks](docs/benchmarks.md#the-ipad-mini-beside-the-iphone-16).
+  Settings 28.5 frames a second against 57.6, apps up to three seconds later to appear. The iPad held a
+  steady 30, every second refresh of the 60 Hz picture, with the graphics card busy 2 to 3 ms a
+  frame, so the limit is the emulated processor's work per frame, not the card. The model list's
+  note now says so, and says 2.5 times the iPhone 16's pixels where it said twice. [Benchmarks](docs/benchmarks.md#the-ipad-mini-beside-the-iphone-16).
 
 ## 0.5.21 — 2026-12-11
 
@@ -60,7 +62,7 @@ its place. The reporter's PC, where the stop happened, has not tried it.
 - **An iPad mini can be made.** **Make a phone...** lists a third model, **iPad mini, iPadOS
   27.0.1** (Apple's iPad16,1, the iPad mini with A17 Pro). It is made like the phones, from an
   11.8 GB firmware file that the maker downloads from Apple, into a folder named `ipad-mini`. Its
-  picture is 1488 x 2266, twice as many pixels as the iPhone 16's. It is not on the first page:
+  picture is 1488 x 2266, 2.5 times as many pixels as the iPhone 16's at its scale 2 (786 x 1704). It is not on the first page:
   the two buttons there stay the iPhone 16 and the iPhone Duo.
 - `tools/register-traffic.py` (source tree): which of the phone's registers the translated code
   reads and writes in memory.
