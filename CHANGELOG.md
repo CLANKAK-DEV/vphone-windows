@@ -4,11 +4,19 @@
 
 ### Added
 
-- The maker checks free space on the Windows system drive, even when the phone is on another drive, and recommends at least 20 GiB for paging and WSL swap (issue 13).
+- The check of the PC has a line for the Windows system drive, in the creation window and in the
+  maker's log, and notes less than 20 GiB free there even when the phone is on another drive:
+  Windows' paging file and WSL's swap file are there by default (issue 13, where the system drive
+  was almost full). 20 is a round figure, not a measurement, and nothing stops for it. From a
+  contributor's pull request (36).
 
 ### Fixed
 
-- Phone folder paths containing commas are escaped in QEMU options instead of being rejected (issue 34).
+- A phone folder whose path has a comma can be made, imported and started: the comma is doubled
+  where QEMU reads options, instead of the folder being refused (issue 34). Checked on the test
+  machine, 2026-12-11: a phone copied by the maker into a folder named `p,16`, and an iPhone 16
+  started from a folder named `p16,w` (Home Screen in 70 s). Import into such a folder was not
+  run. From a contributor's pull request (35).
 
 ## 0.5.16 — 2026-12-10
 

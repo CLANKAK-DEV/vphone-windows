@@ -38,7 +38,10 @@ Firmware downloads total about 13.5 GB, plus Ubuntu and tools. The disk has a
 64 GB logical size; sparse storage uses space for its written blocks.
 
 Before you click **Start**, the box at the bottom says what this PC is, one line each for the
-processor, memory, graphics card, free space and WSL, marked **OK**, **Note** or **Problem**. It is
+processor, memory, graphics card, free space, the Windows system drive and WSL, marked **OK**,
+**Note** or **Problem**. The system drive's line asks for 20 GiB free there even when the phone is
+on another drive, because Windows' paging file and WSL's swap file are there by default; 20 is a
+round figure, not a measurement. It is
 information: the maker has its own rules and stops with a reason where it must. The same lines go
 into the maker's log (`PROGRESS PC: ...`), so a report has them.
 
